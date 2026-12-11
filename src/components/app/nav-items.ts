@@ -16,6 +16,12 @@ export const NAV_ITEMS = [
   { href: "/pengaturan", label: "Pengaturan", icon: Settings },
 ] as const;
 
+export const NAV_GROUPS = [
+  { label: "Utama", hrefs: ["/", "/transaksi", "/pemasukan", "/pengeluaran"] },
+  { label: "Perencanaan", hrefs: ["/anggaran", "/tujuan", "/tagihan", "/utang", "/laporan"] },
+  { label: "Keluarga", hrefs: ["/anggota", "/pengaturan"] },
+] as const;
+
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }

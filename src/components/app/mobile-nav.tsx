@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import clsx from "clsx";
 import { LayoutDashboard, ArrowLeftRight, PieChart, Menu, Plus, X, LogOut } from "lucide-react";
-import { NAV_ITEMS, isActive } from "./nav-items";
+import { NAV_GROUPS, NAV_ITEMS, isActive } from "./nav-items";
 import { signOut } from "@/app/(auth)/actions";
 
 export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
@@ -50,16 +50,21 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
           <p className="font-display text-lg font-extrabold">Menu</p>
           <button onClick={() => menuRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup menu"><X size={20} aria-hidden /></button>
         </div>
-        <ul className="grid grid-cols-3 gap-2 px-4 pb-4">
-          {NAV_ITEMS.map(({ href, label, icon: Icon }) => (
-            <li key={href}>
-              <Link href={href} className={clsx("flex h-full min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-semibold", isActive(pathname, href) ? "border-brand/30 bg-brand-soft text-brand" : "border-line text-ink")}>
-                <Icon size={20} aria-hidden />
-                {label}
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {NAV_GROUPS.map((g) => (
+          <div key={g.label} className="px-4 pb-3">
+            <p className="pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-3">{g.label}</p>
+            <ul className="grid grid-cols-3 gap-2">
+              {NAV_ITEMS.filter((n) => (g.hrefs as readonly string[]).includes(n.href)).map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link href={href} className={clsx("flex h-full min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-semibold", isActive(pathname, href) ? "border-brand/30 bg-brand-soft text-brand" : "border-line text-ink")}>
+                    <Icon size={20} aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
         <form action={signOut} className="border-t border-line px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
           <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink-2 hover:bg-canvas"><LogOut size={18} aria-hidden />Keluar</button>
         </form>

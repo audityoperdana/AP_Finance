@@ -8,6 +8,9 @@ import { isSpendable, type Transaction } from "@/lib/types";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
 import { CategoryDonut, IncomeExpenseChart, SavingsChart, SpendTrendChart } from "@/components/charts";
 import { TransactionList } from "@/components/app/transaction-list";
+import { QuickActions } from "@/components/app/quick-actions";
+import { ChartTabs } from "@/components/app/chart-tabs";
+import { CheckCircle2, Circle } from "lucide-react";
 
 export const metadata = { title: "Beranda" };
 
@@ -23,7 +26,7 @@ export default async function Dashboard() {
 
   const savingsIds = accounts.filter((a) => a.kind === "savings").map((a) => a.id);
 
-  const [summaryRes, catRes, budgetRes, progressRes, recentRes, trendRes, savingsTxRes] = await Promise.all([
+  const [summaryRes, catRes, budgetRes, progressRes, recentRes, trendRes, savingsTxRes, invitesRes] = await Promise.all([
     supabase.from("monthly_summary").select("month, income, expense").gte("month", firstOfRange).lt("month", nextMonthStart),
     supabase.from("monthly_category_totals").select("category_name, total").eq("month", monthStart(month)).eq("type", "expense").order("total", { ascending: false }),
     supabase.from("budgets").select("total_amount").eq("month", monthStart(month)).maybeSingle(),
@@ -33,6 +36,7 @@ export default async function Dashboard() {
     savingsIds.length
       ? supabase.from("transactions").select("type, amount, occurred_on, account_id, to_account_id").eq("status", "confirmed").or(`account_id.in.(${savingsIds.join(",")}),to_account_id.in.(${savingsIds.join(",")})`)
       : Promise.resolve({ data: [] as { type: string; amount: number; occurred_on: string; account_id: string; to_account_id: string | null }[] }),
+    supabase.from("family_invites").select("id", { count: "exact", head: true }),
   ]);
 
   // ---- Ringkasan saldo (dipisah tegas: tersedia / tabungan / utang)
@@ -99,8 +103,18 @@ export default async function Dashboard() {
   });
 
   const recent = (recentRes.data ?? []) as Transaction[];
-  const hasAnyData = accounts.length > 0;
+  const steps = [
+    { done: accounts.length > 0, label: "Tambah akun & saldo awal", hint: "Kas, rekening, tabungan, kartu kredit", href: "/pengaturan#akun" },
+    { done: members.length > 1 || (invitesRes.count ?? 0) > 0, label: "Undang pasangan", hint: "Masing-masing punya akun sendiri", href: "/anggota" },
+    { done: !!budgetRes.data, label: "Atur anggaran bulan ini", hint: "Peringatan otomatis di 80/90/100%", href: "/anggaran" },
+    { done: recent.length > 0, label: "Catat transaksi pertama", hint: "Tekan Pengeluaran atau Pemasukan di atas", href: null },
+  ];
+  const doneCount = steps.filter((x) => x.done).length;
   const expenseDelta = lastMonth.expense > 0 ? ((thisMonth.expense - lastMonth.expense) / lastMonth.expense) * 100 : null;
+
+  const donutContent = donut.length ? <CategoryDonut data={donut} /> : <EmptyState title="Belum ada pengeluaran bulan ini" />;
+  const trendContent = <SpendTrendChart data={trend} currentLabel={monthLabel(month)} previousLabel={monthLabel(prevMonth)} />;
+  const savingsContent = savingsIds.length ? <SavingsChart data={savingsSeries} /> : <EmptyState title="Belum ada akun tabungan" body="Tambahkan akun berjenis Tabungan di Pengaturan." />;
 
   return (
     <div className="space-y-5">
@@ -109,12 +123,38 @@ export default async function Dashboard() {
         <h1 className="font-display text-2xl font-extrabold tracking-tight">Ringkasan {monthLabel(month)}</h1>
       </div>
 
-      {!hasAnyData && (
-        <EmptyState
-          title="Mulai dengan menambahkan akun"
-          body="Tambahkan uang tunai, rekening bank, tabungan, dan kartu kredit beserta saldo awalnya. Semua angka di dasbor dihitung dari transaksi yang Anda catat."
-          action={<ButtonLink href="/pengaturan">Tambah akun</ButtonLink>}
-        />
+      {doneCount < steps.length && (
+        <Card aria-labelledby="setup-title" className="border-brand/20">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <div>
+              <h2 id="setup-title" className="font-display text-base font-bold">Siapkan keuangan keluarga</h2>
+              <p className="text-sm text-ink-2">{doneCount} dari {steps.length} langkah selesai</p>
+            </div>
+            <div className="w-28"><Progress value={(doneCount / steps.length) * 100} tone="brand" label="Kemajuan persiapan" /></div>
+          </div>
+          <ol className="grid gap-2 sm:grid-cols-2">
+            {steps.map((st, i) => {
+              const body = (
+                <>
+                  {st.done ? <CheckCircle2 size={22} className="shrink-0 text-pos" aria-hidden /> : <Circle size={22} className="shrink-0 text-ink-3" aria-hidden />}
+                  <span className="min-w-0">
+                    <span className={`block text-sm font-semibold ${st.done ? "text-ink-2 line-through" : ""}`}>{i + 1}. {st.label}</span>
+                    <span className="block text-xs text-ink-2">{st.done ? "Selesai" : st.hint}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={st.label}>
+                  {st.href && !st.done ? (
+                    <Link href={st.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line p-3 hover:border-brand/40 hover:bg-brand-soft/40">{body}</Link>
+                  ) : (
+                    <div className="flex min-h-14 items-center gap-3 rounded-2xl border border-line p-3">{body}</div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </Card>
       )}
 
       {/* Hero saldo */}
@@ -143,6 +183,7 @@ export default async function Dashboard() {
             </div>
           ))}
         </dl>
+        <QuickActions />
       </section>
 
       <div className="grid gap-5 lg:grid-cols-3">
@@ -194,14 +235,28 @@ export default async function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-2">
+      {/* Ponsel: grafik dalam tab agar tidak perlu menggulir jauh */}
+      <div className="lg:hidden">
+        <ChartTabs
+          tabs={[
+            { id: "kategori", label: "Kategori", title: "Pengeluaran per kategori", subtitle: monthLabel(month), content: donutContent },
+            { id: "tren", label: "Tren", title: "Tren pengeluaran", subtitle: "Akumulasi harian, bulan ini vs bulan lalu", content: trendContent },
+            { id: "tabungan", label: "Tabungan", title: "Pertumbuhan tabungan", subtitle: "Saldo akun tabungan, akhir bulan", content: savingsContent },
+          ]}
+        />
+      </div>
+      <div className="hidden gap-5 lg:grid lg:grid-cols-3">
         <Card aria-labelledby="cat-title">
           <CardHeader id="cat-title" title="Pengeluaran per kategori" subtitle={monthLabel(month)} />
-          {donut.length ? <CategoryDonut data={donut} /> : <EmptyState title="Belum ada pengeluaran bulan ini" />}
+          {donutContent}
         </Card>
         <Card aria-labelledby="trend-title">
-          <CardHeader id="trend-title" title="Tren pengeluaran" subtitle="Akumulasi harian, bulan ini vs bulan lalu" />
-          <SpendTrendChart data={trend} currentLabel={monthLabel(month)} previousLabel={monthLabel(prevMonth)} />
+          <CardHeader id="trend-title" title="Tren pengeluaran" subtitle="Akumulasi harian vs bulan lalu" />
+          {trendContent}
+        </Card>
+        <Card aria-labelledby="sav-title">
+          <CardHeader id="sav-title" title="Pertumbuhan tabungan" subtitle="Saldo akun tabungan, akhir bulan" />
+          {savingsContent}
         </Card>
       </div>
 
@@ -209,16 +264,12 @@ export default async function Dashboard() {
         <Card className="lg:col-span-2" aria-labelledby="recent-title">
           <CardHeader id="recent-title" title="Transaksi terbaru" action={<Link href="/transaksi" className="text-sm font-semibold text-brand hover:underline">Lihat semua</Link>} />
           {recent.length ? (
-            <TransactionList items={recent} accounts={accounts} categories={categories} members={members} />
+            <TransactionList items={recent} accounts={accounts} categories={categories} members={members} groupByDay />
           ) : (
             <EmptyState title="Belum ada transaksi" body="Tekan tombol + untuk mencatat pemasukan atau pengeluaran pertama." />
           )}
         </Card>
         <div className="space-y-5">
-          <Card aria-labelledby="sav-title">
-            <CardHeader id="sav-title" title="Pertumbuhan tabungan" subtitle="Saldo akun tabungan, akhir bulan" />
-            {savingsIds.length ? <SavingsChart data={savingsSeries} /> : <EmptyState title="Belum ada akun tabungan" body="Tambahkan akun berjenis Tabungan di Pengaturan." />}
-          </Card>
           <Card aria-labelledby="bills-title">
             <CardHeader id="bills-title" title="Tagihan mendatang" />
             <div className="flex items-start gap-3 text-sm text-ink-2">

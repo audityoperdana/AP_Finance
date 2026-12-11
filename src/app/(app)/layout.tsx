@@ -1,10 +1,10 @@
 import { AppShell } from "@/components/app/app-shell";
 import { getSession } from "@/lib/session";
-import { getAccounts, getCategories, getMembers } from "@/lib/queries";
+import { getAccounts, getCategories, getFrequentCategoryIds, getMembers } from "@/lib/queries";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await getSession();
-  const [accounts, categories, members] = await Promise.all([getAccounts(), getCategories(), getMembers()]);
+  const [accounts, categories, members, frequentCategoryIds] = await Promise.all([getAccounts(), getCategories(), getMembers(), getFrequentCategoryIds()]);
   return (
     <AppShell
       familyId={session.familyId}
@@ -15,6 +15,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       accounts={accounts}
       categories={categories}
       members={members}
+      frequentCategoryIds={frequentCategoryIds}
     >
       {children}
     </AppShell>

@@ -27,3 +27,19 @@ export function memberName(members: Member[], userId: string | null | undefined)
   if (!userId) return "—";
   return members.find((m) => m.user_id === userId)?.display_name ?? "Mantan anggota";
 }
+
+/** Kategori yang paling sering dipakai 90 hari terakhir (untuk catat cepat). */
+export const getFrequentCategoryIds = cache(async (): Promise<string[]> => {
+  const supabase = await createClient();
+  const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10);
+  const { data } = await supabase
+    .from("transactions")
+    .select("category_id")
+    .eq("status", "confirmed")
+    .not("category_id", "is", null)
+    .gte("occurred_on", since)
+    .limit(2000);
+  const counts = new Map<string, number>();
+  for (const r of data ?? []) counts.set(r.category_id as string, (counts.get(r.category_id as string) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
+});

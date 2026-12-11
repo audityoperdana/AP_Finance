@@ -170,7 +170,7 @@ export async function TransactionsView({ searchParams, fixedType, basePath }: { 
         {error ? (
           <p className="text-sm text-neg">Gagal memuat: {error.message}</p>
         ) : items.length ? (
-          <TransactionList items={items} accounts={accounts} categories={categories} members={members} />
+          <TransactionList items={items} accounts={accounts} categories={categories} members={members} groupByDay />
         ) : (
           <EmptyState title="Tidak ada transaksi" body="Ubah filter atau catat transaksi baru dengan tombol +." />
         )}

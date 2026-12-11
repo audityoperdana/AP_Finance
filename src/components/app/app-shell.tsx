@@ -7,7 +7,9 @@ import { createClient } from "@/lib/supabase/client";
 import { MobileNav } from "./mobile-nav";
 import { Sidebar } from "./sidebar";
 import { TransactionForm } from "./transaction-form";
-import type { Account, Category, Member } from "@/lib/types";
+import { PrivacyToggle } from "./privacy-toggle";
+import type { Account, Category, Member, TxnType } from "@/lib/types";
+import { QUICK_ADD_EVENT } from "@/lib/quick-add";
 
 interface Props {
   children: React.ReactNode;
@@ -19,18 +21,27 @@ interface Props {
   accounts: Account[];
   categories: Category[];
   members: Member[];
+  frequentCategoryIds: string[];
 }
 
-export function AppShell({ children, familyId, familyName, displayName, role, userId, accounts, categories, members }: Props) {
+export function AppShell({ children, familyId, familyName, displayName, role, userId, accounts, categories, members, frequentCategoryIds }: Props) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
   const [live, setLive] = useState(false);
+  const [quickType, setQuickType] = useState<TxnType>("expense");
 
-  const openQuickAdd = () => {
+  const openQuickAdd = (type: TxnType = "expense") => {
+    setQuickType(type);
     setFormKey((k) => k + 1);
-    dialogRef.current?.showModal();
+    if (!dialogRef.current?.open) dialogRef.current?.showModal();
   };
+
+  useEffect(() => {
+    const onOpen = (e: Event) => openQuickAdd((e as CustomEvent<{ type: TxnType }>).detail?.type ?? "expense");
+    window.addEventListener(QUICK_ADD_EVENT, onOpen);
+    return () => window.removeEventListener(QUICK_ADD_EVENT, onOpen);
+  }, []);
 
   // Sinkronisasi real-time: perubahan dari pasangan langsung muncul.
   useEffect(() => {
@@ -77,14 +88,17 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           <p className="hidden text-sm text-ink-2 lg:block">
             <span className={live ? "text-pos" : "text-ink-3"} aria-hidden>●</span> {live ? "Tersinkron langsung" : "Menyambungkan…"}
           </p>
-          <button onClick={openQuickAdd} className="hidden min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover lg:inline-flex">
+          <div className="flex items-center gap-2">
+          <PrivacyToggle />
+          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover lg:inline-flex">
             <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-white/15 px-1.5 text-xs">N</kbd>
           </button>
+          </div>
         </header>
         <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10">{children}</main>
       </div>
 
-      <MobileNav onQuickAdd={openQuickAdd} />
+      <MobileNav onQuickAdd={() => openQuickAdd()} />
 
       <dialog
         ref={dialogRef}
@@ -103,6 +117,8 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
             categories={categories}
             members={members}
             currentUserId={userId}
+            defaultType={quickType}
+            frequentCategoryIds={frequentCategoryIds}
             autoFocus
             onSaved={() => setTimeout(() => dialogRef.current?.close(), 700)}
           />

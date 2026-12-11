@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
+import { categoryIcon, groupTone } from "@/lib/category-icons";
 import { Alert, Button, Input, Label, Select } from "@/components/ui";
 import { createTransaction, updateTransaction, type ActionResult } from "@/app/(app)/actions";
 import { formatNumber, parseRupiahInput, rupiah, todayJakarta } from "@/lib/format";
@@ -19,9 +20,10 @@ export interface TxnFormProps {
   defaultType?: TxnType;
   onSaved?: () => void;
   autoFocus?: boolean;
+  frequentCategoryIds?: string[];
 }
 
-export function TransactionForm({ accounts, categories, members, currentUserId, initial, defaultType = "expense", onSaved, autoFocus }: TxnFormProps) {
+export function TransactionForm({ accounts, categories, members, currentUserId, initial, defaultType = "expense", onSaved, autoFocus, frequentCategoryIds = [] }: TxnFormProps) {
   const editing = !!initial;
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [state, formAction, pending] = useActionState<ActionResult, FormData>(editing ? updateTransaction : createTransaction, undefined);
@@ -35,6 +37,7 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
   const [date, setDate] = useState(initial?.occurred_on ?? todayJakarta());
   const [moreOpen, setMoreOpen] = useState(false);
   const [confirmDup, setConfirmDup] = useState(false);
+  const [showAllCats, setShowAllCats] = useState(false);
 
   // Akun default = terakhir dipakai di perangkat ini
   useEffect(() => {
@@ -66,6 +69,39 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
   }, [cats]);
 
   const amount = parseRupiahInput(amountText);
+
+  // 6 kategori tersering untuk jenis ini; dilengkapi urutan bawaan bila riwayat masih sedikit
+  const quickCats = useMemo(() => {
+    const byFreq = frequentCategoryIds.map((id) => cats.find((c) => c.id === id)).filter((c): c is Category => !!c);
+    const rest = cats.filter((c) => !byFreq.includes(c));
+    const list = [...byFreq, ...rest].slice(0, 6);
+    const selected = cats.find((c) => c.id === categoryId);
+    if (selected && !list.includes(selected)) list[list.length - 1] = selected;
+    return list;
+  }, [cats, frequentCategoryIds, categoryId]);
+
+  const chip = (c: Category, big = false) => {
+    const Icon = categoryIcon(c.name, c.group_name);
+    const tone = groupTone(c.group_name);
+    const on = categoryId === c.id;
+    return (
+      <button
+        key={c.id}
+        type="button"
+        aria-pressed={on}
+        onClick={() => setCategoryId(c.id)}
+        className={clsx(
+          big ? "flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 text-center text-xs font-semibold leading-tight" : "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm",
+          on ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-[#7c8799]",
+        )}
+      >
+        <span className={clsx("grid place-items-center rounded-full", big ? "size-8" : "size-5")} style={on ? undefined : { background: tone.bg, color: tone.fg }} aria-hidden>
+          <Icon size={big ? 16 : 12} />
+        </span>
+        {c.name}
+      </button>
+    );
+  };
 
   if (accounts.length === 0) {
     return <Alert tone="warn" title="Belum ada akun">Tambahkan akun (kas, rekening bank, atau kartu kredit) di menu Pengaturan sebelum mencatat transaksi.</Alert>;
@@ -120,26 +156,24 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
         <fieldset>
           <legend className="mb-1.5 text-sm font-semibold">Kategori</legend>
           <input type="hidden" name="category_id" value={categoryId} />
-          <div className="max-h-56 space-y-3 overflow-y-auto pr-1">
-            {groups.map(([group, list]) => (
-              <div key={group}>
-                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-3">{group}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {list.map((c) => (
-                    <button
-                      key={c.id}
-                      type="button"
-                      aria-pressed={categoryId === c.id}
-                      onClick={() => setCategoryId(c.id)}
-                      className={clsx("min-h-9 rounded-full border px-3 text-sm", categoryId === c.id ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-[#7c8799]")}
-                    >
-                      {c.name}
-                    </button>
-                  ))}
-                </div>
+          {!showAllCats ? (
+            <>
+              <div className="grid grid-cols-3 gap-2">{quickCats.map((c) => chip(c, true))}</div>
+              <button type="button" onClick={() => setShowAllCats(true)} className="mt-2 min-h-10 text-sm font-semibold text-brand hover:underline">Semua kategori ({cats.length})</button>
+            </>
+          ) : (
+            <>
+              <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
+                {groups.map(([group, list]) => (
+                  <div key={group}>
+                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-3">{group}</p>
+                    <div className="flex flex-wrap gap-1.5">{list.map((c) => chip(c))}</div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
+              <button type="button" onClick={() => setShowAllCats(false)} className="mt-2 min-h-10 text-sm font-semibold text-brand hover:underline">Tampilkan yang sering dipakai</button>
+            </>
+          )}
         </fieldset>
       ) : null}
 
