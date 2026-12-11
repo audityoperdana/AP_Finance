@@ -1,36 +1,81 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Keuangan Keluarga
 
-## Getting Started
+A private, mobile-first family finance web app for a husband and wife. Bahasa Indonesia, Rupiah (IDR), Asia/Jakarta time, DD/MM/YYYY dates. Every figure is calculated from confirmed transactions in the database; the app ships with no sample or dummy data.
 
-First, run the development server:
+**Stack:** Next.js 15 (App Router, TypeScript) · Tailwind CSS 4 · Supabase (Postgres, Auth, Row Level Security, Realtime) · Recharts · Zod.
 
+## What's in Phase 1
+
+| Area | Status |
+|---|---|
+| Individual logins, family workspace, invite spouse by email, Administrator / Anggota roles | ✅ |
+| Accounts: cash, bank, e-wallet, savings, credit card, loan (liabilities kept separate) | ✅ |
+| Transactions: income, expense, transfer; quick add (press **N** on desktop, **+** on mobile) | ✅ |
+| Edit / cancel / restore with full change history (audit log, written by DB trigger) | ✅ |
+| Duplicate protection: per-submit request id (hard) + same amount/date/account warning (soft) | ✅ |
+| Search and filters (text, category, account, member, date range, status) | ✅ |
+| Default category tree + custom categories (archived, never deleted) | ✅ |
+| Monthly budgets per category, 80 / 90 / 100 % alerts, month-over-month comparison, copy last month | ✅ |
+| Dashboard: available balance, net worth, income, expense, savings, debt, budget remaining, 4 charts | ✅ |
+| Real-time sync between both users | ✅ |
+| 12-month summary + CSV export | ✅ |
+| Savings goals, bills & reminders, debt details, recurring transactions | Phase 2 |
+| AI receipt scanner, split expense, Excel/PDF reports, health score | Phase 3 |
+| English, PWA, push/email reminders | Phase 4 |
+
+## Calculation rules (enforced in the database)
+
+- Account balance = opening balance + income − expense − transfers out + transfers in (SQL view `account_balances`).
+- Transfers never count as income or expense (`monthly_summary` only sums `income` / `expense`).
+- Cancelled transactions are excluded everywhere (`status = 'confirmed'` in every view).
+- Credit cards and loans are liabilities: their balance is stored negative. A card purchase is an expense on the card (debt goes up); paying the card from a bank is a **transfer** (debt goes down, no double counting).
+- Moving money into a savings account is a transfer, so it is never counted as spending.
+- Money is stored as whole rupiah in `bigint`.
+
+## Setup (about 15 minutes)
+
+### 1. Supabase
+1. Create a project at [supabase.com](https://supabase.com) (region **Southeast Asia (Singapore)**).
+2. Open **SQL Editor → New query**, paste the whole of `supabase/migrations/20261211000000_init.sql`, and run it.
+3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (e.g. `https://keuangan-keluarga.vercel.app`) and add `http://localhost:3000/**` and `https://<your-vercel-url>/**` to *Redirect URLs*.
+4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. Never use the `service_role` key in this app.
+5. Backups: daily backups are included on Supabase Pro. On the free plan, use **Laporan → Ekspor CSV** regularly.
+
+### 2. Local run (optional)
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cp .env.example .env.local   # fill in the two Supabase values
+npm install
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 3. Vercel
+1. Import the GitHub repo in [vercel.com/new](https://vercel.com/new).
+2. Add environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (your Vercel URL).
+3. Deploy.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. First use
+1. Sign up (Daftar), confirm the email, create the family space. You become Administrator.
+2. **Pengaturan**: add each account with its real balance today (credit cards: the amount currently owed).
+3. **Anggota Keluarga**: invite your spouse's email. They sign up with that same email and the invite appears automatically.
+4. **Anggaran**: set this month's budget per category.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Security
 
-## Learn More
+- RLS is enabled on every table; every row carries `family_id` and is only visible to members of that family (tested: outsiders see 0 rows).
+- No `DELETE` policy on transactions: corrections are edits or cancellations, all written to `audit_log` by a trigger users cannot bypass.
+- Only the public anon key reaches the browser. The AI key (Phase 3) will live only in server env.
+- CSV export escapes formula-like cells to prevent spreadsheet injection.
 
-To learn more about Next.js, take a look at the following resources:
+## Design tokens
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Token | Hex | Contrast on white |
+|---|---|---|
+| Ink | `#0F1B33` | 17.1:1 |
+| Ink secondary | `#475569` | 7.6:1 |
+| Brand navy | `#1E3A8A` | 10.4:1 |
+| Positive | `#0F7B4A` | 5.3:1 |
+| Negative | `#B42318` | 6.6:1 |
+| Warning | `#B54708` | 5.4:1 |
+| Input border | `#7C8799` | 3.6:1 (non-text) |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Fonts: Plus Jakarta Sans (headings), Inter (UI) with tabular numerals. Touch targets ≥ 44 px. Status is always shown with text or an icon, never by colour alone.

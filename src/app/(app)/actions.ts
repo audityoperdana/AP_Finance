@@ -1,0 +1,312 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/session";
+import { formatDate, rupiah } from "@/lib/format";
+
+export type ActionResult = {
+  ok?: boolean;
+  error?: string;
+  duplicates?: { id: string; label: string }[];
+  savedId?: string;
+} | undefined;
+
+const MAX_AMOUNT = 999_999_999_999;
+const amountSchema = z.coerce.number().int("Nominal harus bilangan bulat").positive("Nominal harus lebih dari 0").max(MAX_AMOUNT, "Nominal terlalu besar");
+const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal tidak valid");
+const optUuid = z.preprocess((v) => (v === "" || v == null ? null : v), z.string().uuid().nullable());
+const optText = (max: number) => z.preprocess((v) => (typeof v === "string" ? v.trim() || null : null), z.string().max(max).nullable());
+
+const txnSchema = z
+  .object({
+    type: z.enum(["income", "expense", "transfer"]),
+    amount: amountSchema,
+    occurred_on: dateSchema,
+    account_id: z.string().uuid("Pilih akun"),
+    to_account_id: optUuid,
+    category_id: optUuid,
+    payment_method: z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(["cash", "debit", "credit_card", "transfer", "e_wallet", "qris", "other"]).nullable()),
+    description: optText(280),
+    paid_by: optUuid,
+  })
+  .superRefine((v, ctx) => {
+    if (v.type === "transfer") {
+      if (!v.to_account_id) ctx.addIssue({ code: "custom", message: "Pilih akun tujuan transfer", path: ["to_account_id"] });
+      if (v.to_account_id === v.account_id) ctx.addIssue({ code: "custom", message: "Akun asal dan tujuan tidak boleh sama", path: ["to_account_id"] });
+    } else if (!v.category_id) {
+      ctx.addIssue({ code: "custom", message: "Pilih kategori", path: ["category_id"] });
+    }
+  });
+
+function readTxn(formData: FormData) {
+  const raw = Object.fromEntries(formData.entries());
+  const parsed = txnSchema.safeParse({ ...raw, amount: String(raw.amount ?? "").replace(/[^\d]/g, "") });
+  if (!parsed.success) return { error: parsed.error.issues[0].message } as const;
+  const v = parsed.data;
+  return {
+    data: {
+      ...v,
+      to_account_id: v.type === "transfer" ? v.to_account_id : null,
+      category_id: v.type === "transfer" ? null : v.category_id,
+    },
+  } as const;
+}
+
+function revalidateAll() {
+  revalidatePath("/", "layout");
+}
+
+export async function createTransaction(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  const read = readTxn(formData);
+  if ("error" in read) return { error: read.error };
+  const requestId = z.string().uuid().safeParse(formData.get("client_request_id"));
+  if (!requestId.success) return { error: "Formulir kedaluwarsa, muat ulang halaman." };
+
+  const supabase = await createClient();
+
+  // Peringatan duplikat: nominal, tanggal, akun, dan jenis sama.
+  if (formData.get("confirm_duplicate") !== "1") {
+    const { data: dups } = await supabase
+      .from("transactions")
+      .select("id, amount, occurred_on, description, created_by")
+      .eq("family_id", session.familyId)
+      .eq("status", "confirmed")
+      .eq("type", read.data.type)
+      .eq("account_id", read.data.account_id)
+      .eq("amount", read.data.amount)
+      .eq("occurred_on", read.data.occurred_on)
+      .limit(3);
+    if (dups && dups.length > 0) {
+      return {
+        duplicates: dups.map((d) => ({ id: d.id, label: `${rupiah(d.amount)} · ${formatDate(d.occurred_on)}${d.description ? ` · ${d.description}` : ""}` })),
+      };
+    }
+  }
+
+  const { data, error } = await supabase
+    .from("transactions")
+    .insert({ ...read.data, family_id: session.familyId, client_request_id: requestId.data, paid_by: read.data.paid_by ?? session.userId })
+    .select("id")
+    .single();
+
+  if (error) {
+    if (error.code === "23505") return { ok: true }; // kiriman ganda dari tombol yang sama: sudah tersimpan
+    return { error: error.message };
+  }
+  revalidateAll();
+  return { ok: true, savedId: data.id };
+}
+
+export async function updateTransaction(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await getSession();
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Transaksi tidak ditemukan" };
+  const read = readTxn(formData);
+  if ("error" in read) return { error: read.error };
+  const supabase = await createClient();
+  const { error } = await supabase.from("transactions").update(read.data).eq("id", id.data);
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true, savedId: id.data };
+}
+
+export async function setTransactionStatus(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await getSession();
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  const status = z.enum(["confirmed", "cancelled"]).safeParse(formData.get("status"));
+  if (!id.success || !status.success) return { error: "Permintaan tidak valid" };
+  const reason = optText(200).parse(formData.get("cancel_reason"));
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("transactions")
+    .update(status.data === "cancelled" ? { status: "cancelled", cancel_reason: reason ?? "Dibatalkan" } : { status: "confirmed" })
+    .eq("id", id.data);
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- Akun
+const accountSchema = z.object({
+  name: z.string().trim().min(1, "Nama akun wajib diisi").max(60),
+  kind: z.enum(["cash", "bank", "e_wallet", "savings", "credit_card", "loan"]),
+  opening_balance: z.coerce.number().int().min(0).max(MAX_AMOUNT),
+  opening_date: dateSchema,
+  credit_limit: z.preprocess((v) => (v === "" || v == null ? null : String(v).replace(/[^\d]/g, "")), z.coerce.number().int().min(0).max(MAX_AMOUNT).nullable()),
+  owner_user_id: optUuid,
+});
+
+export async function saveAccount(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengelola akun." };
+  const parsed = accountSchema.safeParse({
+    ...Object.fromEntries(formData.entries()),
+    opening_balance: String(formData.get("opening_balance") ?? "0").replace(/[^\d]/g, "") || "0",
+  });
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  const isLiability = v.kind === "credit_card" || v.kind === "loan";
+  const row = {
+    name: v.name,
+    kind: v.kind,
+    // Kewajiban disimpan negatif (utang mengurangi kekayaan bersih)
+    opening_balance: isLiability ? -v.opening_balance : v.opening_balance,
+    opening_date: v.opening_date,
+    credit_limit: v.kind === "credit_card" ? v.credit_limit : null,
+    owner_user_id: v.owner_user_id,
+  };
+  const supabase = await createClient();
+  const id = formData.get("id");
+  const { error } = id
+    ? await supabase.from("accounts").update(row).eq("id", String(id))
+    : await supabase.from("accounts").insert({ ...row, family_id: session.familyId });
+  if (error) return { error: error.code === "23505" ? "Nama akun sudah dipakai." : error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+export async function setAccountArchived(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator." };
+  const id = z.string().uuid().parse(formData.get("id"));
+  const archive = formData.get("archive") === "1";
+  const supabase = await createClient();
+  const { error } = await supabase.from("accounts").update({ archived_at: archive ? new Date().toISOString() : null }).eq("id", id);
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- Kategori
+export async function createCategory(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  const parsed = z
+    .object({ name: z.string().trim().min(1, "Nama kategori wajib diisi").max(60), kind: z.enum(["income", "expense"]), group_name: z.string().trim().min(1).max(60) })
+    .safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.from("categories").insert({ ...parsed.data, family_id: session.familyId, sort_order: 1000 });
+  if (error) return { error: error.code === "23505" ? "Kategori dengan nama ini sudah ada." : error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+export async function setCategoryArchived(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator." };
+  const id = z.string().uuid().parse(formData.get("id"));
+  const archive = formData.get("archive") === "1";
+  const supabase = await createClient();
+  const { error } = await supabase.from("categories").update({ archived_at: archive ? new Date().toISOString() : null }).eq("id", id);
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+// ---------------------------------------------------------------- Anggaran
+export async function saveBudget(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah anggaran." };
+  const month = z.string().regex(/^\d{4}-\d{2}-01$/).safeParse(formData.get("month"));
+  if (!month.success) return { error: "Bulan tidak valid" };
+
+  const lines: { category_id: string; amount: number }[] = [];
+  for (const [key, value] of formData.entries()) {
+    if (!key.startsWith("line:")) continue;
+    const category_id = key.slice(5);
+    const amount = Number(String(value).replace(/[^\d]/g, "") || "0");
+    if (!z.string().uuid().safeParse(category_id).success || amount > MAX_AMOUNT) return { error: "Data anggaran tidak valid" };
+    lines.push({ category_id, amount });
+  }
+  const total = lines.reduce((s, l) => s + l.amount, 0);
+
+  const supabase = await createClient();
+  const { data: budget, error: bErr } = await supabase
+    .from("budgets")
+    .upsert({ family_id: session.familyId, month: month.data, total_amount: total }, { onConflict: "family_id,month" })
+    .select("id")
+    .single();
+  if (bErr || !budget) return { error: bErr?.message ?? "Gagal menyimpan anggaran" };
+
+  const keep = lines.filter((l) => l.amount > 0);
+  const drop = lines.filter((l) => l.amount === 0).map((l) => l.category_id);
+  if (keep.length) {
+    const { error } = await supabase
+      .from("budget_lines")
+      .upsert(keep.map((l) => ({ ...l, budget_id: budget.id, family_id: session.familyId })), { onConflict: "budget_id,category_id" });
+    if (error) return { error: error.message };
+  }
+  if (drop.length) {
+    const { error } = await supabase.from("budget_lines").delete().eq("budget_id", budget.id).in("category_id", drop);
+    if (error) return { error: error.message };
+  }
+  revalidateAll();
+  return { ok: true };
+}
+
+export async function copyBudgetFromPrevious(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator." };
+  const month = z.string().regex(/^\d{4}-\d{2}-01$/).parse(formData.get("month"));
+  const prev = z.string().regex(/^\d{4}-\d{2}-01$/).parse(formData.get("prev_month"));
+  const supabase = await createClient();
+  const { data: prevBudget } = await supabase.from("budgets").select("id").eq("family_id", session.familyId).eq("month", prev).maybeSingle();
+  if (!prevBudget) return { error: "Bulan sebelumnya belum punya anggaran." };
+  const { data: prevLines } = await supabase.from("budget_lines").select("category_id, amount").eq("budget_id", prevBudget.id);
+  const fd = new FormData();
+  fd.set("month", month);
+  for (const l of prevLines ?? []) fd.set(`line:${l.category_id}`, String(l.amount));
+  return saveBudget(undefined, fd);
+}
+
+// ---------------------------------------------------------------- Anggota
+export async function inviteMember(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengundang." };
+  const parsed = z
+    .object({ email: z.string().trim().toLowerCase().email("Format email tidak valid"), role: z.enum(["admin", "member"]) })
+    .safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.from("family_invites").insert({ ...parsed.data, family_id: session.familyId, invited_by: session.userId });
+  if (error) return { error: error.code === "23505" ? "Email ini sudah diundang." : error.message };
+  revalidatePath("/anggota");
+  return { ok: true };
+}
+
+export async function revokeInvite(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("family_invites").delete().eq("id", z.string().uuid().parse(formData.get("id")));
+  if (error) return { error: error.message };
+  revalidatePath("/anggota");
+  return { ok: true };
+}
+
+export async function setMemberRole(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator." };
+  const userId = z.string().uuid().parse(formData.get("user_id"));
+  if (userId === session.userId) return { error: "Anda tidak dapat mengubah peran sendiri." };
+  const role = z.enum(["admin", "member"]).parse(formData.get("role"));
+  const supabase = await createClient();
+  const { error } = await supabase.from("family_members").update({ role }).eq("user_id", userId).eq("family_id", session.familyId);
+  if (error) return { error: error.message };
+  revalidatePath("/anggota");
+  return { ok: true };
+}
+
+export async function updateDisplayName(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  await getSession();
+  const name = z.string().trim().min(1, "Nama wajib diisi").max(60).safeParse(formData.get("display_name"));
+  if (!name.success) return { error: name.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_my_display_name", { p_display_name: name.data });
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}

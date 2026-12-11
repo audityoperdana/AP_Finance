@@ -1,0 +1,113 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, X } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { MobileNav } from "./mobile-nav";
+import { Sidebar } from "./sidebar";
+import { TransactionForm } from "./transaction-form";
+import type { Account, Category, Member } from "@/lib/types";
+
+interface Props {
+  children: React.ReactNode;
+  familyId: string;
+  familyName: string;
+  displayName: string;
+  role: string;
+  userId: string;
+  accounts: Account[];
+  categories: Category[];
+  members: Member[];
+}
+
+export function AppShell({ children, familyId, familyName, displayName, role, userId, accounts, categories, members }: Props) {
+  const router = useRouter();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const [formKey, setFormKey] = useState(0);
+  const [live, setLive] = useState(false);
+
+  const openQuickAdd = () => {
+    setFormKey((k) => k + 1);
+    dialogRef.current?.showModal();
+  };
+
+  // Sinkronisasi real-time: perubahan dari pasangan langsung muncul.
+  useEffect(() => {
+    const supabase = createClient();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const refresh = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => router.refresh(), 400);
+    };
+    const channel = supabase.channel(`family-${familyId}`);
+    for (const table of ["transactions", "accounts", "categories", "budgets", "budget_lines"]) {
+      channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `family_id=eq.${familyId}` }, refresh);
+    }
+    channel.subscribe((status) => setLive(status === "SUBSCRIBED"));
+    return () => {
+      clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [familyId, router]);
+
+  // Pintasan keyboard: tekan "n" untuk catat transaksi (desktop)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (e.key === "n" && !e.metaKey && !e.ctrlKey && !["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName) && !dialogRef.current?.open) {
+        e.preventDefault();
+        openQuickAdd();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  return (
+    <div className="flex min-h-dvh">
+      <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">Lewati ke konten</a>
+      <Sidebar familyName={familyName} displayName={displayName} role={role} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-6">
+          <div className="min-w-0 lg:hidden">
+            <p className="font-display truncate font-extrabold">{familyName}</p>
+            <p className="truncate text-xs text-ink-2">{displayName}</p>
+          </div>
+          <p className="hidden text-sm text-ink-2 lg:block">
+            <span className={live ? "text-pos" : "text-ink-3"} aria-hidden>●</span> {live ? "Tersinkron langsung" : "Menyambungkan…"}
+          </p>
+          <button onClick={openQuickAdd} className="hidden min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover lg:inline-flex">
+            <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-white/15 px-1.5 text-xs">N</kbd>
+          </button>
+        </header>
+        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10">{children}</main>
+      </div>
+
+      <MobileNav onQuickAdd={openQuickAdd} />
+
+      <dialog
+        ref={dialogRef}
+        aria-labelledby="quick-add-title"
+        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-3xl"
+        onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
+      >
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-surface px-5 pb-2 pt-4">
+          <h2 id="quick-add-title" className="font-display text-lg font-extrabold">Catat transaksi</h2>
+          <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
+        </div>
+        <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+          <TransactionForm
+            key={formKey}
+            accounts={accounts}
+            categories={categories}
+            members={members}
+            currentUserId={userId}
+            autoFocus
+            onSaved={() => setTimeout(() => dialogRef.current?.close(), 700)}
+          />
+        </div>
+      </dialog>
+    </div>
+  );
+}

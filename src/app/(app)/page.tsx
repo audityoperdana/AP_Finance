@@ -1,0 +1,257 @@
+import Link from "next/link";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PiggyBank, Wallet } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
+import { getSession } from "@/lib/session";
+import { getAccounts, getCategories, getMembers } from "@/lib/queries";
+import { addMonths, currentMonthKey, daysInMonth, monthLabel, monthShort, monthStart, rupiah, todayJakarta } from "@/lib/format";
+import { isSpendable, type Transaction } from "@/lib/types";
+import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
+import { CategoryDonut, IncomeExpenseChart, SavingsChart, SpendTrendChart } from "@/components/charts";
+import { TransactionList } from "@/components/app/transaction-list";
+
+export const metadata = { title: "Beranda" };
+
+export default async function Dashboard() {
+  const session = await getSession();
+  const supabase = await createClient();
+  const [accounts, categories, members] = await Promise.all([getAccounts(), getCategories(), getMembers()]);
+
+  const month = currentMonthKey();
+  const prevMonth = addMonths(month, -1);
+  const firstOfRange = monthStart(addMonths(month, -5));
+  const nextMonthStart = monthStart(addMonths(month, 1));
+
+  const savingsIds = accounts.filter((a) => a.kind === "savings").map((a) => a.id);
+
+  const [summaryRes, catRes, budgetRes, progressRes, recentRes, trendRes, savingsTxRes] = await Promise.all([
+    supabase.from("monthly_summary").select("month, income, expense").gte("month", firstOfRange).lt("month", nextMonthStart),
+    supabase.from("monthly_category_totals").select("category_name, total").eq("month", monthStart(month)).eq("type", "expense").order("total", { ascending: false }),
+    supabase.from("budgets").select("total_amount").eq("month", monthStart(month)).maybeSingle(),
+    supabase.from("budget_progress").select("category_name, budget, spent").eq("month", monthStart(month)),
+    supabase.from("transactions").select("*").order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(6),
+    supabase.from("transactions").select("occurred_on, amount").eq("type", "expense").eq("status", "confirmed").gte("occurred_on", monthStart(prevMonth)).lt("occurred_on", nextMonthStart),
+    savingsIds.length
+      ? supabase.from("transactions").select("type, amount, occurred_on, account_id, to_account_id").eq("status", "confirmed").or(`account_id.in.(${savingsIds.join(",")}),to_account_id.in.(${savingsIds.join(",")})`)
+      : Promise.resolve({ data: [] as { type: string; amount: number; occurred_on: string; account_id: string; to_account_id: string | null }[] }),
+  ]);
+
+  // ---- Ringkasan saldo (dipisah tegas: tersedia / tabungan / utang)
+  const active = accounts.filter((a) => !a.archived_at || a.balance !== 0);
+  const available = active.filter((a) => isSpendable(a.kind)).reduce((s, a) => s + a.balance, 0);
+  const savings = active.filter((a) => a.kind === "savings").reduce((s, a) => s + a.balance, 0);
+  const debt = active.filter((a) => a.is_liability).reduce((s, a) => s + Math.max(0, -a.balance), 0);
+  const netWorth = active.reduce((s, a) => s + a.balance, 0);
+
+  const summaries = new Map((summaryRes.data ?? []).map((r) => [String(r.month).slice(0, 7), { income: Number(r.income), expense: Number(r.expense) }]));
+  const thisMonth = summaries.get(month) ?? { income: 0, expense: 0 };
+  const lastMonth = summaries.get(prevMonth) ?? { income: 0, expense: 0 };
+  const chartData = Array.from({ length: 6 }, (_, i) => {
+    const k = addMonths(month, i - 5);
+    const s = summaries.get(k) ?? { income: 0, expense: 0 };
+    return { label: monthShort(k), ...s };
+  });
+
+  const budgetTotal = Number(budgetRes.data?.total_amount ?? 0);
+  const budgetUsedPct = budgetTotal > 0 ? (thisMonth.expense / budgetTotal) * 100 : 0;
+  const remainingBudget = budgetTotal - thisMonth.expense;
+  const bStatus = budgetStatus(budgetUsedPct);
+  const alerts = (progressRes.data ?? [])
+    .map((p) => ({ name: p.category_name as string, budget: Number(p.budget), spent: Number(p.spent) }))
+    .filter((p) => p.budget > 0 && p.spent / p.budget >= 0.8)
+    .sort((a, b) => b.spent / b.budget - a.spent / a.budget);
+
+  // ---- Komposisi pengeluaran (top 6 + lainnya)
+  const catTotals = (catRes.data ?? []).map((c) => ({ name: c.category_name as string, value: Number(c.total) }));
+  const donut = catTotals.length > 7 ? [...catTotals.slice(0, 6), { name: "Lainnya", value: catTotals.slice(6).reduce((s, c) => s + c.value, 0) }] : catTotals;
+
+  // ---- Tren pengeluaran kumulatif harian: bulan ini vs bulan lalu
+  const today = todayJakarta();
+  const todayDay = Number(today.slice(8, 10));
+  const dailyCur = new Array(32).fill(0);
+  const dailyPrev = new Array(32).fill(0);
+  for (const t of trendRes.data ?? []) {
+    const d = Number(String(t.occurred_on).slice(8, 10));
+    if (String(t.occurred_on).startsWith(month)) dailyCur[d] += Number(t.amount);
+    else dailyPrev[d] += Number(t.amount);
+  }
+  const maxDay = Math.max(daysInMonth(month), daysInMonth(prevMonth));
+  let accCur = 0, accPrev = 0;
+  const trend = Array.from({ length: maxDay }, (_, i) => {
+    const day = i + 1;
+    accCur += dailyCur[day];
+    accPrev += dailyPrev[day];
+    return { day, current: day <= todayDay ? accCur : null, previous: day <= daysInMonth(prevMonth) ? accPrev : null };
+  });
+
+  // ---- Pertumbuhan tabungan: saldo akhir 6 bulan terakhir
+  const savingsOpening = accounts.filter((a) => a.kind === "savings").reduce((s, a) => s + a.opening_balance, 0);
+  const savingsSeries = Array.from({ length: 6 }, (_, i) => {
+    const k = addMonths(month, i - 5);
+    const end = monthStart(addMonths(k, 1));
+    let v = savingsOpening;
+    for (const t of savingsTxRes.data ?? []) {
+      if (String(t.occurred_on) >= end) continue;
+      const amt = Number(t.amount);
+      if (savingsIds.includes(t.account_id)) v += t.type === "income" ? amt : -amt;
+      if (t.type === "transfer" && t.to_account_id && savingsIds.includes(t.to_account_id)) v += amt;
+    }
+    return { label: monthShort(k), value: v };
+  });
+
+  const recent = (recentRes.data ?? []) as Transaction[];
+  const hasAnyData = accounts.length > 0;
+  const expenseDelta = lastMonth.expense > 0 ? ((thisMonth.expense - lastMonth.expense) / lastMonth.expense) * 100 : null;
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <p className="text-sm text-ink-2">Halo, {session.displayName}</p>
+        <h1 className="font-display text-2xl font-extrabold tracking-tight">Ringkasan {monthLabel(month)}</h1>
+      </div>
+
+      {!hasAnyData && (
+        <EmptyState
+          title="Mulai dengan menambahkan akun"
+          body="Tambahkan uang tunai, rekening bank, tabungan, dan kartu kredit beserta saldo awalnya. Semua angka di dasbor dihitung dari transaksi yang Anda catat."
+          action={<ButtonLink href="/pengaturan">Tambah akun</ButtonLink>}
+        />
+      )}
+
+      {/* Hero saldo */}
+      <section aria-labelledby="hero-title" className="overflow-hidden rounded-[1.5rem] bg-hero p-5 text-white sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 id="hero-title" className="text-sm font-medium text-[#c7d2e5]">Saldo Tersedia Keluarga</h2>
+            <p className="num font-display mt-1 text-[2rem] font-extrabold leading-tight sm:text-4xl">{rupiah(available)}</p>
+            <p className="mt-1 text-sm text-[#c7d2e5]">Uang tunai + rekening bank + dompet digital</p>
+          </div>
+          <div className="rounded-2xl bg-white/10 px-4 py-3 text-right">
+            <p className="text-xs text-[#c7d2e5]">Kekayaan bersih</p>
+            <p className="num font-display text-lg font-bold">{rupiah(netWorth)}</p>
+          </div>
+        </div>
+        <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            { label: "Pemasukan bulan ini", value: thisMonth.income, icon: ArrowDownLeft, color: "text-[#7ee2b0]" },
+            { label: "Pengeluaran bulan ini", value: thisMonth.expense, icon: ArrowUpRight, color: "text-[#ffb4a8]" },
+            { label: "Total tabungan", value: savings, icon: PiggyBank, color: "text-[#7ee2b0]" },
+            { label: "Total utang", value: debt, icon: Landmark, color: "text-[#ffc98b]" },
+          ].map(({ label, value, icon: Icon, color }) => (
+            <div key={label} className="rounded-2xl bg-white/[0.07] p-3">
+              <dt className="flex items-center gap-1.5 text-xs text-[#c7d2e5]"><Icon size={14} className={color} aria-hidden />{label}</dt>
+              <dd className="num mt-1 font-semibold">{rupiah(value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        {/* Anggaran */}
+        <Card aria-labelledby="budget-title">
+          <CardHeader id="budget-title" title="Sisa anggaran bulan ini" action={<Link href="/anggaran" className="text-sm font-semibold text-brand hover:underline">Kelola</Link>} />
+          {budgetTotal > 0 ? (
+            <>
+              <p className={`num font-display text-2xl font-extrabold ${remainingBudget < 0 ? "text-neg" : "text-ink"}`}>{rupiah(remainingBudget)}</p>
+              <p className="mb-3 text-sm text-ink-2">dari {rupiah(budgetTotal)} · terpakai {Math.round(budgetUsedPct)}%</p>
+              <Progress value={budgetUsedPct} tone={bStatus.tone} label="Pemakaian anggaran bulan ini" />
+              <div className="mt-2"><Badge tone={bStatus.tone}>{bStatus.label}</Badge></div>
+              {alerts.length > 0 && (
+                <ul className="mt-4 space-y-2" aria-label="Peringatan anggaran">
+                  {alerts.slice(0, 4).map((a) => {
+                    const pct = (a.spent / a.budget) * 100;
+                    const st = budgetStatus(pct);
+                    return (
+                      <li key={a.name} className="flex items-center gap-2 text-sm">
+                        <AlertTriangle size={16} className={st.tone === "warn" ? "text-warn" : "text-neg"} aria-hidden />
+                        <span className="flex-1 truncate">{a.name}</span>
+                        <Badge tone={st.tone}>{Math.round(pct)}%</Badge>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </>
+          ) : (
+            <EmptyState title="Anggaran belum diatur" body="Atur batas per kategori agar mendapat peringatan di 80%, 90%, dan 100%." action={<ButtonLink href="/anggaran" variant="secondary">Atur anggaran</ButtonLink>} />
+          )}
+        </Card>
+
+        {/* Pemasukan vs pengeluaran */}
+        <Card className="lg:col-span-2" aria-labelledby="ie-title">
+          <CardHeader
+            id="ie-title"
+            title="Pemasukan vs pengeluaran"
+            subtitle="6 bulan terakhir · transfer antar akun tidak dihitung"
+            action={
+              expenseDelta !== null ? (
+                <Badge tone={expenseDelta > 0 ? "warn" : "pos"}>
+                  Pengeluaran {expenseDelta > 0 ? "naik" : "turun"} {Math.abs(Math.round(expenseDelta))}% vs bulan lalu
+                </Badge>
+              ) : undefined
+            }
+          />
+          <IncomeExpenseChart data={chartData} />
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-2">
+        <Card aria-labelledby="cat-title">
+          <CardHeader id="cat-title" title="Pengeluaran per kategori" subtitle={monthLabel(month)} />
+          {donut.length ? <CategoryDonut data={donut} /> : <EmptyState title="Belum ada pengeluaran bulan ini" />}
+        </Card>
+        <Card aria-labelledby="trend-title">
+          <CardHeader id="trend-title" title="Tren pengeluaran" subtitle="Akumulasi harian, bulan ini vs bulan lalu" />
+          <SpendTrendChart data={trend} currentLabel={monthLabel(month)} previousLabel={monthLabel(prevMonth)} />
+        </Card>
+      </div>
+
+      <div className="grid gap-5 lg:grid-cols-3">
+        <Card className="lg:col-span-2" aria-labelledby="recent-title">
+          <CardHeader id="recent-title" title="Transaksi terbaru" action={<Link href="/transaksi" className="text-sm font-semibold text-brand hover:underline">Lihat semua</Link>} />
+          {recent.length ? (
+            <TransactionList items={recent} accounts={accounts} categories={categories} members={members} />
+          ) : (
+            <EmptyState title="Belum ada transaksi" body="Tekan tombol + untuk mencatat pemasukan atau pengeluaran pertama." />
+          )}
+        </Card>
+        <div className="space-y-5">
+          <Card aria-labelledby="sav-title">
+            <CardHeader id="sav-title" title="Pertumbuhan tabungan" subtitle="Saldo akun tabungan, akhir bulan" />
+            {savingsIds.length ? <SavingsChart data={savingsSeries} /> : <EmptyState title="Belum ada akun tabungan" body="Tambahkan akun berjenis Tabungan di Pengaturan." />}
+          </Card>
+          <Card aria-labelledby="bills-title">
+            <CardHeader id="bills-title" title="Tagihan mendatang" />
+            <div className="flex items-start gap-3 text-sm text-ink-2">
+              <CalendarClock size={20} className="mt-0.5 shrink-0 text-brand" aria-hidden />
+              <p>Pengingat tagihan dan cicilan hadir di tahap berikutnya. Untuk sekarang, catat pembayaran sebagai pengeluaran atau transfer.</p>
+            </div>
+          </Card>
+        </div>
+      </div>
+
+      <Card aria-labelledby="accts-title">
+        <CardHeader id="accts-title" title="Akun & saldo" action={<Link href="/pengaturan" className="text-sm font-semibold text-brand hover:underline">Kelola akun</Link>} />
+        {accounts.length ? (
+          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {accounts.filter((a) => !a.archived_at).map((a) => (
+              <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-line p-3">
+                <span className={`grid size-10 place-items-center rounded-xl ${a.is_liability ? "bg-warn-soft text-warn" : a.kind === "savings" ? "bg-pos-soft text-pos" : "bg-brand-soft text-brand"}`} aria-hidden>
+                  {a.is_liability ? <Landmark size={18} /> : a.kind === "savings" ? <PiggyBank size={18} /> : <Wallet size={18} />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold">{a.name}</span>
+                  <span className="block text-xs text-ink-2">{a.is_liability ? "Utang" : a.kind === "savings" ? "Tabungan" : "Tersedia"}</span>
+                </span>
+                <span className={`num text-sm font-semibold ${a.is_liability && a.balance < 0 ? "text-warn" : a.balance < 0 ? "text-neg" : ""}`}>
+                  {a.is_liability ? rupiah(Math.max(0, -a.balance)) : rupiah(a.balance)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState title="Belum ada akun" />
+        )}
+      </Card>
+    </div>
+  );
+}
