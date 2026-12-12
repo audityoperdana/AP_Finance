@@ -11,7 +11,7 @@ export function AuthForm({ mode, action }: { mode: "signin" | "signup"; action: 
   return (
     <form action={formAction} className="space-y-4" noValidate>
       <div>
-        <h1 className="font-display text-xl font-extrabold">{signup ? "Buat akun" : "Masuk"}</h1>
+        <h1 className="font-display text-xl font-bold">{signup ? "Buat akun" : "Masuk"}</h1>
         <p className="mt-1 text-sm text-ink-2">{signup ? "Setiap pasangan memakai akun masing-masing." : "Selamat datang kembali."}</p>
       </div>
       {state?.error && <Alert tone="neg">{state.error}</Alert>}

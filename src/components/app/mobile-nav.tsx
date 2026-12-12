@@ -28,12 +28,12 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
 
   return (
     <>
-      <nav aria-label="Navigasi bawah" className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav aria-label="Navigasi bawah" className="glass fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 rounded-[1.75rem] lg:hidden">
         <div className="mx-auto flex max-w-xl items-stretch">
           {tab("/", "Beranda", LayoutDashboard)}
           {tab("/transaksi", "Transaksi", ArrowLeftRight)}
           <div className="flex flex-1 items-center justify-center">
-            <button onClick={onQuickAdd} className="-mt-6 grid size-14 place-items-center rounded-full bg-brand text-white shadow-lg shadow-brand/30 hover:bg-brand-hover" aria-label="Catat transaksi">
+            <button onClick={onQuickAdd} className="grid size-12 place-items-center rounded-full bg-brand text-white shadow-lg shadow-brand/40 hover:bg-brand-hover" aria-label="Catat transaksi">
               <Plus size={28} aria-hidden />
             </button>
           </div>
@@ -45,9 +45,9 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
         </div>
       </nav>
 
-      <dialog ref={menuRef} aria-label="Semua menu" className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-3xl bg-surface p-0 backdrop:bg-ink/40 lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
+      <dialog ref={menuRef} aria-label="Semua menu" className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-[#06101f]/60 lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <p className="font-display text-lg font-extrabold">Menu</p>
+          <p className="font-display text-lg font-bold">Menu</p>
           <button onClick={() => menuRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup menu"><X size={20} aria-hidden /></button>
         </div>
         {NAV_GROUPS.map((g) => (

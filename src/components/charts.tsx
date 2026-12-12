@@ -5,18 +5,18 @@ import {
 } from "recharts";
 import { rupiah, rupiahShort } from "@/lib/format";
 
-export const CATEGORY_COLORS = ["#1e3a8a", "#0f7b4a", "#b54708", "#7c3aed", "#0e7490", "#be185d", "#64748b"];
+export const CATEGORY_COLORS = ["#16305a", "#14532d", "#8a3b00", "#5b21b6", "#155e75", "#9d174d", "#334155"];
 
-const axisProps = { tick: { fill: "#475569", fontSize: 12 }, tickLine: false, axisLine: false } as const;
+const axisProps = { tick: { fill: "#334155", fontSize: 12 }, tickLine: false, axisLine: false } as const;
 
-function MoneyTooltip({ active, payload, label }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string }) {
+function MoneyTooltip({ active, payload, label, labelPrefix = "" }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string | number; labelPrefix?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl border border-line bg-surface px-3 py-2 text-sm shadow-md">
-      {label && <p className="mb-1 font-semibold text-ink">{label}</p>}
+    <div className="rounded-xl bg-brand px-3 py-2 text-sm text-white shadow-lg">
+      {label !== undefined && label !== "" && <p className="mb-1 font-semibold">{labelPrefix}{label}</p>}
       {payload.map((p) => (
-        <p key={p.name} className="num flex items-center gap-2 text-ink">
-          <span className="inline-block size-2.5 rounded-full" style={{ background: p.color }} aria-hidden />
+        <p key={p.name} className="num flex items-center gap-2">
+          <span className="inline-block size-2.5 rounded-full ring-2 ring-white" style={{ background: p.color }} aria-hidden />
           {p.name}: <strong>{rupiah(p.value)}</strong>
         </p>
       ))}
@@ -40,13 +40,13 @@ export function IncomeExpenseChart({ data }: { data: { label: string; income: nu
       <div className="h-64" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} barGap={4} margin={{ left: -8, right: 4, top: 8 }}>
-            <CartesianGrid vertical={false} stroke="#e3e7ee" />
+            <CartesianGrid vertical={false} stroke="rgba(15,27,51,0.12)" />
             <XAxis dataKey="label" {...axisProps} />
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
-            <Tooltip content={<MoneyTooltip />} cursor={{ fill: "#f1f4f9" }} />
+            <Tooltip content={<MoneyTooltip />} cursor={{ fill: "rgba(22,48,90,0.08)" }} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 13, color: "#0f1b33" }} />
-            <Bar dataKey="income" name="Pemasukan" fill="#0f7b4a" radius={[6, 6, 0, 0]} maxBarSize={28} />
-            <Bar dataKey="expense" name="Pengeluaran" fill="#b42318" radius={[6, 6, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="income" name="Pemasukan" fill="#14532d" radius={[6, 6, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="expense" name="Pengeluaran" fill="#8e0a16" radius={[6, 6, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -61,13 +61,13 @@ export function SpendTrendChart({ data, currentLabel, previousLabel }: { data: {
       <div className="h-56" aria-hidden>
         <ResponsiveContainer width="100%" height="100%">
           <LineChart data={data} margin={{ left: -8, right: 8, top: 8 }}>
-            <CartesianGrid vertical={false} stroke="#e3e7ee" />
+            <CartesianGrid vertical={false} stroke="rgba(15,27,51,0.12)" />
             <XAxis dataKey="day" {...axisProps} interval="preserveStartEnd" />
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
-            <Tooltip content={<MoneyTooltip />} labelFormatter={(d) => `Tanggal ${d}`} />
+            <Tooltip content={<MoneyTooltip labelPrefix="Tanggal " />} />
             <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} />
-            <Line type="monotone" dataKey="previous" name={previousLabel} stroke="#94a3b8" strokeDasharray="5 4" strokeWidth={2} dot={false} connectNulls />
-            <Line type="monotone" dataKey="current" name={currentLabel} stroke="#1e3a8a" strokeWidth={2.5} dot={false} connectNulls={false} />
+            <Line type="monotone" dataKey="previous" name={previousLabel} stroke="#64748b" strokeDasharray="5 4" strokeWidth={2} dot={false} connectNulls />
+            <Line type="monotone" dataKey="current" name={currentLabel} stroke="#16305a" strokeWidth={2.5} dot={false} connectNulls={false} />
           </LineChart>
         </ResponsiveContainer>
       </div>
@@ -92,7 +92,7 @@ export function CategoryDonut({ data }: { data: { name: string; value: number }[
         <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
           <div>
             <p className="text-xs text-ink-2">Total</p>
-            <p className="num font-display text-sm font-extrabold">{rupiahShort(total)}</p>
+            <p className="num font-display text-sm font-bold">{rupiahShort(total)}</p>
           </div>
         </div>
       </div>
@@ -118,19 +118,45 @@ export function SavingsChart({ data }: { data: { label: string; value: number }[
           <AreaChart data={data} margin={{ left: -8, right: 8, top: 8 }}>
             <defs>
               <linearGradient id="sav" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#0f7b4a" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="#0f7b4a" stopOpacity={0} />
+                <stop offset="0%" stopColor="#14532d" stopOpacity={0.25} />
+                <stop offset="100%" stopColor="#14532d" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid vertical={false} stroke="#e3e7ee" />
+            <CartesianGrid vertical={false} stroke="rgba(15,27,51,0.12)" />
             <XAxis dataKey="label" {...axisProps} />
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
             <Tooltip content={<MoneyTooltip />} />
-            <Area type="monotone" dataKey="value" name="Saldo tabungan" stroke="#0f7b4a" strokeWidth={2.5} fill="url(#sav)" />
+            <Area type="monotone" dataKey="value" name="Saldo tabungan" stroke="#14532d" strokeWidth={2.5} fill="url(#sav)" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
       <SrTable caption="Saldo tabungan akhir bulan" headers={["Bulan", "Saldo"]} rows={data.map((d) => [d.label, d.value])} />
+    </figure>
+  );
+}
+
+/** Arus kas bersih kumulatif harian bulan ini (pemasukan - pengeluaran) */
+export function CashFlowChart({ data }: { data: { day: number; net: number | null }[] }) {
+  return (
+    <figure>
+      <div className="h-44" aria-hidden>
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={data} margin={{ left: -8, right: 8, top: 8 }}>
+            <defs>
+              <linearGradient id="cf" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#16305a" stopOpacity={0.28} />
+                <stop offset="100%" stopColor="#16305a" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid vertical={false} stroke="rgba(15,27,51,0.12)" />
+            <XAxis dataKey="day" interval="preserveStartEnd" minTickGap={18} {...axisProps} />
+            <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
+            <Tooltip content={<MoneyTooltip labelPrefix="Tanggal " />} cursor={{ stroke: "#16305a", strokeDasharray: "4 4" }} />
+            <Area type="monotone" dataKey="net" name="Arus kas bersih" stroke="#16305a" strokeWidth={2.5} fill="url(#cf)" connectNulls={false} dot={false} activeDot={{ r: 5, fill: "#16305a", stroke: "#fff", strokeWidth: 2 }} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <SrTable caption="Arus kas bersih kumulatif per tanggal" headers={["Tanggal", "Arus kas"]} rows={data.filter((d) => d.net !== null).map((d) => [String(d.day), d.net as number])} />
     </figure>
   );
 }

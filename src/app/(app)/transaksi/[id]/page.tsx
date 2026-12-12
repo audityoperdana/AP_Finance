@@ -51,7 +51,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
 
   return (
     <>
-      <Link href="/transaksi" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-brand hover:underline"><ArrowLeft size={16} aria-hidden />Kembali ke transaksi</Link>
+      <Link href="/transaksi" className="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-white hover:underline"><ArrowLeft size={16} aria-hidden />Kembali ke transaksi</Link>
       <PageHeader
         title={`${TXN_TYPE_LABEL[t.type]} ${rupiah(t.amount)}`}
         description={`Dicatat oleh ${memberName(members, t.created_by)} pada ${formatDateTime(t.created_at)}`}

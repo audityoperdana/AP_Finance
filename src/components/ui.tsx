@@ -5,7 +5,7 @@ import { rupiah } from "@/lib/format";
 
 export function Card({ className, children, ...rest }: ComponentProps<"section">) {
   return (
-    <section className={clsx("rounded-[var(--radius-card)] border border-line bg-surface p-4 sm:p-5 shadow-[0_1px_2px_rgba(15,27,51,0.04)]", className)} {...rest}>
+    <section className={clsx("glass rounded-[var(--radius-card)] p-4 sm:p-5", className)} {...rest}>
       {children}
     </section>
   );
@@ -27,8 +27,8 @@ export function PageHeader({ title, description, action }: { title: string; desc
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink sm:text-[1.75rem]">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-ink-2">{description}</p>}
+        <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-[1.75rem]">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-on-navy-2">{description}</p>}
       </div>
       {action}
     </header>
@@ -39,7 +39,7 @@ type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
 const btnBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 const btnVariants: Record<BtnVariant, string> = {
   primary: "bg-brand text-white hover:bg-brand-hover",
-  secondary: "border border-line bg-surface text-ink hover:bg-canvas",
+  secondary: "border border-white/60 bg-white/85 text-ink hover:bg-white",
   ghost: "text-brand hover:bg-brand-soft",
   danger: "border border-neg/30 bg-neg-soft text-neg hover:bg-[#fbdcd8]",
 };
@@ -97,7 +97,7 @@ export function Progress({ value, tone, label }: { value: number; tone: Tone; la
   const pct = Math.max(0, Math.min(100, value));
   const bar: Record<Tone, string> = { neutral: "bg-ink-3", pos: "bg-pos", neg: "bg-neg", warn: "bg-warn", brand: "bg-brand" };
   return (
-    <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-[#e9edf3]">
+    <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-ink/10">
       <div className={clsx("h-full rounded-full", bar[tone])} style={{ width: `${pct}%` }} />
     </div>
   );
@@ -111,7 +111,7 @@ export function Amount({ value, sign, className }: { value: number; sign?: "inco
 
 export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#c9d0db] bg-surface px-5 py-8 text-center">
+    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink/25 bg-white/70 px-5 py-8 text-center text-ink">
       <p className="font-display font-bold text-ink">{title}</p>
       {body && <p className="mt-1 max-w-md text-sm text-ink-2">{body}</p>}
       {action && <div className="mt-4">{action}</div>}

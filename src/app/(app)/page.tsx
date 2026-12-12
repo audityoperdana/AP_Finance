@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PiggyBank, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PiggyBank, User, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { getAccounts, getCategories, getMembers } from "@/lib/queries";
 import { addMonths, currentMonthKey, daysInMonth, monthLabel, monthShort, monthStart, rupiah, todayJakarta } from "@/lib/format";
 import { isSpendable, type Transaction } from "@/lib/types";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
-import { CategoryDonut, IncomeExpenseChart, SavingsChart, SpendTrendChart } from "@/components/charts";
+import { CashFlowChart, CategoryDonut, IncomeExpenseChart, SavingsChart, SpendTrendChart } from "@/components/charts";
+import { CatatButton } from "@/components/app/quick-actions";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";
 import { ChartTabs } from "@/components/app/chart-tabs";
@@ -32,7 +33,7 @@ export default async function Dashboard() {
     supabase.from("budgets").select("total_amount").eq("month", monthStart(month)).maybeSingle(),
     supabase.from("budget_progress").select("category_name, budget, spent").eq("month", monthStart(month)),
     supabase.from("transactions").select("*").order("occurred_on", { ascending: false }).order("created_at", { ascending: false }).limit(6),
-    supabase.from("transactions").select("occurred_on, amount").eq("type", "expense").eq("status", "confirmed").gte("occurred_on", monthStart(prevMonth)).lt("occurred_on", nextMonthStart),
+    supabase.from("transactions").select("occurred_on, amount, type").in("type", ["income", "expense"]).eq("status", "confirmed").gte("occurred_on", monthStart(prevMonth)).lt("occurred_on", nextMonthStart),
     savingsIds.length
       ? supabase.from("transactions").select("type, amount, occurred_on, account_id, to_account_id").eq("status", "confirmed").or(`account_id.in.(${savingsIds.join(",")}),to_account_id.in.(${savingsIds.join(",")})`)
       : Promise.resolve({ data: [] as { type: string; amount: number; occurred_on: string; account_id: string; to_account_id: string | null }[] }),
@@ -73,11 +74,22 @@ export default async function Dashboard() {
   const todayDay = Number(today.slice(8, 10));
   const dailyCur = new Array(32).fill(0);
   const dailyPrev = new Array(32).fill(0);
+  const dailyNet = new Array(32).fill(0);
   for (const t of trendRes.data ?? []) {
     const d = Number(String(t.occurred_on).slice(8, 10));
-    if (String(t.occurred_on).startsWith(month)) dailyCur[d] += Number(t.amount);
-    else dailyPrev[d] += Number(t.amount);
+    const amt = Number(t.amount);
+    const isCur = String(t.occurred_on).startsWith(month);
+    if (isCur) dailyNet[d] += t.type === "income" ? amt : -amt;
+    if (t.type !== "expense") continue;
+    if (isCur) dailyCur[d] += amt;
+    else dailyPrev[d] += amt;
   }
+  let accNet = 0;
+  const cashFlow = Array.from({ length: daysInMonth(month) }, (_, i) => {
+    const day = i + 1;
+    accNet += dailyNet[day];
+    return { day, net: day <= todayDay ? accNet : null };
+  });
   const maxDay = Math.max(daysInMonth(month), daysInMonth(prevMonth));
   let accCur = 0, accPrev = 0;
   const trend = Array.from({ length: maxDay }, (_, i) => {
@@ -117,11 +129,57 @@ export default async function Dashboard() {
   const savingsContent = savingsIds.length ? <SavingsChart data={savingsSeries} /> : <EmptyState title="Belum ada akun tabungan" body="Tambahkan akun berjenis Tabungan di Pengaturan." />;
 
   return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-sm text-ink-2">Halo, {session.displayName}</p>
-        <h1 className="font-display text-2xl font-extrabold tracking-tight">Ringkasan {monthLabel(month)}</h1>
-      </div>
+    <div className="space-y-4 sm:space-y-5">
+      {/* Sapaan + saldo (tata letak gaya dompet) */}
+      <section aria-labelledby="hero-title" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="flex flex-col justify-between gap-3 py-1 text-white">
+          <span className="glass-dark grid size-12 place-items-center rounded-full" aria-hidden><User size={22} /></span>
+          <div>
+            <p className="text-sm text-white/90">Halo, {session.displayName}</p>
+            <h1 className="font-display text-xl font-bold leading-tight tracking-tight sm:text-2xl">Ringkasan {monthLabel(month)}</h1>
+          </div>
+        </div>
+        <Card className="!p-4">
+          <h2 id="hero-title" className="flex items-center gap-1.5 text-xs font-medium text-ink-2"><Wallet size={14} aria-hidden />Saldo tersedia</h2>
+          <p className="num font-display mt-1 text-lg font-bold leading-tight text-ink sm:text-2xl">{rupiah(available)}</p>
+          <p className="mt-1 text-xs text-ink-2">Kas, bank & dompet digital</p>
+          <p className={`num mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${thisMonth.income - thisMonth.expense >= 0 ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"}`}>
+            {thisMonth.income - thisMonth.expense >= 0 ? "+" : "−"}{rupiah(Math.abs(thisMonth.income - thisMonth.expense))} bulan ini
+          </p>
+        </Card>
+        <CatatButton />
+        <Card className="!p-4">
+          <dl className="space-y-2">
+            <div>
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2"><PiggyBank size={14} className="text-pos" aria-hidden />Tabungan</dt>
+              <dd className="num text-base font-semibold text-ink">{rupiah(savings)}</dd>
+            </div>
+            <div className="border-t border-line pt-2">
+              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2"><Landmark size={14} className="text-warn" aria-hidden />Utang</dt>
+              <dd className="num text-base font-semibold text-ink">{rupiah(debt)}</dd>
+            </div>
+          </dl>
+          <p className="mt-2 text-[11px] text-ink-2">Kekayaan bersih <span className="num font-semibold text-ink">{rupiah(netWorth)}</span></p>
+        </Card>
+      </section>
+
+      <QuickActions />
+
+      {/* Arus kas bulan ini */}
+      <Card aria-labelledby="cf-title">
+        <CardHeader id="cf-title" title="Arus kas" subtitle={`${monthLabel(month)} · akumulasi harian, transfer tidak dihitung`} />
+        <dl className="mb-3 grid grid-cols-2 gap-2">
+          <div className="rounded-2xl bg-pos-soft/70 p-3">
+            <dt className="flex items-center gap-1.5 text-xs font-medium text-pos"><ArrowDownLeft size={14} aria-hidden />Pemasukan</dt>
+            <dd className="num mt-0.5 font-semibold text-ink">{rupiah(thisMonth.income)}</dd>
+          </div>
+          <div className="rounded-2xl bg-neg-soft/70 p-3">
+            <dt className="flex items-center gap-1.5 text-xs font-medium text-neg"><ArrowUpRight size={14} aria-hidden />Pengeluaran</dt>
+            <dd className="num mt-0.5 font-semibold text-ink">{rupiah(thisMonth.expense)}</dd>
+          </div>
+        </dl>
+        {thisMonth.income || thisMonth.expense ? <CashFlowChart data={cashFlow} /> : <EmptyState title="Belum ada transaksi bulan ini" body="Grafik muncul setelah pemasukan atau pengeluaran pertama dicatat." />}
+      </Card>
 
       {doneCount < steps.length && (
         <Card aria-labelledby="setup-title" className="border-brand/20">
@@ -157,42 +215,13 @@ export default async function Dashboard() {
         </Card>
       )}
 
-      {/* Hero saldo */}
-      <section aria-labelledby="hero-title" className="overflow-hidden rounded-[1.5rem] bg-hero p-5 text-white sm:p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div>
-            <h2 id="hero-title" className="text-sm font-medium text-[#c7d2e5]">Saldo Tersedia Keluarga</h2>
-            <p className="num font-display mt-1 text-[2rem] font-extrabold leading-tight sm:text-4xl">{rupiah(available)}</p>
-            <p className="mt-1 text-sm text-[#c7d2e5]">Uang tunai + rekening bank + dompet digital</p>
-          </div>
-          <div className="rounded-2xl bg-white/10 px-4 py-3 text-right">
-            <p className="text-xs text-[#c7d2e5]">Kekayaan bersih</p>
-            <p className="num font-display text-lg font-bold">{rupiah(netWorth)}</p>
-          </div>
-        </div>
-        <dl className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-          {[
-            { label: "Pemasukan bulan ini", value: thisMonth.income, icon: ArrowDownLeft, color: "text-[#7ee2b0]" },
-            { label: "Pengeluaran bulan ini", value: thisMonth.expense, icon: ArrowUpRight, color: "text-[#ffb4a8]" },
-            { label: "Total tabungan", value: savings, icon: PiggyBank, color: "text-[#7ee2b0]" },
-            { label: "Total utang", value: debt, icon: Landmark, color: "text-[#ffc98b]" },
-          ].map(({ label, value, icon: Icon, color }) => (
-            <div key={label} className="rounded-2xl bg-white/[0.07] p-3">
-              <dt className="flex items-center gap-1.5 text-xs text-[#c7d2e5]"><Icon size={14} className={color} aria-hidden />{label}</dt>
-              <dd className="num mt-1 font-semibold">{rupiah(value)}</dd>
-            </div>
-          ))}
-        </dl>
-        <QuickActions />
-      </section>
-
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Anggaran */}
         <Card aria-labelledby="budget-title">
           <CardHeader id="budget-title" title="Sisa anggaran bulan ini" action={<Link href="/anggaran" className="text-sm font-semibold text-brand hover:underline">Kelola</Link>} />
           {budgetTotal > 0 ? (
             <>
-              <p className={`num font-display text-2xl font-extrabold ${remainingBudget < 0 ? "text-neg" : "text-ink"}`}>{rupiah(remainingBudget)}</p>
+              <p className={`num font-display text-2xl font-bold ${remainingBudget < 0 ? "text-neg" : "text-ink"}`}>{rupiah(remainingBudget)}</p>
               <p className="mb-3 text-sm text-ink-2">dari {rupiah(budgetTotal)} · terpakai {Math.round(budgetUsedPct)}%</p>
               <Progress value={budgetUsedPct} tone={bStatus.tone} label="Pemakaian anggaran bulan ini" />
               <div className="mt-2"><Badge tone={bStatus.tone}>{bStatus.label}</Badge></div>

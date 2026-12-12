@@ -15,7 +15,7 @@ export default async function Page() {
       <div className="space-y-5">
         <Card>
           <CardHeader title="Total utang saat ini" />
-          <p className="num font-display text-3xl font-extrabold text-warn">{rupiah(total)}</p>
+          <p className="num font-display text-3xl font-bold text-warn">{rupiah(total)}</p>
           {accounts.length ? (
             <ul className="mt-4 divide-y divide-line">
               {accounts.map((a) => (

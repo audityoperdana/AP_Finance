@@ -57,7 +57,7 @@ export function BudgetEditor({ month, prevMonth, rows }: { month: string; prevMo
             </div>
           </fieldset>
         ))}
-        <div className="sticky bottom-20 z-10 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-3 shadow-md lg:bottom-4">
+        <div className="sticky bottom-28 z-10 flex flex-wrap items-center justify-between gap-3 glass rounded-2xl p-3 lg:bottom-4">
           <p className="text-sm">Total anggaran: <strong className="num">{rupiah(total)}</strong></p>
           <div className="flex items-center gap-3">
             {state?.error && <span className="text-sm text-neg" role="alert">{state.error}</span>}

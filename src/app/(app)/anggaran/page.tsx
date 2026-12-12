@@ -43,9 +43,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
 
   const monthNav = (
     <nav aria-label="Pilih bulan" className="flex items-center gap-1">
-      <Link href={`/anggaran?bulan=${prev}`} className="grid size-11 place-items-center rounded-xl border border-line bg-surface hover:bg-canvas" aria-label={`Bulan sebelumnya, ${monthLabel(prev)}`}><ChevronLeft size={18} aria-hidden /></Link>
-      <span className="min-w-36 text-center font-semibold">{monthLabel(month)}</span>
-      <Link href={`/anggaran?bulan=${addMonths(month, 1)}`} className="grid size-11 place-items-center rounded-xl border border-line bg-surface hover:bg-canvas" aria-label={`Bulan berikutnya, ${monthLabel(addMonths(month, 1))}`}><ChevronRight size={18} aria-hidden /></Link>
+      <Link href={`/anggaran?bulan=${prev}`} className="grid size-11 place-items-center glass-dark rounded-full hover:bg-white/20" aria-label={`Bulan sebelumnya, ${monthLabel(prev)}`}><ChevronLeft size={18} aria-hidden /></Link>
+      <span className="min-w-36 text-center font-semibold text-white">{monthLabel(month)}</span>
+      <Link href={`/anggaran?bulan=${addMonths(month, 1)}`} className="grid size-11 place-items-center glass-dark rounded-full hover:bg-white/20" aria-label={`Bulan berikutnya, ${monthLabel(addMonths(month, 1))}`}><ChevronRight size={18} aria-hidden /></Link>
     </nav>
   );
 

@@ -20,16 +20,16 @@ export default async function Page() {
     <main className="flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="grid size-10 place-items-center rounded-xl bg-hero text-white" aria-hidden><Wallet size={20} /></span>
-          <span className="font-display text-lg font-extrabold">Keuangan Keluarga</span>
+          <span className="grid size-10 place-items-center rounded-xl bg-white text-brand" aria-hidden><Wallet size={20} /></span>
+          <span className="font-display text-lg font-bold text-white">Keuangan Keluarga</span>
         </div>
-        <div className="rounded-[var(--radius-card)] border border-line bg-surface p-6 shadow-sm">
-          <h1 className="font-display mb-1 text-xl font-extrabold">{invite ? "Undangan keluarga" : "Siapkan ruang keluarga"}</h1>
+        <div className="glass rounded-[var(--radius-card)] p-6">
+          <h1 className="font-display mb-1 text-xl font-bold">{invite ? "Undangan keluarga" : "Siapkan ruang keluarga"}</h1>
           <p className="mb-5 text-sm text-ink-2">Masuk sebagai {user.email}</p>
           {invite ? <AcceptInviteForm inviteId={invite.invite_id} familyName={invite.family_name} /> : <CreateFamilyForm />}
         </div>
         <form action={signOut} className="mt-4 text-center">
-          <button className="text-sm font-semibold text-brand underline-offset-2 hover:underline">Keluar</button>
+          <button className="text-sm font-semibold text-white underline underline-offset-2">Keluar</button>
         </form>
       </div>
     </main>

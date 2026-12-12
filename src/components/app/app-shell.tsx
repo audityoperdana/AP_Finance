@@ -77,25 +77,25 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
 
   return (
     <div className="flex min-h-dvh">
-      <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:px-3 focus:py-2">Lewati ke konten</a>
+      <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:text-ink focus:px-3 focus:py-2">Lewati ke konten</a>
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-line bg-canvas/90 px-4 py-3 backdrop-blur sm:px-6">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 py-3 text-white sm:px-6">
           <div className="min-w-0 lg:hidden">
-            <p className="font-display truncate font-extrabold">{familyName}</p>
-            <p className="truncate text-xs text-ink-2">{displayName}</p>
+            <p className="font-display truncate font-bold">{familyName}</p>
+            <p className="truncate text-xs text-white/85">{displayName}</p>
           </div>
-          <p className="hidden text-sm text-ink-2 lg:block">
-            <span className={live ? "text-pos" : "text-ink-3"} aria-hidden>●</span> {live ? "Tersinkron langsung" : "Menyambungkan…"}
+          <p className="hidden text-sm text-white lg:block">
+            <span className={live ? "text-[#7ee2b0]" : "text-white/60"} aria-hidden>●</span> {live ? "Tersinkron langsung" : "Menyambungkan…"}
           </p>
           <div className="flex items-center gap-2">
           <PrivacyToggle />
-          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-hover lg:inline-flex">
-            <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-white/15 px-1.5 text-xs">N</kbd>
+          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-brand shadow-lg shadow-black/20 hover:bg-white/90 lg:inline-flex">
+            <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-brand/10 px-1.5 text-xs">N</kbd>
           </button>
           </div>
         </header>
-        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-28 pt-5 sm:px-6 lg:pb-10">{children}</main>
+        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-3 sm:px-6 lg:pb-10">{children}</main>
       </div>
 
       <MobileNav onQuickAdd={() => openQuickAdd()} />
@@ -103,11 +103,11 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <dialog
         ref={dialogRef}
         aria-labelledby="quick-add-title"
-        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-ink/40 sm:m-auto sm:max-w-lg sm:rounded-3xl"
+        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
         onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
       >
         <div className="sticky top-0 z-10 flex items-center justify-between bg-surface px-5 pb-2 pt-4">
-          <h2 id="quick-add-title" className="font-display text-lg font-extrabold">Catat transaksi</h2>
+          <h2 id="quick-add-title" className="font-display text-lg font-bold">Catat transaksi</h2>
           <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>
         <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
