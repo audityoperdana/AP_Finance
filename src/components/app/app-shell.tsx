@@ -24,9 +24,10 @@ interface Props {
   categories: Category[];
   members: Member[];
   frequentCategoryIds: string[];
+  scanEnabled: boolean;
 }
 
-export function AppShell({ children, familyId, familyName, displayName, role, userId, accounts, categories, members, frequentCategoryIds }: Props) {
+export function AppShell({ children, familyId, familyName, displayName, role, userId, accounts, categories, members, frequentCategoryIds, scanEnabled }: Props) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [formKey, setFormKey] = useState(0);
@@ -114,12 +115,12 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           <h2 id="quick-add-title" className="font-display text-lg font-bold">Catat transaksi</h2>
           <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>
-        <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+        <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+6rem)] sm:pb-6">
           <Segmented<"single" | "multi">
             label="Cara mencatat"
             value={quickMode === "single" ? "single" : "multi"}
             onChange={(v) => { setQuickMode(v); setFormKey((k) => k + 1); }}
-            options={[{ value: "single", label: "Satu transaksi" }, { value: "multi", label: "Beberapa / pindai" }]}
+            options={[{ value: "single", label: "Satu transaksi" }, { value: "multi", label: scanEnabled ? "Beberapa / pindai" : "Beberapa" }]}
           />
           {quickMode === "single" ? (
             <TransactionForm
@@ -139,6 +140,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
               accounts={accounts}
               categories={categories}
               autoScan={quickMode === "scan"}
+              scanEnabled={scanEnabled}
               onSaved={() => setTimeout(() => dialogRef.current?.close(), 900)}
             />
           )}

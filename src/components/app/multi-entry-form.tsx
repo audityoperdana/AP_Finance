@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import clsx from "clsx";
-import { Camera, Loader2, Minus, Plus, Trash2 } from "lucide-react";
+import { Camera, CircleAlert, CircleCheck, Info, Loader2, Minus, Plus, Trash2 } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
 import { createTransactionsBatch, type ActionResult } from "@/app/(app)/actions";
 import { formatNumber, parseRupiahInput, rupiah, todayJakarta } from "@/lib/format";
@@ -17,7 +18,7 @@ const newRow = (type: EntryType = "expense"): Row => ({ key: crypto.randomUUID()
 
 const cellCls = "block w-full min-h-11 bg-transparent text-[15px] text-ink placeholder:text-ink-2/70 focus:outline-none";
 
-export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan }: { accounts: Account[]; categories: Category[]; onSaved?: () => void; scan?: ScanResult | null; autoScan?: boolean }) {
+export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan, scanEnabled = true }: { accounts: Account[]; categories: Category[]; onSaved?: () => void; scan?: ScanResult | null; autoScan?: boolean; scanEnabled?: boolean }) {
   const [state, action, pending] = useActionState<ActionResult, FormData>(createTransactionsBatch, undefined);
   const activeAccounts = useMemo(() => accounts.filter((a) => !a.archived_at), [accounts]);
   const activeCats = useMemo(() => categories.filter((c) => !c.archived_at), [categories]);
@@ -97,21 +98,29 @@ export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan }
       <input type="hidden" name="payload" value={payload} />
 
       {/* Pindai struk */}
-      <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => onPickImage(e.target.files?.[0])} />
-      <button
-        type="button"
-        onClick={() => fileRef.current?.click()}
-        disabled={scanning}
-        className={clsx("flex min-h-[52px] w-full items-center gap-3 rounded-[14px] bg-brand px-4 text-left text-white disabled:opacity-80", autoScan && "ring-4 ring-brand/25")}
-      >
-        {scanning ? <Loader2 size={20} className="animate-spin" aria-hidden /> : <Camera size={20} aria-hidden />}
-        <span className="flex-1">
-          <span className="block text-[15px] font-semibold">{scanning ? "Membaca gambar…" : "Pindai struk atau tangkapan layar"}</span>
-          <span className="block text-xs text-white/85">Foto nota, bukti transfer, atau riwayat m-banking</span>
-        </span>
-      </button>
-      {scanError && <Alert tone="neg">{scanError}</Alert>}
-      {scanNote && <Alert tone="brand">{scanNote}</Alert>}
+      {scanEnabled ? (
+        <>
+          <input ref={fileRef} type="file" accept="image/*" className="sr-only" tabIndex={-1} aria-hidden onChange={(e) => onPickImage(e.target.files?.[0])} />
+          <button
+            type="button"
+            onClick={() => fileRef.current?.click()}
+            disabled={scanning}
+            className={clsx("flex min-h-16 w-full items-center gap-3.5 rounded-[14px] bg-brand px-4 py-3 text-left text-white disabled:opacity-80", autoScan && "ring-4 ring-brand/25")}
+          >
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15" aria-hidden>
+              {scanning ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
+            </span>
+            <span className="min-w-0 flex-1 leading-tight">
+              <span className="block text-[15px] font-semibold">{scanning ? "Membaca gambar…" : "Pindai struk atau layar"}</span>
+              <span className="mt-0.5 block text-[13px] text-white/85">Nota, bukti transfer, atau m-banking</span>
+            </span>
+          </button>
+        </>
+      ) : (
+        <InlineNote icon="info">Pindai struk belum aktif. Admin bisa menyalakannya dengan menambahkan kunci AI di pengaturan Vercel.</InlineNote>
+      )}
+      {scanError && <InlineNote icon="error">{scanError}</InlineNote>}
+      {scanNote && <InlineNote icon="ok">{scanNote}</InlineNote>}
 
       {/* Akun & tanggal untuk semua baris */}
       <ul className="overflow-hidden rounded-[14px] bg-white [&>li+li]:border-t [&>li+li]:border-ink/10">
@@ -123,7 +132,7 @@ export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan }
         </li>
         <li className="flex min-h-[52px] items-center gap-3 px-4">
           <label htmlFor="multi-date" className="w-20 shrink-0 text-[15px]">Tanggal</label>
-          <input id="multi-date" type="date" value={date} max={todayJakarta()} onChange={(e) => setDate(e.target.value)} className={clsx(cellCls, "text-right")} required />
+          <input id="multi-date" type="date" value={date} max={todayJakarta()} onChange={(e) => setDate(e.target.value)} className={cellCls} required />
         </li>
       </ul>
 
@@ -184,5 +193,16 @@ export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan }
         {pending ? "Menyimpan…" : filled.length ? `Simpan ${filled.length} transaksi` : "Isi minimal satu nominal"}
       </Button>
     </form>
+  );
+}
+
+/** Catatan kecil gaya iOS: ikon + teks abu-abu, tanpa kotak berwarna. */
+function InlineNote({ icon, children }: { icon: "info" | "error" | "ok"; children: ReactNode }) {
+  const Icon = icon === "error" ? CircleAlert : icon === "ok" ? CircleCheck : Info;
+  return (
+    <p role={icon === "error" ? "alert" : "status"} className="flex items-start gap-2 px-1 text-[13px] leading-snug text-ink-2">
+      <Icon size={16} className={clsx("mt-px shrink-0", icon === "error" ? "text-neg" : icon === "ok" ? "text-pos" : "text-ink-2")} aria-hidden />
+      <span>{children}</span>
+    </p>
   );
 }

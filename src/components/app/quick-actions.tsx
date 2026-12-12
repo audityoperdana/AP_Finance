@@ -22,9 +22,9 @@ export function CatatButton() {
 
 const btn = "glass flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1 text-xs font-semibold text-ink transition-transform hover:-translate-y-0.5";
 
-export function QuickActions() {
+export function QuickActions({ scanEnabled = true }: { scanEnabled?: boolean }) {
   return (
-    <div className="grid grid-cols-4 gap-2" role="group" aria-label="Aksi cepat">
+    <div className={scanEnabled ? "grid grid-cols-4 gap-2" : "grid grid-cols-3 gap-2"} role="group" aria-label="Aksi cepat">
       <button type="button" className={btn} onClick={() => openQuickAdd("expense")}>
         <span className="grid size-9 place-items-center rounded-full bg-neg-soft text-neg" aria-hidden><ArrowUpRight size={18} /></span>
         Pengeluaran
@@ -37,10 +37,12 @@ export function QuickActions() {
         <span className="grid size-9 place-items-center rounded-full bg-brand text-white" aria-hidden><ArrowLeftRight size={18} /></span>
         Transfer
       </button>
+      {scanEnabled && (
       <button type="button" className={btn} onClick={() => openQuickAdd("expense", "scan")}>
         <span className="grid size-9 place-items-center rounded-full bg-warn-soft text-warn" aria-hidden><Camera size={18} /></span>
         Pindai
       </button>
+      )}
     </div>
   );
 }

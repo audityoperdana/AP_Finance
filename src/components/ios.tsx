@@ -212,7 +212,7 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
         <h2 id={titleId} className="font-display text-[17px] font-semibold">{title}</h2>
         <button type="button" onClick={onClose} className="grid size-11 place-items-center rounded-full text-ink-2 hover:bg-ink/5" aria-label="Tutup"><X size={20} aria-hidden /></button>
       </div>
-      <div className="px-4 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">{children}</div>
+      <div className="px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] sm:pb-6">{children}</div>
     </dialog>
   );
 }

@@ -16,6 +16,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       categories={categories}
       members={members}
       frequentCategoryIds={frequentCategoryIds}
+      scanEnabled={Boolean(process.env.ANTHROPIC_API_KEY)}
     >
       {children}
     </AppShell>

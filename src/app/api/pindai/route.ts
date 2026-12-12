@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
   if (!user) return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
 
   if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "Pemindai belum diaktifkan. Administrator perlu menambahkan ANTHROPIC_API_KEY di pengaturan Vercel." }, { status: 503 });
+    return NextResponse.json({ error: "Pindai struk belum aktif. Admin bisa menyalakannya dengan menambahkan kunci AI di pengaturan Vercel." }, { status: 503 });
   }
 
   const form = await req.formData().catch(() => null);

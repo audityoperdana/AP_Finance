@@ -178,3 +178,20 @@ textarea.field {
 .field-icon { position: relative; }
 .field-icon > svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #334155; pointer-events: none; }
 .field-icon > .field { padding-left: 48px; }
+
+/* Tanggal di baris daftar iOS: nilai rata kanan & sejajar tengah dengan label (Safari iOS menaruhnya di atas). */
+input[type="date"]:not(.field),
+input[type="month"]:not(.field) {
+  -webkit-appearance: none;
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 44px;
+  line-height: 44px;
+  text-align: right;
+}
+input[type="date"]:not(.field)::-webkit-date-and-time-value,
+input[type="month"]:not(.field)::-webkit-date-and-time-value { text-align: right; margin: 0; line-height: 44px; }
+input[type="date"]:not(.field)::-webkit-datetime-edit,
+input[type="month"]:not(.field)::-webkit-datetime-edit { padding: 0; }
