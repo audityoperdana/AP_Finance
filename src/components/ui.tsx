@@ -36,7 +36,7 @@ export function PageHeader({ title, description, action }: { title: string; desc
 }
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
-const btnBase = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+const btnBase = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
 const btnVariants: Record<BtnVariant, string> = {
   primary: "bg-brand text-white hover:bg-brand-hover",
   secondary: "border border-white/60 bg-white/85 text-ink hover:bg-white",
@@ -61,7 +61,7 @@ export function Label({ children, htmlFor, hint }: { children: ReactNode; htmlFo
   );
 }
 
-const fieldCls = "block w-full min-h-11 rounded-xl border border-[#7c8799] bg-surface px-3 text-[15px] text-ink placeholder:text-ink-3 focus:border-brand";
+const fieldCls = "field";
 
 export function Input({ className, ...rest }: ComponentProps<"input">) {
   return <input className={clsx(fieldCls, className)} {...rest} />;
@@ -69,14 +69,14 @@ export function Input({ className, ...rest }: ComponentProps<"input">) {
 
 export function Select({ className, children, ...rest }: ComponentProps<"select">) {
   return (
-    <select className={clsx(fieldCls, "pr-8", className)} {...rest}>
+    <select className={clsx(fieldCls, className)} {...rest}>
       {children}
     </select>
   );
 }
 
 export function Textarea({ className, ...rest }: ComponentProps<"textarea">) {
-  return <textarea className={clsx(fieldCls, "py-2", className)} {...rest} />;
+  return <textarea className={clsx(fieldCls, className)} {...rest} />;
 }
 
 type Tone = "neutral" | "pos" | "neg" | "warn" | "brand";

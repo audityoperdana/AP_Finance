@@ -134,7 +134,7 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
       <div>
         <Label htmlFor="amount">Nominal</Label>
         <div className="relative">
-          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 font-display text-lg font-bold text-ink-2" aria-hidden>Rp</span>
+          <span className="pointer-events-none absolute left-5 top-1/2 z-10 -translate-y-1/2 font-display text-base font-bold text-ink-2" aria-hidden>Rp</span>
           <Input
             id="amount"
             name="amount"
@@ -145,7 +145,7 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
             value={amountText}
             onChange={(e) => { const n = parseRupiahInput(e.target.value); setAmountText(n ? formatNumber(n) : ""); setConfirmDup(false); }}
             placeholder="0"
-            className="num h-14 pl-11 font-display text-2xl font-bold"
+            className="num !pl-12 font-display !text-xl font-bold"
             aria-describedby="amount-hint"
           />
         </div>

@@ -89,9 +89,9 @@ export async function TransactionsView({ searchParams, fixedType, basePath }: { 
         <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search" aria-label="Cari dan saring transaksi">
           <div className="sm:col-span-2">
             <Label htmlFor="q">Cari</Label>
-            <div className="relative">
-              <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-3" aria-hidden />
-              <Input id="q" name="q" defaultValue={q} placeholder="Catatan, kategori, atau nominal" className="pl-10" />
+            <div className="field-icon">
+              <Search size={18} aria-hidden />
+              <Input id="q" name="q" type="search" defaultValue={q} placeholder="Catatan, kategori, atau nominal" />
             </div>
           </div>
           {!fixedType && (

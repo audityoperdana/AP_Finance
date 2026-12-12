@@ -44,7 +44,7 @@ export function RoleSelect({ userId, role }: { userId: string; role: string }) {
     <form action={action} className="flex items-center gap-2">
       <input type="hidden" name="user_id" value={userId} />
       <label className="sr-only" htmlFor={`role-${userId}`}>Peran</label>
-      <Select id={`role-${userId}`} name="role" defaultValue={role} className="!min-h-9 w-40 text-sm" onChange={(e) => e.currentTarget.form?.requestSubmit()} disabled={pending}>
+      <Select id={`role-${userId}`} name="role" defaultValue={role} className="w-44" onChange={(e) => e.currentTarget.form?.requestSubmit()} disabled={pending}>
         <option value="member">Anggota</option>
         <option value="admin">Administrator</option>
       </Select>
