@@ -43,3 +43,13 @@ export const getFrequentCategoryIds = cache(async (): Promise<string[]> => {
   for (const r of data ?? []) counts.set(r.category_id as string, (counts.get(r.category_id as string) ?? 0) + 1);
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 });
+
+/** Tagihan aktif + pembayarannya. error = migrasi tahap 2 belum dijalankan. */
+export const getBillsData = cache(async () => {
+  const supabase = await createClient();
+  const [billsRes, paysRes] = await Promise.all([
+    supabase.from("bills").select("id, kind, name, provider, amount, due_day, start_month, total_instalments, category_id, liability_account_id, pay_from_account_id, notes, archived_at").is("archived_at", null).order("due_day"),
+    supabase.from("bill_payments").select("id, bill_id, period, amount, paid_on, transaction_id"),
+  ]);
+  return { bills: billsRes.data ?? [], payments: paysRes.data ?? [], missing: !!billsRes.error };
+});

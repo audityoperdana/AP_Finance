@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, PieChart, Plus } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Camera, Plus } from "lucide-react";
 import { openQuickAdd } from "@/lib/quick-add";
 
 /** Tombol besar "Catat" di kartu atas beranda */
@@ -38,10 +37,10 @@ export function QuickActions() {
         <span className="grid size-9 place-items-center rounded-full bg-brand text-white" aria-hidden><ArrowLeftRight size={18} /></span>
         Transfer
       </button>
-      <Link href="/anggaran" className={btn}>
-        <span className="grid size-9 place-items-center rounded-full bg-warn-soft text-warn" aria-hidden><PieChart size={18} /></span>
-        Anggaran
-      </Link>
+      <button type="button" className={btn} onClick={() => openQuickAdd("expense", "scan")}>
+        <span className="grid size-9 place-items-center rounded-full bg-warn-soft text-warn" aria-hidden><Camera size={18} /></span>
+        Pindai
+      </button>
     </div>
   );
 }

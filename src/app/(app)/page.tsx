@@ -2,7 +2,8 @@ import Link from "next/link";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PiggyBank, User, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
-import { getAccounts, getCategories, getMembers } from "@/lib/queries";
+import { getAccounts, getBillsData, getCategories, getMembers } from "@/lib/queries";
+import { buildBillViews, DEBT_KINDS, statusLabel, type Bill, type BillPayment } from "@/lib/bills";
 import { addMonths, currentMonthKey, daysInMonth, monthLabel, monthShort, monthStart, rupiah, todayJakarta } from "@/lib/format";
 import { isSpendable, type Transaction } from "@/lib/types";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
@@ -18,7 +19,12 @@ export const metadata = { title: "Beranda" };
 export default async function Dashboard() {
   const session = await getSession();
   const supabase = await createClient();
-  const [accounts, categories, members] = await Promise.all([getAccounts(), getCategories(), getMembers()]);
+  const [accounts, categories, members, billsData] = await Promise.all([getAccounts(), getCategories(), getMembers(), getBillsData()]);
+  const billViews = buildBillViews(billsData.bills as Bill[], billsData.payments as BillPayment[]);
+  const upcomingBills = billViews
+    .filter((b) => b.status === "overdue" || b.status === "due_soon" || b.status === "upcoming")
+    .sort((a, b) => a.daysLeft - b.daysLeft)
+    .slice(0, 4);
 
   const month = currentMonthKey();
   const prevMonth = addMonths(month, -1);
@@ -300,11 +306,25 @@ export default async function Dashboard() {
         </Card>
         <div className="space-y-5">
           <Card aria-labelledby="bills-title">
-            <CardHeader id="bills-title" title="Tagihan mendatang" />
-            <div className="flex items-start gap-3 text-sm text-ink-2">
-              <CalendarClock size={20} className="mt-0.5 shrink-0 text-brand" aria-hidden />
-              <p>Pengingat tagihan dan cicilan hadir di tahap berikutnya. Untuk sekarang, catat pembayaran sebagai pengeluaran atau transfer.</p>
-            </div>
+            <CardHeader id="bills-title" title="Tagihan mendatang" action={<Link href="/tagihan" className="text-sm font-semibold text-brand hover:underline">Semua</Link>} />
+            {upcomingBills.length ? (
+              <ul className="-mx-1 divide-y divide-ink/10">
+                {upcomingBills.map((b) => (
+                  <li key={b.id}>
+                    <Link href={DEBT_KINDS.includes(b.kind) ? "/utang" : "/tagihan"} className="flex min-h-[56px] items-center gap-3 rounded-xl px-1 py-2 hover:bg-brand-soft">
+                      <CalendarClock size={20} className={b.status === "overdue" ? "shrink-0 text-neg" : b.status === "due_soon" ? "shrink-0 text-warn" : "shrink-0 text-brand"} aria-hidden />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">{b.name}</span>
+                        <span className={`block text-xs ${b.status === "overdue" ? "font-semibold text-neg" : b.status === "due_soon" ? "font-semibold text-warn" : "text-ink-2"}`}>{statusLabel(b)}</span>
+                      </span>
+                      <span className="num text-sm font-semibold">{rupiah(b.amount)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-ink-2">{billViews.length ? "Semua tagihan bulan ini sudah lunas." : "Belum ada tagihan. Tambahkan listrik, internet, kartu kredit, atau paylater agar diingatkan sebelum jatuh tempo."}</p>
+            )}
           </Card>
         </div>
       </div>

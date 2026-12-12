@@ -9,7 +9,9 @@ import { Sidebar } from "./sidebar";
 import { TransactionForm } from "./transaction-form";
 import { PrivacyToggle } from "./privacy-toggle";
 import type { Account, Category, Member, TxnType } from "@/lib/types";
-import { QUICK_ADD_EVENT } from "@/lib/quick-add";
+import { QUICK_ADD_EVENT, type QuickAddMode } from "@/lib/quick-add";
+import { MultiEntryForm } from "./multi-entry-form";
+import { Segmented } from "@/components/ios";
 
 interface Props {
   children: React.ReactNode;
@@ -30,15 +32,17 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
   const [formKey, setFormKey] = useState(0);
   const [live, setLive] = useState(false);
   const [quickType, setQuickType] = useState<TxnType>("expense");
+  const [quickMode, setQuickMode] = useState<QuickAddMode>("single");
 
-  const openQuickAdd = (type: TxnType = "expense") => {
+  const openQuickAdd = (type: TxnType = "expense", mode: QuickAddMode = "single") => {
     setQuickType(type);
+    setQuickMode(mode);
     setFormKey((k) => k + 1);
     if (!dialogRef.current?.open) dialogRef.current?.showModal();
   };
 
   useEffect(() => {
-    const onOpen = (e: Event) => openQuickAdd((e as CustomEvent<{ type: TxnType }>).detail?.type ?? "expense");
+    const onOpen = (e: Event) => { const d = (e as CustomEvent<{ type: TxnType; mode?: QuickAddMode }>).detail; openQuickAdd(d?.type ?? "expense", d?.mode ?? "single"); };
     window.addEventListener(QUICK_ADD_EVENT, onOpen);
     return () => window.removeEventListener(QUICK_ADD_EVENT, onOpen);
   }, []);
@@ -103,25 +107,41 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <dialog
         ref={dialogRef}
         aria-labelledby="quick-add-title"
-        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
+        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-[#f4f6fa] p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
         onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-surface px-5 pb-2 pt-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-[#f4f6fa] px-5 pb-2 pt-4">
           <h2 id="quick-add-title" className="font-display text-lg font-bold">Catat transaksi</h2>
           <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>
-        <div className="px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
-          <TransactionForm
-            key={formKey}
-            accounts={accounts}
-            categories={categories}
-            members={members}
-            currentUserId={userId}
-            defaultType={quickType}
-            frequentCategoryIds={frequentCategoryIds}
-            autoFocus
-            onSaved={() => setTimeout(() => dialogRef.current?.close(), 700)}
+        <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)]">
+          <Segmented<"single" | "multi">
+            label="Cara mencatat"
+            value={quickMode === "single" ? "single" : "multi"}
+            onChange={(v) => { setQuickMode(v); setFormKey((k) => k + 1); }}
+            options={[{ value: "single", label: "Satu transaksi" }, { value: "multi", label: "Beberapa / pindai" }]}
           />
+          {quickMode === "single" ? (
+            <TransactionForm
+              key={formKey}
+              accounts={accounts}
+              categories={categories}
+              members={members}
+              currentUserId={userId}
+              defaultType={quickType}
+              frequentCategoryIds={frequentCategoryIds}
+              autoFocus
+              onSaved={() => setTimeout(() => dialogRef.current?.close(), 700)}
+            />
+          ) : (
+            <MultiEntryForm
+              key={formKey}
+              accounts={accounts}
+              categories={categories}
+              autoScan={quickMode === "scan"}
+              onSaved={() => setTimeout(() => dialogRef.current?.close(), 900)}
+            />
+          )}
         </div>
       </dialog>
     </div>

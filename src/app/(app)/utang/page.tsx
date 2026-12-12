@@ -1,37 +1,48 @@
-import { getAccounts } from "@/lib/queries";
-import { rupiah } from "@/lib/format";
+import { getSession } from "@/lib/session";
+import { getAccounts, getBillsData, getCategories } from "@/lib/queries";
+import { buildBillViews, DEBT_KINDS, type Bill, type BillPayment } from "@/lib/bills";
+import { currentMonthKey, rupiah } from "@/lib/format";
 import { ACCOUNT_KIND_LABEL } from "@/lib/types";
-import { ButtonLink, Card, CardHeader, EmptyState, PageHeader } from "@/components/ui";
-import { ComingSoon } from "@/components/app/coming-soon";
+import { Alert, PageHeader } from "@/components/ui";
+import { BillsBoard } from "@/components/app/bills-board";
 
-export const metadata = { title: "Utang & Cicilan" };
+export const metadata = { title: "Cicilan & Kartu" };
 
 export default async function Page() {
-  const accounts = (await getAccounts()).filter((a) => a.is_liability && !a.archived_at);
-  const total = accounts.reduce((s, a) => s + Math.max(0, -a.balance), 0);
+  const session = await getSession();
+  const [{ bills, payments, missing }, accounts, categories] = await Promise.all([getBillsData(), getAccounts(), getCategories()]);
+  const monthKey = currentMonthKey();
+  const views = buildBillViews((bills as Bill[]).filter((b) => DEBT_KINDS.includes(b.kind)), payments as BillPayment[], monthKey);
+  const liabilities = accounts.filter((a) => a.is_liability && !a.archived_at);
+  const totalDebt = liabilities.reduce((s, a) => s + Math.max(0, -a.balance), 0);
   return (
     <>
-      <PageHeader title="Utang & Cicilan" description="Kartu kredit dan pinjaman dicatat sebagai kewajiban, terpisah dari saldo tersedia." />
-      <div className="space-y-5">
-        <Card>
-          <CardHeader title="Total utang saat ini" />
-          <p className="num font-display text-3xl font-bold text-warn">{rupiah(total)}</p>
-          {accounts.length ? (
-            <ul className="mt-4 divide-y divide-line">
-              {accounts.map((a) => (
-                <li key={a.id} className="flex items-center justify-between gap-3 py-2 text-sm">
-                  <span><strong>{a.name}</strong> <span className="text-ink-2">· {ACCOUNT_KIND_LABEL[a.kind]}</span></span>
-                  <span className="num font-semibold">{rupiah(Math.max(0, -a.balance))}</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="mt-4"><EmptyState title="Belum ada kartu kredit atau pinjaman" action={<ButtonLink href="/pengaturan" variant="secondary">Tambah di Pengaturan</ButtonLink>} /></div>
-          )}
-          <p className="mt-4 text-sm text-ink-2">Belanja dengan kartu kredit = pengeluaran dari akun kartu (utang naik). Membayar tagihan kartu = transfer dari rekening ke kartu (utang turun, tidak dihitung dua kali).</p>
-        </Card>
-        <ComingSoon phase="Tahap 2" points={["Detail pinjaman: pokok, bunga, tenor, cicilan bulanan", "Riwayat pembayaran per utang", "Perkiraan tanggal lunas", "Ringkasan tagihan kartu kredit per periode"]} />
-      </div>
+      <PageHeader title="Cicilan & Kartu" description="Kartu kredit, paylater, dan cicilan pinjaman, lengkap dengan jatuh tempo dan sisa tenor." />
+      {liabilities.length > 0 && (
+        <div className="mx-auto mb-6 max-w-2xl">
+          <div className="glass rounded-[20px] px-4 py-3">
+            <p className="text-xs text-ink-2">Total utang di akun kartu & pinjaman</p>
+            <p className="num font-display text-xl font-bold text-warn">{rupiah(totalDebt)}</p>
+            <p className="mt-1 truncate text-xs text-ink-2">{liabilities.map((a) => `${a.name} (${ACCOUNT_KIND_LABEL[a.kind]}) ${rupiah(Math.max(0, -a.balance))}`).join(" · ")}</p>
+          </div>
+        </div>
+      )}
+      {missing ? (
+        <Alert tone="warn" title="Cicilan belum aktif">Jalankan file migrasi 20261213000000_bills_wishlist.sql di Supabase SQL Editor, lalu muat ulang halaman ini.</Alert>
+      ) : (
+        <BillsBoard
+          monthKey={monthKey}
+          bills={views}
+          accounts={accounts}
+          categories={categories}
+          isAdmin={session.role === "admin"}
+          sections={[
+            { kind: "credit_card", hint: "Hubungkan ke akun kartu kredit agar pembayaran dicatat sebagai transfer (utang turun), bukan pengeluaran ganda." },
+            { kind: "paylater", hint: "Shopee PayLater, GoPayLater, Kredivo, Akulaku, dan sejenisnya. Isi tenor untuk melihat sisa cicilan." },
+            { kind: "instalment", hint: "KPR, kendaraan, gadget, pinjaman bank." },
+          ]}
+        />
+      )}
     </>
   );
 }
