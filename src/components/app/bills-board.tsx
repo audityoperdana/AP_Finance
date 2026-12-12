@@ -178,7 +178,7 @@ function BillEditor({ bill, kind, accounts, categories, onDone }: { bill: BillVi
   const expenseCats = useMemo(() => categories.filter((c) => c.kind === "expense" && !c.archived_at), [categories]);
   const [liability, setLiability] = useState(bill?.liability_account_id ?? "");
   const guessCat = expenseCats.find((c) => (kind === "paylater" || kind === "instalment" ? /cicilan|pinjaman|kartu/i : kind === "subscription" ? /hiburan|internet|langganan/i : /listrik|air|internet/i).test(c.name))?.id ?? "";
-  useEffect(() => { if (state?.ok) onDone(state); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [state]);
+  useEffect(() => { if (state?.ok) onDone(state); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps -- run once per result
 
   return (
     <form action={action} className="space-y-4 pt-2">
@@ -227,7 +227,7 @@ function PayForm({ bill, accounts, onDone }: { bill: BillView; accounts: Account
   const [amount, setAmount] = useState(formatNumber(bill.amount));
   const [requestId] = useState(() => crypto.randomUUID());
   const payAccounts = accounts.filter((a) => !a.archived_at && a.id !== bill.liability_account_id);
-  useEffect(() => { if (state?.ok) onDone(state); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [state]);
+  useEffect(() => { if (state?.ok) onDone(state); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps -- run once per result
   return (
     <form action={action} className="space-y-4 pt-2">
       <input type="hidden" name="bill_id" value={bill.id} />

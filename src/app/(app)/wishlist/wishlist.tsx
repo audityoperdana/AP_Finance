@@ -137,7 +137,7 @@ const rowCls = "flex min-h-[52px] items-center gap-3 px-4";
 function WishEditor({ item, onDone }: { item: WishItem | null; onDone: (r: ActionResult) => void }) {
   const [state, action, pending] = useActionState(saveWish, undefined);
   const [price, setPrice] = useState(item?.price ? formatNumber(item.price) : "");
-  useEffect(() => { if (state?.ok) onDone(state); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [state]);
+  useEffect(() => { if (state?.ok) onDone(state); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps -- run once per result
   return (
     <form action={action} className="space-y-4 pt-2">
       {item && <input type="hidden" name="id" value={item.id} />}
@@ -161,7 +161,7 @@ function BuyForm({ item, accounts, categories, onDone }: { item: WishItem; accou
   const activeAccounts = useMemo(() => accounts.filter((a) => !a.archived_at), [accounts]);
   const expenseCats = useMemo(() => categories.filter((c) => c.kind === "expense" && !c.archived_at), [categories]);
   const defaultCat = expenseCats.find((c) => /belanja/i.test(c.name))?.id ?? "";
-  useEffect(() => { if (state?.ok) onDone(state); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [state]);
+  useEffect(() => { if (state?.ok) onDone(state); }, [state]); // eslint-disable-line react-hooks/exhaustive-deps -- run once per result
   return (
     <form action={action} className="space-y-4 pt-2">
       <input type="hidden" name="id" value={item.id} />
