@@ -1,0 +1,70 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Archive, ArchiveRestore, Banknote, CreditCard, Landmark, PiggyBank, Plus, Smartphone, Wallet } from "lucide-react";
+import { IconTile, ListGroup, RowContent, Sheet, SwipeRow } from "@/components/ios";
+import { Alert } from "@/components/ui";
+import { setAccountArchived } from "@/app/(app)/actions";
+import { rupiah } from "@/lib/format";
+import { ACCOUNT_KIND_LABEL, type Account, type AccountKind, type Member } from "@/lib/types";
+import { AccountForm } from "./forms";
+
+const KIND_ICON: Record<AccountKind, { icon: typeof Wallet; fg: string; bg: string }> = {
+  cash: { icon: Banknote, fg: "#14532d", bg: "#dcf2e3" },
+  bank: { icon: Landmark, fg: "#16305a", bg: "#e3e9f4" },
+  e_wallet: { icon: Smartphone, fg: "#155e75", bg: "#dcf1f6" },
+  savings: { icon: PiggyBank, fg: "#14532d", bg: "#dcf2e3" },
+  credit_card: { icon: CreditCard, fg: "#6b2c00", bg: "#ffecd6" },
+  loan: { icon: Landmark, fg: "#6b2c00", bg: "#ffecd6" },
+};
+
+export function AccountList({ accounts, members, isAdmin, ownerNames }: { accounts: Account[]; members: Member[]; isAdmin: boolean; ownerNames: Record<string, string> }) {
+  const [adding, setAdding] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [, startTransition] = useTransition();
+
+  const toggleArchive = (a: Account) => {
+    const fd = new FormData();
+    fd.set("id", a.id);
+    fd.set("archive", a.archived_at ? "0" : "1");
+    startTransition(async () => {
+      const res = await setAccountArchived(undefined, fd);
+      setError(res?.error ?? null);
+    });
+  };
+
+  return (
+    <>
+      {error && <div className="mb-3"><Alert tone="neg">{error}</Alert></div>}
+      <ListGroup>
+        {accounts.map((a) => {
+          const k = KIND_ICON[a.kind];
+          const value = a.is_liability
+            ? <span className="text-warn">{rupiah(Math.max(0, -a.balance))}</span>
+            : <span className={a.balance < 0 ? "text-neg" : "text-ink"}>{rupiah(a.balance)}</span>;
+          const subtitle = [ACCOUNT_KIND_LABEL[a.kind], a.owner_user_id ? ownerNames[a.owner_user_id] ?? "Anggota" : "Bersama", a.archived_at ? "Diarsipkan" : null,
+            a.kind === "credit_card" && a.credit_limit ? `sisa limit ${rupiah(a.credit_limit + Math.min(0, a.balance))}` : null].filter(Boolean).join(" · ");
+          const content = <RowContent icon={<IconTile icon={k.icon} fg={k.fg} bg={k.bg} />} title={a.name} subtitle={subtitle} value={value} muted={!!a.archived_at} />;
+          return isAdmin ? (
+            <SwipeRow key={a.id} label={a.name} actions={[a.archived_at
+              ? { label: "Aktifkan", icon: ArchiveRestore, tone: "archive", onAction: () => toggleArchive(a) }
+              : { label: "Arsipkan", icon: Archive, tone: "archive", onAction: () => toggleArchive(a) }]}>
+              {content}
+            </SwipeRow>
+          ) : <li key={a.id}>{content}</li>;
+        })}
+        {isAdmin && (
+          <li>
+            <button type="button" onClick={() => setAdding(true)} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-semibold text-brand">
+              <span className="grid size-[30px] place-items-center rounded-full bg-brand text-white" aria-hidden><Plus size={18} /></span>
+              Tambah akun
+            </button>
+          </li>
+        )}
+      </ListGroup>
+      <Sheet open={adding} onClose={() => setAdding(false)} title="Akun baru">
+        <div className="pt-2"><AccountForm members={members} onSaved={() => setAdding(false)} /></div>
+      </Sheet>
+    </>
+  );
+}

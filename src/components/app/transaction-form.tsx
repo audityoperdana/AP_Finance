@@ -70,11 +70,11 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
 
   const amount = parseRupiahInput(amountText);
 
-  // 6 kategori tersering untuk jenis ini; dilengkapi urutan bawaan bila riwayat masih sedikit
+  // 8 kategori tersering untuk jenis ini; dilengkapi urutan bawaan bila riwayat masih sedikit
   const quickCats = useMemo(() => {
     const byFreq = frequentCategoryIds.map((id) => cats.find((c) => c.id === id)).filter((c): c is Category => !!c);
     const rest = cats.filter((c) => !byFreq.includes(c));
-    const list = [...byFreq, ...rest].slice(0, 6);
+    const list = [...byFreq, ...rest].slice(0, 8);
     const selected = cats.find((c) => c.id === categoryId);
     if (selected && !list.includes(selected)) list[list.length - 1] = selected;
     return list;
@@ -91,14 +91,14 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
         aria-pressed={on}
         onClick={() => setCategoryId(c.id)}
         className={clsx(
-          big ? "flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 text-center text-xs font-semibold leading-tight" : "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-sm",
-          on ? "border-brand bg-brand text-white" : "border-line bg-surface text-ink hover:border-[#7c8799]",
+          big ? "flex h-[84px] flex-col items-center justify-start gap-1.5 rounded-[14px] px-0.5 pt-1.5 text-center text-[11px] font-medium leading-tight" : "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm",
+          big ? (on ? "bg-brand-soft text-brand" : "text-ink") : on ? "bg-brand text-white" : "bg-white text-ink ring-1 ring-ink/10",
         )}
       >
-        <span className={clsx("grid place-items-center rounded-full", big ? "size-8" : "size-5")} style={on ? undefined : { background: tone.bg, color: tone.fg }} aria-hidden>
-          <Icon size={big ? 16 : 12} />
+        <span className={clsx("grid shrink-0 place-items-center rounded-full", big ? "size-11" : "size-6", big && on && "bg-brand text-white ring-2 ring-brand ring-offset-2")} style={on && big ? undefined : on ? undefined : { background: tone.bg, color: tone.fg }} aria-hidden>
+          <Icon size={big ? 20 : 13} />
         </span>
-        {c.name}
+        <span className={clsx(big && "line-clamp-2 w-full")}>{c.name}</span>
       </button>
     );
   };
@@ -116,14 +116,14 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
 
       <fieldset>
         <legend className="sr-only">Jenis transaksi</legend>
-        <div className="grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1">
+        <div className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-ink/[0.08] p-0.5">
           {(["expense", "income", "transfer"] as TxnType[]).map((t) => (
             <button
               key={t}
               type="button"
               aria-pressed={type === t}
               onClick={() => { setType(t); setCategoryId(""); setConfirmDup(false); }}
-              className={clsx("min-h-10 rounded-lg text-sm font-semibold", type === t ? (t === "expense" ? "bg-surface text-neg shadow-sm" : t === "income" ? "bg-surface text-pos shadow-sm" : "bg-surface text-brand shadow-sm") : "text-ink-2")}
+              className={clsx("min-h-9 rounded-[8px] text-[13px] font-semibold", type === t ? (t === "expense" ? "bg-white text-neg shadow-[0_2px_6px_rgba(15,27,51,.15)]" : t === "income" ? "bg-white text-pos shadow-[0_2px_6px_rgba(15,27,51,.15)]" : "bg-white text-brand shadow-[0_2px_6px_rgba(15,27,51,.15)]") : "text-ink-2")}
             >
               {TXN_TYPE_LABEL[t]}
             </button>
@@ -158,7 +158,7 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
           <input type="hidden" name="category_id" value={categoryId} />
           {!showAllCats ? (
             <>
-              <div className="grid grid-cols-3 gap-2">{quickCats.map((c) => chip(c, true))}</div>
+              <div className="grid grid-cols-4 gap-1">{quickCats.map((c) => chip(c, true))}</div>
               <button type="button" onClick={() => setShowAllCats(true)} className="mt-2 min-h-10 text-sm font-semibold text-brand hover:underline">Semua kategori ({cats.length})</button>
             </>
           ) : (
@@ -166,7 +166,7 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
               <div className="max-h-64 space-y-3 overflow-y-auto pr-1">
                 {groups.map(([group, list]) => (
                   <div key={group}>
-                    <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-ink-3">{group}</p>
+                    <p className="mb-1.5 text-[13px] font-medium text-ink-2">{group}</p>
                     <div className="flex flex-wrap gap-1.5">{list.map((c) => chip(c))}</div>
                   </div>
                 ))}

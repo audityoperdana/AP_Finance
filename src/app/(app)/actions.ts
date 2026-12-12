@@ -10,6 +10,7 @@ export type ActionResult = {
   ok?: boolean;
   error?: string;
   duplicates?: { id: string; label: string }[];
+  message?: string;
   savedId?: string;
 } | undefined;
 
@@ -206,6 +207,35 @@ export async function setCategoryArchived(_: ActionResult, formData: FormData): 
   return { ok: true };
 }
 
+export async function updateCategory(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah kategori." };
+  const parsed = z
+    .object({ id: z.string().uuid(), name: z.string().trim().min(1, "Nama kategori wajib diisi").max(60), group_name: z.string().trim().min(1, "Kelompok wajib diisi").max(60) })
+    .safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id, ...fields } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.from("categories").update(fields).eq("id", id).eq("family_id", session.familyId);
+  if (error) return { error: error.code === "23505" ? "Kategori dengan nama ini sudah ada." : error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+/** Hapus kategori yang belum pernah dipakai. Yang sudah dipakai harus diarsipkan agar riwayat utuh. */
+export async function deleteCategory(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat menghapus kategori." };
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Kategori tidak valid" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("categories").delete().eq("id", id.data).eq("family_id", session.familyId).select("id");
+  if (error) return { error: error.code === "23503" ? "Kategori ini sudah dipakai di transaksi. Arsipkan saja agar riwayat tetap utuh." : error.message };
+  if (!data?.length) return { error: "Kategori tidak ditemukan atau Anda tidak berhak menghapusnya." };
+  revalidateAll();
+  return { ok: true };
+}
+
 // ---------------------------------------------------------------- Anggaran
 export async function saveBudget(_: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await getSession();
@@ -243,6 +273,9 @@ export async function saveBudget(_: ActionResult, formData: FormData): Promise<A
     const { error } = await supabase.from("budget_lines").delete().eq("budget_id", budget.id).in("category_id", drop);
     if (error) return { error: error.message };
   }
+  // Total selalu dihitung ulang dari baris yang tersimpan (aman saat menyalin sebagian).
+  const { data: allLines } = await supabase.from("budget_lines").select("amount").eq("budget_id", budget.id);
+  await supabase.from("budgets").update({ total_amount: (allLines ?? []).reduce((sum, l) => sum + Number(l.amount), 0) }).eq("id", budget.id);
   revalidateAll();
   return { ok: true };
 }
@@ -260,6 +293,60 @@ export async function copyBudgetFromPrevious(_: ActionResult, formData: FormData
   fd.set("month", month);
   for (const l of prevLines ?? []) fd.set(`line:${l.category_id}`, String(l.amount));
   return saveBudget(undefined, fd);
+}
+
+/** Hapus seluruh anggaran satu bulan (baris ikut terhapus). Transaksi tidak tersentuh. */
+export async function deleteBudget(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat menghapus anggaran." };
+  const month = z.string().regex(/^\d{4}-\d{2}-01$/).safeParse(formData.get("month"));
+  if (!month.success) return { error: "Bulan tidak valid" };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("budgets").delete().eq("family_id", session.familyId).eq("month", month.data).select("id");
+  if (error) return { error: error.message };
+  if (!data?.length) return { error: "Anggaran tidak ditemukan." };
+  revalidateAll();
+  return { ok: true };
+}
+
+/** Hapus satu kategori dari anggaran bulan itu, lalu perbarui totalnya. */
+export async function deleteBudgetLine(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah anggaran." };
+  const month = z.string().regex(/^\d{4}-\d{2}-01$/).safeParse(formData.get("month"));
+  const categoryId = z.string().uuid().safeParse(formData.get("category_id"));
+  if (!month.success || !categoryId.success) return { error: "Data tidak valid" };
+  const supabase = await createClient();
+  const { data: budget } = await supabase.from("budgets").select("id").eq("family_id", session.familyId).eq("month", month.data).maybeSingle();
+  if (!budget) return { error: "Anggaran tidak ditemukan." };
+  const { error } = await supabase.from("budget_lines").delete().eq("budget_id", budget.id).eq("category_id", categoryId.data);
+  if (error) return { error: error.message };
+  const { data: rest } = await supabase.from("budget_lines").select("amount").eq("budget_id", budget.id);
+  const total = (rest ?? []).reduce((sum, l) => sum + Number(l.amount), 0);
+  await supabase.from("budgets").update({ total_amount: total }).eq("id", budget.id);
+  revalidateAll();
+  return { ok: true };
+}
+
+/** Ubah nominal satu kategori di anggaran bulan itu. */
+export async function setBudgetLine(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah anggaran." };
+  const month = z.string().regex(/^\d{4}-\d{2}-01$/).safeParse(formData.get("month"));
+  const categoryId = z.string().uuid().safeParse(formData.get("category_id"));
+  const amount = amountSchema.safeParse(String(formData.get("amount") ?? "").replace(/[^\d]/g, ""));
+  if (!month.success || !categoryId.success) return { error: "Data tidak valid" };
+  if (!amount.success) return { error: amount.error.issues[0].message };
+  const supabase = await createClient();
+  const { data: budget } = await supabase.from("budgets").select("id").eq("family_id", session.familyId).eq("month", month.data).maybeSingle();
+  if (!budget) return { error: "Anggaran tidak ditemukan." };
+  const { error } = await supabase.from("budget_lines").upsert({ budget_id: budget.id, family_id: session.familyId, category_id: categoryId.data, amount: amount.data }, { onConflict: "budget_id,category_id" });
+  if (error) return { error: error.message };
+  const { data: rest } = await supabase.from("budget_lines").select("amount").eq("budget_id", budget.id);
+  const total = (rest ?? []).reduce((sum, l) => sum + Number(l.amount), 0);
+  await supabase.from("budgets").update({ total_amount: total }).eq("id", budget.id);
+  revalidateAll();
+  return { ok: true };
 }
 
 // ---------------------------------------------------------------- Anggota

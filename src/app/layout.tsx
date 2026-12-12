@@ -12,12 +12,15 @@ export const metadata: Metadata = {
   title: { default: "Keuangan Keluarga", template: "%s · Keuangan Keluarga" },
   description: "Kelola keuangan keluarga bersama: pemasukan, pengeluaran, anggaran, tabungan, dan utang.",
   robots: { index: false, follow: false },
+  appleWebApp: { capable: true, title: "Keuangan", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
   themeColor: "#1a3563",
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover", // isi area di balik notch / Dynamic Island; jarak aman diatur lewat env(safe-area-inset-*)
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

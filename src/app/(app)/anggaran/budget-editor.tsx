@@ -1,13 +1,16 @@
 "use client";
 
 import { useActionState, useMemo, useState } from "react";
+import { Copy } from "lucide-react";
 import { Alert, Button } from "@/components/ui";
+import { IconTile, ListGroup, ListSection } from "@/components/ios";
 import { copyBudgetFromPrevious, saveBudget } from "@/app/(app)/actions";
+import { categoryIcon, groupTone } from "@/lib/category-icons";
 import { formatNumber, parseRupiahInput, rupiah } from "@/lib/format";
 
 interface Row { id: string; name: string; group: string; budget: number; prevSpent: number }
 
-export function BudgetEditor({ month, prevMonth, rows }: { month: string; prevMonth: string; rows: Row[] }) {
+export function BudgetEditor({ month, prevMonth, prevName, rows }: { month: string; prevMonth: string; prevName: string; rows: Row[] }) {
   const [state, action, pending] = useActionState(saveBudget, undefined);
   const [copyState, copyAction, copying] = useActionState(copyBudgetFromPrevious, undefined);
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(rows.map((r) => [r.id, r.budget ? formatNumber(r.budget) : ""])));
@@ -19,54 +22,62 @@ export function BudgetEditor({ month, prevMonth, rows }: { month: string; prevMo
   }, [rows]);
 
   return (
-    <div className="space-y-4">
-      <form action={copyAction} className="flex flex-wrap items-center gap-2">
+    <div className="space-y-6">
+      <form action={copyAction}>
         <input type="hidden" name="month" value={month} />
         <input type="hidden" name="prev_month" value={prevMonth} />
-        <Button type="submit" variant="secondary" disabled={copying}>{copying ? "Menyalin…" : "Salin anggaran bulan lalu"}</Button>
-        {copyState?.error && <span className="text-sm text-neg" role="alert">{copyState.error}</span>}
-        {copyState?.ok && <span className="text-sm text-pos" role="status">Disalin. Muat ulang untuk melihat angka.</span>}
+        <ListGroup>
+          <li>
+            <button type="submit" disabled={copying} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-medium text-brand disabled:opacity-60">
+              <Copy size={20} aria-hidden /> {copying ? "Menyalin…" : `Salin batas dari ${prevName}`}
+            </button>
+          </li>
+        </ListGroup>
+        {copyState?.error && <div className="mt-2"><Alert tone="neg">{copyState.error}</Alert></div>}
       </form>
 
-      <form action={action} className="space-y-5">
+      <form action={action} className="space-y-6">
         <input type="hidden" name="month" value={month} />
-        {groups.map(([group, list]) => (
-          <fieldset key={group}>
-            <legend className="mb-2 text-xs font-semibold uppercase tracking-wide text-ink-3">{group}</legend>
-            <div className="divide-y divide-line rounded-2xl border border-line">
-              {list.map((r) => (
-                <div key={r.id} className="grid grid-cols-[1fr_auto] items-center gap-3 px-3 py-2 sm:grid-cols-[1fr_160px_170px]">
-                  <label htmlFor={`b-${r.id}`} className="text-sm font-medium">{r.name}</label>
-                  <span className="num hidden text-right text-xs text-ink-2 sm:block">bln lalu {rupiah(r.prevSpent)}</span>
-                  <div className="relative">
-                    <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-ink-2" aria-hidden>Rp</span>
-                    <input
-                      id={`b-${r.id}`}
-                      name={`line:${r.id}`}
-                      inputMode="numeric"
-                      value={values[r.id] ?? ""}
-                      onChange={(e) => { const n = parseRupiahInput(e.target.value); setValues((v) => ({ ...v, [r.id]: n ? formatNumber(n) : "" })); }}
-                      placeholder="0"
-                      className="num block min-h-11 w-36 rounded-xl border border-[#7c8799] bg-surface pl-9 pr-3 text-right text-[15px] sm:w-full"
-                      aria-describedby={`p-${r.id}`}
-                    />
-                    <span id={`p-${r.id}`} className="sr-only">Pengeluaran bulan lalu {rupiah(r.prevSpent)}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </fieldset>
-        ))}
-        <div className="sticky bottom-28 z-10 flex flex-wrap items-center justify-between gap-3 glass rounded-2xl p-3 lg:bottom-4">
-          <p className="text-sm">Total anggaran: <strong className="num">{rupiah(total)}</strong></p>
-          <div className="flex items-center gap-3">
-            {state?.error && <span className="text-sm text-neg" role="alert">{state.error}</span>}
-            {state?.ok && <span className="text-sm text-pos" role="status">Tersimpan</span>}
-            <Button type="submit" disabled={pending}>{pending ? "Menyimpan…" : "Simpan anggaran"}</Button>
+        {groups.map(([group, list]) => {
+          const tone = groupTone(group);
+          return (
+            <ListSection key={group} title={group} onNavy>
+              <ListGroup>
+                {list.map((r) => (
+                  <li key={r.id} className="flex min-h-[60px] items-center gap-3.5 pl-4 pr-4">
+                    <IconTile icon={categoryIcon(r.name, r.group)} fg={tone.fg} bg={tone.bg} />
+                    <label htmlFor={`b-${r.id}`} className="min-w-0 flex-1">
+                      <span className="block truncate text-[15px] font-medium text-ink">{r.name}</span>
+                      <span className="num block text-xs text-ink-2">bulan lalu {rupiah(r.prevSpent)}</span>
+                    </label>
+                    <span className="flex w-[8.5rem] shrink-0 items-center gap-1 border-b border-ink/15 focus-within:border-brand">
+                      <span className="text-[15px] text-ink-2" aria-hidden>Rp</span>
+                      <input
+                        id={`b-${r.id}`}
+                        name={`line:${r.id}`}
+                        inputMode="numeric"
+                        value={values[r.id] ?? ""}
+                        onChange={(e) => { const n = parseRupiahInput(e.target.value); setValues((v) => ({ ...v, [r.id]: n ? formatNumber(n) : "" })); }}
+                        placeholder="0"
+                        className="num block min-h-11 w-full bg-transparent text-right text-[15px] text-ink placeholder:text-ink-2/60 focus:outline-none"
+                      />
+                    </span>
+                  </li>
+                ))}
+              </ListGroup>
+            </ListSection>
+          );
+        })}
+        <div className="glass sticky bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-10 flex items-center justify-between gap-3 rounded-[20px] py-2.5 pl-4 pr-2.5 lg:bottom-4">
+          <div className="min-w-0">
+            <p className="text-xs text-ink-2">Total anggaran</p>
+            <p className="num truncate text-[17px] font-semibold text-ink">{rupiah(total)}</p>
           </div>
+          <Button type="submit" disabled={pending} className="shrink-0 rounded-full">{pending ? "Menyimpan…" : "Simpan"}</Button>
         </div>
+        {state?.error && <Alert tone="neg">{state.error}</Alert>}
       </form>
-      {state?.ok && <Alert tone="pos">Anggaran tersimpan. Perubahan hanya berlaku untuk bulan ini; bulan lain tidak berubah.</Alert>}
+      {state?.ok && <Alert tone="pos">Anggaran tersimpan. Perubahan hanya berlaku untuk bulan ini.</Alert>}
     </div>
   );
 }

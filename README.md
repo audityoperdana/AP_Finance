@@ -37,6 +37,7 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 ### 1. Supabase
 1. Create a project at [supabase.com](https://supabase.com) (region **Southeast Asia (Singapore)**).
 2. Open **SQL Editor → New query**. Open the file [`supabase/migrations/20261211000000_init.sql`](supabase/migrations/20261211000000_init.sql), click **Copy raw file** (top right of the code), paste it into the editor and click **Run**. Paste only that file's contents: it starts with `-- ====` and `create extension if not exists pgcrypto;`. Nothing from this README goes into Supabase.
+   Then do the same with [`supabase/migrations/20261212000000_edit_delete.sql`](supabase/migrations/20261212000000_edit_delete.sql) (lets Administrators delete unused categories and monthly budgets). It is safe to run more than once.
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (e.g. `https://keuangan-keluarga.vercel.app`) and add `http://localhost:3000/**` and `https://<your-vercel-url>/**` to *Redirect URLs*.
 4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. Never use the `service_role` key in this app.
 5. Backups: daily backups are included on Supabase Pro. On the free plan, use **Laporan → Ekspor CSV** regularly.

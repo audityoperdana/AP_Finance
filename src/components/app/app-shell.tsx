@@ -80,7 +80,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:text-ink focus:px-3 focus:py-2">Lewati ke konten</a>
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 px-4 py-3 text-white sm:px-6">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#1a3563]/70 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white backdrop-blur-xl backdrop-saturate-150 lg:bg-transparent lg:backdrop-blur-none min-[428px]:px-5 sm:px-6">
           <div className="min-w-0 lg:hidden">
             <p className="font-display truncate font-bold">{familyName}</p>
             <p className="truncate text-xs text-white/85">{displayName}</p>
@@ -95,7 +95,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           </button>
           </div>
         </header>
-        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-32 pt-3 sm:px-6 lg:pb-10">{children}</main>
+        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-3 min-[428px]:px-5 sm:px-6 lg:pb-10">{children}</main>
       </div>
 
       <MobileNav onQuickAdd={() => openQuickAdd()} />

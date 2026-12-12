@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import clsx from "clsx";
-import { LayoutDashboard, ArrowLeftRight, PieChart, Menu, Plus, X, LogOut } from "lucide-react";
-import { NAV_GROUPS, NAV_ITEMS, isActive } from "./nav-items";
+import { LayoutDashboard, ArrowLeftRight, PieChart, Menu, Plus, X, LogOut, ChevronRight } from "lucide-react";
+import { NAV_GROUPS, NAV_ITEMS, NAV_TILE, isActive } from "./nav-items";
 import { signOut } from "@/app/(auth)/actions";
 
 export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
@@ -45,28 +45,34 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
         </div>
       </nav>
 
-      <dialog ref={menuRef} aria-label="Semua menu" className="m-0 mt-auto max-h-[85dvh] w-full max-w-none rounded-t-3xl bg-surface p-0 text-ink backdrop:bg-[#06101f]/60 lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
+      <dialog ref={menuRef} aria-label="Semua menu" className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-[#f4f6fa] p-0 text-ink backdrop:bg-[#06101f]/60 lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <p className="font-display text-lg font-bold">Menu</p>
+          <p className="font-display text-[17px] font-semibold">Menu</p>
           <button onClick={() => menuRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup menu"><X size={20} aria-hidden /></button>
         </div>
-        {NAV_GROUPS.map((g) => (
-          <div key={g.label} className="px-4 pb-3">
-            <p className="pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-ink-3">{g.label}</p>
-            <ul className="grid grid-cols-3 gap-2">
-              {NAV_ITEMS.filter((n) => (g.hrefs as readonly string[]).includes(n.href)).map(({ href, label, icon: Icon }) => (
-                <li key={href}>
-                  <Link href={href} className={clsx("flex h-full min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border p-2 text-center text-xs font-semibold", isActive(pathname, href) ? "border-brand/30 bg-brand-soft text-brand" : "border-line text-ink")}>
-                    <Icon size={20} aria-hidden />
-                    {label}
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <form action={signOut} className="border-t border-line px-4 py-3 pb-[calc(env(safe-area-inset-bottom)+0.75rem)]">
-          <button className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold text-ink-2 hover:bg-canvas"><LogOut size={18} aria-hidden />Keluar</button>
+        <div className="space-y-5 px-4 pb-2">
+          {NAV_GROUPS.map((g) => (
+            <section key={g.label}>
+              <h3 className="mb-1.5 px-4 text-[13px] font-medium text-ink-2">{g.label}</h3>
+              <ul className="overflow-hidden rounded-[14px] bg-white [&>li+li]:relative [&>li+li]:before:absolute [&>li+li]:before:left-[60px] [&>li+li]:before:right-0 [&>li+li]:before:top-0 [&>li+li]:before:h-px [&>li+li]:before:bg-ink/10">
+                {NAV_ITEMS.filter((n) => (g.hrefs as readonly string[]).includes(n.href)).map(({ href, label, icon: Icon }) => {
+                  const active = isActive(pathname, href);
+                  return (
+                    <li key={href}>
+                      <Link href={href} aria-current={active ? "page" : undefined} className={clsx("flex min-h-[52px] items-center gap-3.5 pl-4 pr-3", active && "bg-brand-soft")}>
+                        <span className="grid size-[30px] shrink-0 place-items-center rounded-[8px] text-white" style={{ background: NAV_TILE[href] }} aria-hidden><Icon size={17} /></span>
+                        <span className={clsx("flex-1 text-[15px]", active ? "font-semibold text-brand" : "font-medium text-ink")}>{label}</span>
+                        <ChevronRight size={18} className="text-ink-2" aria-hidden />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <form action={signOut} className="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3">
+          <button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[15px] font-semibold text-[#b42318]"><LogOut size={18} aria-hidden />Keluar</button>
         </form>
       </dialog>
     </>

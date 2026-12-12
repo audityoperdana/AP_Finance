@@ -11,7 +11,7 @@ import { CatatButton } from "@/components/app/quick-actions";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";
 import { ChartTabs } from "@/components/app/chart-tabs";
-import { CheckCircle2, Circle } from "lucide-react";
+import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
 
 export const metadata = { title: "Beranda" };
 
@@ -190,7 +190,7 @@ export default async function Dashboard() {
             </div>
             <div className="w-28"><Progress value={(doneCount / steps.length) * 100} tone="brand" label="Kemajuan persiapan" /></div>
           </div>
-          <ol className="grid gap-2 sm:grid-cols-2">
+          <ol className="-mx-1 divide-y divide-ink/10">
             {steps.map((st, i) => {
               const body = (
                 <>
@@ -204,9 +204,9 @@ export default async function Dashboard() {
               return (
                 <li key={st.label}>
                   {st.href && !st.done ? (
-                    <Link href={st.href} className="flex min-h-14 items-center gap-3 rounded-2xl border border-line p-3 hover:border-brand/40 hover:bg-brand-soft/40">{body}</Link>
+                    <Link href={st.href} className="flex min-h-[56px] items-center gap-3 rounded-xl px-1 py-2 hover:bg-brand-soft">{body}<ChevronRight size={18} className="ml-auto shrink-0 text-ink-2" aria-hidden /></Link>
                   ) : (
-                    <div className="flex min-h-14 items-center gap-3 rounded-2xl border border-line p-3">{body}</div>
+                    <div className="flex min-h-[56px] items-center gap-3 px-1 py-2">{body}</div>
                   )}
                 </li>
               );
@@ -312,11 +312,11 @@ export default async function Dashboard() {
       <Card aria-labelledby="accts-title">
         <CardHeader id="accts-title" title="Akun & saldo" action={<Link href="/pengaturan" className="text-sm font-semibold text-brand hover:underline">Kelola akun</Link>} />
         {accounts.length ? (
-          <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="-mx-1 divide-y divide-ink/10 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {accounts.filter((a) => !a.archived_at).map((a) => (
-              <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-line p-3">
-                <span className={`grid size-10 place-items-center rounded-xl ${a.is_liability ? "bg-warn-soft text-warn" : a.kind === "savings" ? "bg-pos-soft text-pos" : "bg-brand-soft text-brand"}`} aria-hidden>
-                  {a.is_liability ? <Landmark size={18} /> : a.kind === "savings" ? <PiggyBank size={18} /> : <Wallet size={18} />}
+              <li key={a.id} className="flex min-h-[56px] items-center gap-3 px-1 py-2 sm:border-b sm:border-ink/10">
+                <span className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] ${a.is_liability ? "bg-warn-soft text-warn" : a.kind === "savings" ? "bg-pos-soft text-pos" : "bg-brand-soft text-brand"}`} aria-hidden>
+                  {a.is_liability ? <Landmark size={17} /> : a.kind === "savings" ? <PiggyBank size={17} /> : <Wallet size={17} />}
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-semibold">{a.name}</span>

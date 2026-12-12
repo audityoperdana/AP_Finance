@@ -25,3 +25,10 @@ export const NAV_GROUPS = [
 export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
+
+/** Warna kotak ikon per menu (gaya Pengaturan iOS). Putih di atasnya >= 4.5:1. */
+export const NAV_TILE: Record<string, string> = {
+  "/": "#16305a", "/transaksi": "#334155", "/pemasukan": "#14532d", "/pengeluaran": "#8e0a16",
+  "/anggaran": "#6b2c00", "/tujuan": "#155e75", "/tagihan": "#5b21b6", "/utang": "#9d174d",
+  "/laporan": "#1e40af", "/anggota": "#0f766e", "/pengaturan": "#475569",
+};

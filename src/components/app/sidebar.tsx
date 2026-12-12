@@ -21,7 +21,7 @@ export function Sidebar({ familyName, displayName, role }: { familyName: string;
       <nav aria-label="Navigasi utama" className="flex-1 overflow-y-auto px-3">
         {NAV_GROUPS.map((g) => (
           <div key={g.label} className="mb-4">
-            <p className="px-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-white/75">{g.label}</p>
+            <p className="px-3 pb-1 text-[13px] font-medium text-white/80">{g.label}</p>
             <ul className="space-y-0.5">
               {NAV_ITEMS.filter((n) => (g.hrefs as readonly string[]).includes(n.href)).map(({ href, label, icon: Icon }) => {
                 const active = isActive(pathname, href);
