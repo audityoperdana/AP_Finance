@@ -169,7 +169,7 @@ export default async function Dashboard() {
         </Card>
       </section>
 
-      <QuickActions scanEnabled={Boolean(process.env.ANTHROPIC_API_KEY)} />
+      <QuickActions scanEnabled={Boolean(process.env.GEMINI_API_KEY)} />
 
       {/* Arus kas bulan ini */}
       <Card aria-labelledby="cf-title">

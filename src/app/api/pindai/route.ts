@@ -1,15 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { ApiError, GoogleGenAI } from "@google/genai";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { todayJakarta } from "@/lib/format";
 
-// Pemindai struk/tangkapan layar. Kunci API hanya ada di server (ANTHROPIC_API_KEY di Vercel),
+// Pemindai struk/tangkapan layar. Kunci API hanya ada di server (GEMINI_API_KEY di Vercel),
 // tidak pernah dikirim ke peramban. Gambar tidak disimpan: hanya dibaca lalu dibuang.
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+// Model gratis Gemini (Google AI Studio). Bisa diganti lewat GEMINI_MODEL tanpa ubah kode.
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
 const MAX_BYTES = 5 * 1024 * 1024;
 const TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"] as const;
 type ImageType = (typeof TYPES)[number];
@@ -30,12 +31,16 @@ const ScanSchema = z.object({
     .describe("Satu baris per transaksi. Untuk satu struk belanja, satu baris berisi TOTAL akhir yang dibayar (setelah diskon/pajak), bukan per item."),
 });
 
+// Skema JSON untuk Gemini (tanpa kunci $schema yang tidak diperlukan).
+const { $schema: _ignored, ...SCAN_JSON_SCHEMA } = z.toJSONSchema(ScanSchema);
+void _ignored;
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Silakan masuk terlebih dahulu." }, { status: 401 });
 
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!process.env.GEMINI_API_KEY) {
     return NextResponse.json({ error: "Pindai struk belum aktif. Admin bisa menyalakannya dengan menambahkan kunci AI di pengaturan Vercel." }, { status: 503 });
   }
 
@@ -50,26 +55,17 @@ export async function POST(req: NextRequest) {
   const incomeCats = (cats ?? []).filter((c) => c.kind === "income").map((c) => c.name);
 
   const data = Buffer.from(await file.arrayBuffer()).toString("base64");
-  const client = new Anthropic();
+  const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
   try {
-    const response = await client.beta.messages.parse({
-      model: "claude-opus-5-5",
-      max_tokens: 4000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      output_config: { effort: "low", format: betaZodOutputFormat(ScanSchema) },
-      system:
-        "Anda membaca struk belanja, nota, bukti transfer, dan tangkapan layar riwayat transaksi (m-banking, e-wallet, marketplace, paylater) untuk aplikasi keuangan keluarga di Indonesia. " +
-        "Ambil hanya angka yang benar-benar terlihat; jangan mengarang. Mata uang rupiah: '25.000' berarti 25000. " +
-        "Uang keluar = expense, uang masuk = income. Abaikan saldo, limit, poin, dan promo yang bukan transaksi.",
-      messages: [
+    const response = await ai.models.generateContent({
+      model: MODEL,
+      contents: [
         {
           role: "user",
-          content: [
-            { type: "image", source: { type: "base64", media_type: file.type as ImageType, data } },
+          parts: [
+            { inlineData: { mimeType: file.type, data } },
             {
-              type: "text",
               text:
                 `Hari ini ${todayJakarta()} (WIB). Kategori pengeluaran: ${expenseCats.join(", ") || "-"}. ` +
                 `Kategori pemasukan: ${incomeCats.join(", ") || "-"}. Ekstrak transaksinya.`,
@@ -77,11 +73,22 @@ export async function POST(req: NextRequest) {
           ],
         },
       ],
+      config: {
+        systemInstruction:
+          "Anda membaca struk belanja, nota, bukti transfer, dan tangkapan layar riwayat transaksi (m-banking, e-wallet, marketplace, paylater) untuk aplikasi keuangan keluarga di Indonesia. " +
+          "Ambil hanya angka yang benar-benar terlihat; jangan mengarang. Mata uang rupiah: '25.000' berarti 25000. " +
+          "Uang keluar = expense, uang masuk = income. Abaikan saldo, limit, poin, dan promo yang bukan transaksi.",
+        responseMimeType: "application/json",
+        responseJsonSchema: SCAN_JSON_SCHEMA,
+        temperature: 0,
+      },
     });
 
-    if (response.stop_reason === "refusal") return NextResponse.json({ error: "Gambar ini tidak bisa diproses. Coba gambar lain." }, { status: 422 });
-    const out = response.parsed_output;
-    if (!out) return NextResponse.json({ error: "Struk tidak terbaca. Coba foto yang lebih jelas." }, { status: 422 });
+    let raw: unknown = null;
+    try { raw = JSON.parse(response.text ?? ""); } catch { raw = null; }
+    const parsed = ScanSchema.safeParse(raw);
+    if (!parsed.success) return NextResponse.json({ error: "Struk tidak terbaca. Coba foto yang lebih jelas." }, { status: 422 });
+    const out = parsed.data;
     if (!out.is_financial || out.entries.length === 0) return NextResponse.json({ error: "Tidak ada transaksi yang terdeteksi di gambar ini." }, { status: 422 });
 
     const date = out.date && /^\d{4}-\d{2}-\d{2}$/.test(out.date) && out.date <= todayJakarta() ? out.date : null;
@@ -91,10 +98,13 @@ export async function POST(req: NextRequest) {
       .map((e) => ({ ...e, amount: Math.round(e.amount), description: e.description.slice(0, 120) }));
     return NextResponse.json({ merchant: out.merchant, date, entries });
   } catch (error) {
-    if (error instanceof Anthropic.RateLimitError) return NextResponse.json({ error: "Pemindai sedang sibuk. Coba lagi sebentar." }, { status: 429 });
-    if (error instanceof Anthropic.AuthenticationError) return NextResponse.json({ error: "Kunci API pemindai tidak valid. Periksa ANTHROPIC_API_KEY di Vercel." }, { status: 503 });
-    if (error instanceof Anthropic.BadRequestError) return NextResponse.json({ error: "Gambar tidak bisa diproses. Coba gambar lain." }, { status: 400 });
-    if (error instanceof Anthropic.APIError) return NextResponse.json({ error: "Pemindai sedang bermasalah. Coba lagi nanti." }, { status: 502 });
+    if (error instanceof ApiError) {
+      if (error.status === 429) return NextResponse.json({ error: "Kuota gratis pemindai hari ini habis atau sedang sibuk. Coba lagi nanti." }, { status: 429 });
+      if (error.status === 400 && /api key/i.test(error.message)) return NextResponse.json({ error: "Kunci pemindai tidak valid. Periksa GEMINI_API_KEY di Vercel." }, { status: 503 });
+      if (error.status === 401 || error.status === 403) return NextResponse.json({ error: "Kunci pemindai tidak valid. Periksa GEMINI_API_KEY di Vercel." }, { status: 503 });
+      if (error.status === 400) return NextResponse.json({ error: "Gambar tidak bisa diproses. Coba gambar lain." }, { status: 400 });
+      return NextResponse.json({ error: "Pemindai sedang bermasalah. Coba lagi nanti." }, { status: 502 });
+    }
     throw error;
   }
 }

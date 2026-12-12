@@ -54,7 +54,7 @@ npm run dev                  # http://localhost:3000
 ### 3. Vercel
 1. Import the GitHub repo in [vercel.com/new](https://vercel.com/new).
 2. Add environment variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL` (your Vercel URL).
-   Optional, for the receipt scanner: `ANTHROPIC_API_KEY` (server-only; never prefix it with `NEXT_PUBLIC_`). Without it the app works and the scan button explains that scanning is off.
+   Optional, for the receipt scanner: `GEMINI_API_KEY` from Google AI Studio (free tier; server-only, never prefix it with `NEXT_PUBLIC_`). Optional `GEMINI_MODEL` overrides the default `gemini-3.8-flash`. On the free tier Google may use submitted images to improve its products. Without it the app works and the scan button explains that scanning is off.
 3. Deploy.
 
 ### 4. First use
