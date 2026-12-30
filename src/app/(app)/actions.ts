@@ -640,3 +640,33 @@ export async function updateDisplayName(_: ActionResult, formData: FormData): Pr
   revalidateAll();
   return { ok: true };
 }
+
+// ---------------------------------------------------------------- WhatsApp
+export async function createWhatsappCode(accountId: string): Promise<{ code?: string; error?: string }> {
+  await getSession();
+  const id = z.string().uuid().safeParse(accountId);
+  if (!id.success) return { error: "Pilih akun bawaan." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("whatsapp_create_code", { p_account_id: id.data });
+  return error ? { error: error.message } : { code: data as string };
+}
+
+export async function setWhatsappAccount(accountId: string): Promise<ActionResult> {
+  await getSession();
+  const id = z.string().uuid().safeParse(accountId);
+  if (!id.success) return { error: "Pilih akun bawaan." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("whatsapp_set_account", { p_account_id: id.data });
+  if (error) return { error: error.message };
+  revalidatePath("/pengaturan");
+  return { ok: true };
+}
+
+export async function unlinkWhatsapp(): Promise<ActionResult> {
+  await getSession();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("whatsapp_unlink");
+  if (error) return { error: error.message };
+  revalidatePath("/pengaturan");
+  return { ok: true };
+}

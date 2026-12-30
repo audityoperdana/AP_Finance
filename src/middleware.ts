@@ -15,6 +15,8 @@ function setupErrorPage() {
 }
 
 export async function middleware(request: NextRequest) {
+  // Webhook WhatsApp dipanggil server Meta tanpa sesi login; keasliannya dicek lewat tanda tangan di rute itu.
+  if (request.nextUrl.pathname === "/api/whatsapp") return NextResponse.next();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return setupErrorPage();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(

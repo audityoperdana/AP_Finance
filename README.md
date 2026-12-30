@@ -21,6 +21,7 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 | 12-month summary + CSV export | ✅ |
 | Savings goals, bills & reminders, debt details, recurring transactions | Phase 2 |
 | AI receipt scanner, split expense, Excel/PDF reports, health score | Phase 3 |
+| Record by WhatsApp chat (text) | ✅ optional, see [WhatsApp](#whatsapp-optional) |
 | English, PWA, push/email reminders | Phase 4 |
 
 ## Calculation rules (enforced in the database)
@@ -40,7 +41,7 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
    Then do the same with [`supabase/migrations/20261212000000_edit_delete.sql`](supabase/migrations/20261212000000_edit_delete.sql) (lets Administrators delete unused categories and monthly budgets). It is safe to run more than once.
    Then run [`supabase/migrations/20261213000000_bills_wishlist.sql`](supabase/migrations/20261213000000_bills_wishlist.sql) (bills, instalments, paylater and wishlist). Also safe to run more than once.
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (e.g. `https://keuangan-keluarga.vercel.app`) and add `http://localhost:3000/**` and `https://<your-vercel-url>/**` to *Redirect URLs*.
-4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. Never use the `service_role` key in this app.
+4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. The secret (`service_role`) key is only needed for the optional WhatsApp feature, and only as a server variable in Vercel.
 5. Backups: daily backups are included on Supabase Pro. On the free plan, use **Laporan → Ekspor CSV** regularly.
 
 ### 2. Local run (optional, for developers; skip this if you deploy with Vercel)
@@ -57,6 +58,21 @@ npm run dev                  # http://localhost:3000
    Optional, for the receipt scanner: `GEMINI_API_KEY` from Google AI Studio (free tier; server-only, never prefix it with `NEXT_PUBLIC_`). Optional `GEMINI_MODEL` overrides the default `gemini-3.8-flash`. On the free tier Google may use submitted images to improve its products. Without it the app works and the scan button explains that scanning is off.
 3. Deploy.
 
+### WhatsApp (optional)
+
+Send `bayar bensin 300rb` to the family's bot number and it appears in the app. Messages are read by fixed rules in `src/lib/whatsapp/parse.ts`, not by an AI service. `npm test` covers the wording it understands.
+
+It uses Meta's official WhatsApp Cloud API. The bot needs its own number: either Meta's test number, or a spare number for permanent use. Meta includes 1,000 bot replies per number per month and charges beyond that ([pricing](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)).
+
+1. **Supabase → SQL Editor**: run [`supabase/migrations/20261230000000_whatsapp.sql`](supabase/migrations/20261230000000_whatsapp.sql). Safe to run more than once.
+2. **Meta**: at [developers.facebook.com/apps](https://developers.facebook.com/apps) create an app with the use case *Connect with customers through WhatsApp*. In *API Setup* copy the **Phone number ID**; with the test number, also add your own and your spouse's numbers as recipients. In *App settings → Basic* copy the **App secret**.
+3. **Permanent token**: [Business Settings → System users](https://business.facebook.com/settings/system-users) → add a user, assign the app and the WhatsApp account with full control, then generate a token with `whatsapp_business_messaging` and `whatsapp_business_management`. (The token shown in *API Setup* is temporary.)
+4. **Vercel → Environment Variables**: add the six variables from the WhatsApp part of [`.env.example`](.env.example), then redeploy.
+5. **Meta → WhatsApp → Configuration → Webhook**: callback URL `https://<your-vercel-url>/api/whatsapp`, verify token = your `WHATSAPP_VERIFY_TOKEN`. Then subscribe to the **messages** field.
+6. **App → Pengaturan → WhatsApp**: choose the default account, tap *Hubungkan WhatsApp* and send the prefilled message. Each spouse does this from their own login.
+
+If messages get no reply, look for lines starting with `whatsapp:` in the Vercel logs, and check that the Meta app is published if Meta asks for it.
+
 ### 4. First use
 1. Sign up (Daftar), confirm the email, create the family space. You become Administrator.
 2. **Pengaturan**: add each account with its real balance today (credit cards: the amount currently owed).
@@ -67,6 +83,7 @@ npm run dev                  # http://localhost:3000
 
 - RLS is enabled on every table; every row carries `family_id` and is only visible to members of that family (tested: outsiders see 0 rows).
 - No `DELETE` policy on transactions: corrections are edits or cancellations, all written to `audit_log` by a trigger users cannot bypass.
+- The WhatsApp webhook is the only code that uses the Supabase secret key (it has no login session). It checks Meta's signature on every request, links a phone only through a one-time code made by the signed-in member, and writes only through functions that act as that member.
 - Only the public anon key reaches the browser. The AI key (Phase 3) will live only in server env.
 - CSV export escapes formula-like cells to prevent spreadsheet injection.
 
