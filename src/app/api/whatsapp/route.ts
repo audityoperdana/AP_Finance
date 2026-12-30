@@ -9,7 +9,7 @@ import { handleMessage, type IncomingMessage } from "@/lib/whatsapp/handle";
 export const runtime = "nodejs";
 export const maxDuration = 30;
 
-const GRAPH = "https://graph.facebook.com/v23.0";
+const GRAPH = "https://graph.facebook.com/v25.0";
 
 const Payload = z.object({
   entry: z.array(z.object({
