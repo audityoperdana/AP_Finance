@@ -6,6 +6,8 @@ import { ListGroup, ListSection, RowContent } from "@/components/ios";
 import { ProfileForm } from "./forms";
 import { AccountList } from "./account-list";
 import { CategoryManager } from "./category-manager";
+import { WhatsappLink } from "./whatsapp-link";
+import { whatsappNumber } from "@/lib/whatsapp/config";
 
 export const metadata = { title: "Pengaturan" };
 
@@ -13,15 +15,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const sp = await searchParams;
   const session = await getSession();
   const supabase = await createClient();
-  const [accounts, categories, members, usageRes] = await Promise.all([
+  const [accounts, categories, members, usageRes, waRes] = await Promise.all([
     getAccounts(),
     getCategories(),
     getMembers(),
     supabase.from("category_usage").select("category_id, txn_count"),
+    supabase.from("whatsapp_links").select("wa_id, linked_at, default_account_id").eq("user_id", session.userId).maybeSingle(),
   ]);
   const isAdmin = session.role === "admin";
   // Jika migrasi terbaru belum dijalankan, view belum ada: anggap 0 (hapus tetap dijaga foreign key).
   const usage: Record<string, number> = Object.fromEntries((usageRes.data ?? []).map((u) => [u.category_id as string, Number(u.txn_count)]));
+  const botNumber = waRes.error ? null : whatsappNumber(); // null = belum disiapkan (kunci atau migrasi belum ada)
+  const wa = waRes.data;
   const ownerNames = Object.fromEntries(members.map((m) => [m.user_id, m.display_name]));
 
   return (
@@ -47,6 +52,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
           <h2 className="mb-2 px-4 font-display text-lg font-semibold text-white">Kategori</h2>
           <CategoryManager categories={categories} usage={usage} isAdmin={isAdmin} />
         </section>
+
+        {(botNumber || isAdmin) && (
+          <ListSection onNavy title="WhatsApp" footer={botNumber ? "Contoh chat: bayar bensin 300rb. Sebut akun lain bila perlu: bensin 300rb pakai BCA." : "Langkah menyalakannya ada di README bagian WhatsApp."}>
+            {botNumber ? (
+              <WhatsappLink
+                botNumber={botNumber}
+                linked={wa?.linked_at ? { label: wa.wa_id ? `+${wa.wa_id}` : "Akun WhatsApp Anda" } : null}
+                accountId={wa?.default_account_id ?? null}
+                accounts={accounts.filter((a) => !a.archived_at).map((a) => ({ id: a.id, name: a.name }))}
+              />
+            ) : (
+              <ListGroup><li><RowContent title="Catat lewat WhatsApp" value="Belum aktif" /></li></ListGroup>
+            )}
+          </ListSection>
+        )}
 
         <ListSection onNavy title="Profil" footer={`${session.email} · ${isAdmin ? "Administrator" : "Anggota"}`}>
           <ProfileForm displayName={session.displayName} />
