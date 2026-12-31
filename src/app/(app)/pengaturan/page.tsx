@@ -1,8 +1,10 @@
+import Link from "next/link";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { getAccounts, getCategories, getMembers } from "@/lib/queries";
 import { Alert, PageHeader } from "@/components/ui";
 import { ListGroup, ListSection, RowContent } from "@/components/ios";
+import { BellTile } from "@/components/app/notif-tiles";
 import { ProfileForm } from "./forms";
 import { AccountList } from "./account-list";
 import { CategoryManager } from "./category-manager";
@@ -52,6 +54,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
           <h2 className="mb-2 px-4 font-display text-lg font-semibold text-white">Kategori</h2>
           <CategoryManager categories={categories} usage={usage} isAdmin={isAdmin} />
         </section>
+
+        <ListSection onNavy title="Pencatatan otomatis">
+          <ListGroup>
+            <li>
+              <Link href="/otomatis" className="block hover:bg-ink/5">
+                <RowContent icon={<BellTile />} title="Dari notifikasi bank" subtitle="Transaksi tercatat sendiri saat notifikasi masuk" chevron />
+              </Link>
+            </li>
+          </ListGroup>
+        </ListSection>
 
         {(botNumber || isAdmin) && (
           <ListSection onNavy title="WhatsApp" footer={botNumber ? "Contoh chat: bayar bensin 300rb. Sebut akun lain bila perlu: bensin 300rb pakai BCA." : "Langkah menyalakannya ada di README bagian WhatsApp."}>

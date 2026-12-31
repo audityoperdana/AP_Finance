@@ -670,3 +670,63 @@ export async function unlinkWhatsapp(): Promise<ActionResult> {
   revalidatePath("/pengaturan");
   return { ok: true };
 }
+
+// ---------------------------------------------------------------- Pencatatan otomatis dari notifikasi
+export async function createNotifKey(): Promise<{ key?: string; error?: string }> {
+  await getSession();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("notif_create_key");
+  if (error) return { error: error.message };
+  revalidatePath("/otomatis");
+  return { key: data as string };
+}
+
+export async function revokeNotifKey(): Promise<ActionResult> {
+  await getSession();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("notif_revoke_key");
+  if (error) return { error: error.message };
+  revalidatePath("/otomatis");
+  return { ok: true };
+}
+
+export async function setNotifSource(source: string, accountId: string): Promise<ActionResult> {
+  await getSession();
+  const v = z.object({ source: z.string().min(1).max(80), accountId: z.string().uuid() }).safeParse({ source, accountId });
+  if (!v.success) return { error: "Pilih akun." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("notif_set_source", { p_source: v.data.source, p_account_id: v.data.accountId });
+  if (error) return { error: error.message };
+  revalidatePath("/otomatis");
+  return { ok: true };
+}
+
+const resolveSchema = z
+  .object({ id: z.string().uuid(), type: z.enum(["income", "expense", "transfer"]), account_id: z.string().uuid("Pilih akun"), to_account_id: optUuid, category_id: optUuid })
+  .superRefine((v, ctx) => {
+    if (v.type === "transfer" && (!v.to_account_id || v.to_account_id === v.account_id)) ctx.addIssue({ code: "custom", message: "Pilih akun tujuan yang berbeda dari akun asal" });
+    if (v.type !== "transfer" && !v.category_id) ctx.addIssue({ code: "custom", message: "Pilih kategori" });
+  });
+
+export async function resolveNotif(input: z.input<typeof resolveSchema>): Promise<ActionResult> {
+  await getSession();
+  const v = resolveSchema.safeParse(input);
+  if (!v.success) return { error: v.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("notif_resolve", {
+    p_id: v.data.id, p_type: v.data.type, p_account_id: v.data.account_id, p_to_account_id: v.data.to_account_id, p_category_id: v.data.category_id,
+  });
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+export async function dismissNotif(id: string): Promise<ActionResult> {
+  await getSession();
+  if (!z.string().uuid().safeParse(id).success) return { error: "Notifikasi tidak ditemukan." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("notif_dismiss", { p_id: id });
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}

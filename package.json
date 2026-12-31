@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test tests/parse.test.ts"
+    "test": "tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@fontsource/poppins": "^5.3.1",
