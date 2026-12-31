@@ -45,7 +45,7 @@ export function CardCarousel({ accounts, brands, owners, initialId, showBalance,
       const p = Math.max(-1, Math.min(1, d));
       const inner = el.firstElementChild as HTMLElement;
       inner.style.transform = flat ? "" : `perspective(900px) rotateY(${(p * 14).toFixed(2)}deg) scale(${(1 - Math.abs(p) * 0.09).toFixed(3)})`;
-      inner.style.opacity = (1 - Math.abs(p) * 0.25).toFixed(2);
+      inner.style.opacity = (1 - Math.abs(p) * 0.08).toFixed(2);
     });
     if (nearest !== activeRef.current) { activeRef.current = nearest; setActive(nearest); onActive?.(nearest); }
   }, [onActive]);
@@ -115,8 +115,8 @@ export function CardCarousel({ accounts, brands, owners, initialId, showBalance,
         ))}
         {onAdd && (
           <div ref={(el) => { slides.current[accounts.length] = el; }} className={slideCls}>
-            <button type="button" onClick={onAdd} className="flex aspect-[1.586] w-full flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed border-white/50 bg-white/10 font-semibold text-white hover:bg-white/15">
-              <span className="grid size-14 place-items-center rounded-full bg-white/20" aria-hidden><Plus size={28} /></span>
+            <button type="button" onClick={onAdd} className="flex aspect-[1.586] w-full flex-col items-center justify-center gap-3 rounded-[20px] border-2 border-dashed border-on-canvas/40 bg-on-canvas/5 font-semibold text-on-canvas hover:bg-on-canvas/10">
+              <span className="grid size-14 place-items-center rounded-full bg-on-canvas/10" aria-hidden><Plus size={28} /></span>
               Tambah kartu
             </button>
           </div>
@@ -125,19 +125,19 @@ export function CardCarousel({ accounts, brands, owners, initialId, showBalance,
 
       {count > 1 && (
         <div className="-mt-4 flex items-center justify-center gap-2">
-          <button type="button" aria-label="Kartu sebelumnya" disabled={active === 0} onClick={() => go(active - 1)} className="hidden size-11 place-items-center rounded-full text-white hover:bg-white/15 disabled:opacity-40 sm:grid"><ChevronLeft size={20} aria-hidden /></button>
+          <button type="button" aria-label="Kartu sebelumnya" disabled={active === 0} onClick={() => go(active - 1)} className="hidden size-11 place-items-center rounded-full text-on-canvas hover:bg-on-canvas/10 disabled:opacity-40 sm:grid"><ChevronLeft size={20} aria-hidden /></button>
           <div className="flex flex-wrap justify-center">
             {Array.from({ length: count }, (_, i) => (
               <button key={i} type="button" aria-label={label(i)} aria-current={i === active || undefined} onClick={() => go(i)} className="grid h-8 min-w-6 place-items-center">
-                <span className={clsx("h-2 rounded-full transition-all duration-300", i === active ? "w-5 bg-[#fff]" : "w-2 bg-white/50")} />
+                <span className={clsx("h-2 rounded-full transition-all duration-300", i === active ? "w-5 bg-on-canvas" : "w-2 bg-on-canvas/40")} />
               </button>
             ))}
           </div>
-          <button type="button" aria-label="Kartu berikutnya" disabled={active === count - 1} onClick={() => go(active + 1)} className="hidden size-11 place-items-center rounded-full text-white hover:bg-white/15 disabled:opacity-40 sm:grid"><ChevronRight size={20} aria-hidden /></button>
+          <button type="button" aria-label="Kartu berikutnya" disabled={active === count - 1} onClick={() => go(active + 1)} className="hidden size-11 place-items-center rounded-full text-on-canvas hover:bg-on-canvas/10 disabled:opacity-40 sm:grid"><ChevronRight size={20} aria-hidden /></button>
         </div>
       )}
       {showBalance && active < accounts.length && (
-        <p className="text-center text-sm text-white">
+        <p className="text-center text-sm text-on-canvas">
           {accounts[active].is_liability ? "Utang" : "Saldo"} {accounts[active].name}{" "}
           <span className="num font-semibold">{rupiah(accounts[active].is_liability ? Math.max(0, -accounts[active].balance) : accounts[active].balance)}</span>
         </p>

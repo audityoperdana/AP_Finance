@@ -44,6 +44,25 @@ const shop = make("app", "Belanja");
 const life = make("app", "Transportasi & gaya hidup");
 const util = make("app", "Internet & utilitas");
 
+/** Warna utama aplikasi untuk layar penuh "Tinjau langganan". Digelapkan bila perlu agar teks putih >= 4.5:1. */
+const APP_TINT: Record<string, string> = {
+  netflix: "#b00710", spotify: "#0f7a38", youtube: "#c4161c", "youtube-music": "#b3122a", "disney-plus": "#0b5c6e", vidio: "#c01f3a", viu: "#7a5a00", iqiyi: "#0a7a3a",
+  "apple-tv": "#33333a", "prime-video": "#0b6aa8", "hbo-max": "#4b1fb0", catchplay: "#b03e08", maxstream: "#a8184e", crunchyroll: "#b04600", bilibili: "#b8326a", "apple-music": "#c81e4a",
+  joox: "#0b7a40", "playstation-plus": "#0a4fb3", xbox: "#107c10", steam: "#1b3a5c", nintendo: "#c4161c", chatgpt: "#0b6b56", claude: "#a84b2a", gemini: "#3158d4", perplexity: "#14606b",
+  copilot: "#6a3fc4", midjourney: "#33333a", cursor: "#33333a", canva: "#6a2fd0", "adobe-cc": "#b3122a", "microsoft-365": "#b0400d", notion: "#3a3a42", figma: "#a8401c", github: "#24292f",
+  zoom: "#0b5cdb", capcut: "#33333a", grammarly: "#0b7560", duolingo: "#387800", linkedin: "#0a66c2", telegram: "#1b70a6", x: "#2b2b31", nordvpn: "#3a52d0", "1password": "#0b55c0",
+  "google-one": "#1f5fd0", icloud: "#186cc2", dropbox: "#0b55e0", shopee: "#c23a15", tokopedia: "#0a7a3a", lazada: "#2a1a9c", blibli: "#0b6cb2", bukalapak: "#b01650", tiktok: "#33333a",
+  "google-play": "#0a7556", grab: "#007a37", gojek: "#0a7a2c", traveloka: "#0a6cb0", kai: "#2b3990", strava: "#b83c00", indihome: "#c4161c", telkomsel: "#c01a22", xl: "#1b4fb0", im3: "#8a5c00",
+  three: "#7a1fa0", smartfren: "#c01a50", byu: "#0b70a0", biznet: "#1b4fa8", myrepublic: "#6a1fa0", "first-media": "#1b5fa8", pln: "#0b6a90", bpjs: "#0a7542",
+};
+const SPARE_TINTS = ["#2f54eb", "#0b7d42", "#c2410c", "#c91f7c", "#7338ea", "#08769a"];
+
+/** Merek tanpa warna sendiri mendapat warna tetap berdasarkan namanya. */
+export function brandTint(brand: Brand | undefined, name: string): string {
+  if (brand && APP_TINT[brand.slug]) return APP_TINT[brand.slug];
+  return SPARE_TINTS[[...(brand?.slug ?? name)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7) % SPARE_TINTS.length];
+}
+
 /** Warna kartu mengikuti identitas tiap bank; teksnya diuji >= 4.5:1 di tests/brands.test.ts. */
 export const BUILTIN_BRANDS: Brand[] = [
   bank("bca", "BCA", t("#0a5fb4", "#062f6b", "waves"), "bank central asia"),

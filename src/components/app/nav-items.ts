@@ -29,9 +29,16 @@ export function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(href + "/");
 }
 
-/** Warna kotak ikon per menu (gaya Pengaturan iOS). Putih di atasnya >= 4.5:1. */
-export const NAV_TILE: Record<string, string> = {
-  "/": "#16305a", "/transaksi": "#334155", "/kartu": "#1d4ed8", "/langganan": "#7c3aed", "/pemasukan": "#14532d", "/pengeluaran": "#8e0a16",
-  "/anggaran": "#6b2c00", "/tujuan": "#155e75", "/tagihan": "#5b21b6", "/utang": "#9d174d",
-  "/laporan": "#1e40af", "/wishlist": "#a21caf", "/anggota": "#0f766e", "/pengaturan": "#475569",
+export type Hue = "blue" | "sky" | "cyan" | "teal" | "green" | "amber" | "orange" | "red" | "pink" | "violet" | "slate";
+
+/** Warna tiap bagian. Nilai warnanya ada di globals.css (blok "Rona"). */
+export const NAV_HUE: Record<(typeof NAV_ITEMS)[number]["href"], Hue> = {
+  "/": "blue", "/kartu": "sky", "/transaksi": "violet", "/pemasukan": "green", "/pengeluaran": "red",
+  "/anggaran": "cyan", "/tujuan": "teal", "/langganan": "pink", "/tagihan": "orange", "/utang": "violet",
+  "/wishlist": "amber", "/laporan": "blue", "/anggota": "teal", "/pengaturan": "slate",
 };
+
+export function hueFor(pathname: string): Hue {
+  const item = NAV_ITEMS.find((n) => n.href !== "/" && isActive(pathname, n.href));
+  return NAV_HUE[item?.href ?? "/"];
+}

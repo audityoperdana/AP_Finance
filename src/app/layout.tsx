@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1a3563",
+  themeColor: "#000000",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // isi area di balik notch / Dynamic Island; jarak aman diatur lewat env(safe-area-inset-*)

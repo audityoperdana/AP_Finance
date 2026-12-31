@@ -12,12 +12,12 @@ import type { Brand } from "@/lib/brands";
 import { AccountForm } from "./forms";
 
 const KIND_ICON: Record<AccountKind, { icon: typeof Wallet; fg: string; bg: string }> = {
-  cash: { icon: Banknote, fg: "#14532d", bg: "#dcf2e3" },
-  bank: { icon: Landmark, fg: "#16305a", bg: "#e3e9f4" },
-  e_wallet: { icon: Smartphone, fg: "#155e75", bg: "#dcf1f6" },
-  savings: { icon: PiggyBank, fg: "#14532d", bg: "#dcf2e3" },
-  credit_card: { icon: CreditCard, fg: "#6b2c00", bg: "#ffecd6" },
-  loan: { icon: Landmark, fg: "#6b2c00", bg: "#ffecd6" },
+  cash: { icon: Banknote, fg: "#ffffff", bg: "#0b8a4b" },
+  bank: { icon: Landmark, fg: "#ffffff", bg: "#2f54eb" },
+  e_wallet: { icon: Smartphone, fg: "#ffffff", bg: "#0880a8" },
+  savings: { icon: PiggyBank, fg: "#ffffff", bg: "#0b8a4b" },
+  credit_card: { icon: CreditCard, fg: "#ffffff", bg: "#c2570c" },
+  loan: { icon: Landmark, fg: "#ffffff", bg: "#c2570c" },
 };
 
 export function AccountList({ accounts, brands, members, isAdmin, ownerNames }: { accounts: Account[]; brands: Brand[]; members: Member[]; isAdmin: boolean; ownerNames: Record<string, string> }) {

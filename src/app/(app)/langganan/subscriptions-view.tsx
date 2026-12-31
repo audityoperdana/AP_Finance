@@ -3,18 +3,19 @@
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
-import { Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { ArrowUpRight, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { PayForm } from "@/components/app/bills-board";
 import { ConfirmSheet, ListGroup, ListSection, RowContent, Segmented, Sheet, SwipeRow } from "@/components/ios";
 import { Alert, Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { deleteBill, setSubscriptionPaused, unpayBill, type ActionResult } from "@/app/(app)/actions";
 import type { Bill, BillPayment } from "@/lib/bills";
-import type { Brand } from "@/lib/brands";
+import { brandTint, type Brand } from "@/lib/brands";
 import { formatDate, monthLabel, rupiah } from "@/lib/format";
-import { countdown, indexPayments, monthlyCost, nextOccurrence, occurrencesIn, openOccurrences, type Occurrence } from "@/lib/subscriptions";
+import { countdown, indexPayments, monthlyCost, nextOccurrence, occurrencesIn, openOccurrences, yearlyCost, type Occurrence } from "@/lib/subscriptions";
 import type { Account, Category } from "@/lib/types";
 import { Calendar, STATUS, StatusDot } from "./calendar";
+import { ReviewFlow } from "./review-flow";
 import { ReminderToggle } from "./reminder-toggle";
 import { SpendCard } from "./spend-card";
 import { SubscriptionForm } from "./subscription-form";
@@ -22,12 +23,13 @@ import { SubscriptionForm } from "./subscription-form";
 type Action = (s: ActionResult, fd: FormData) => Promise<ActionResult>;
 type Dialog = { type: "form"; bill: Bill | null } | { type: "pay"; o: Occurrence } | { type: "detail"; bill: Bill } | { type: "delete"; bill: Bill } | { type: "unpay"; o: Occurrence } | null;
 
-export function SubscriptionsView({ bills, payments, accounts, categories, brands, today, initialDate, isAdmin }: { bills: Bill[]; payments: BillPayment[]; accounts: Account[]; categories: Category[]; brands: Brand[]; today: string; initialDate: string; isAdmin: boolean }) {
+export function SubscriptionsView({ bills, payments, accounts, categories, brands, today, initialDate, isAdmin, startReview = false }: { bills: Bill[]; payments: BillPayment[]; accounts: Account[]; categories: Category[]; brands: Brand[]; today: string; initialDate: string; isAdmin: boolean; startReview?: boolean }) {
   const [month, setMonth] = useState(initialDate.slice(0, 7));
   const [date, setDate] = useState(initialDate);
   const [tab, setTab] = useState<"active" | "paused">("active");
   const [dialog, setDialog] = useState<Dialog>(null);
   const [allOverdue, setAllOverdue] = useState(false);
+  const [reviewing, setReviewing] = useState(startReview && isAdmin);
   const [notice, setNotice] = useState<ActionResult>(undefined);
   const [pending, startTransition] = useTransition();
 
@@ -106,7 +108,7 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
 
       <div className="grid items-start gap-5 lg:grid-cols-2">
         <div className="space-y-5">
-          <Card className="!p-5">
+          <Card tile className="!p-5">
             {next ? (
               <button type="button" onClick={() => selectDay(next.date)} className="flex w-full items-center gap-4 text-left">
                 <BrandLogo brand={brandOf(next.bill)} name={next.bill.name} size={56} />
@@ -122,6 +124,23 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
               <div><dt className="text-xs text-ink-2">Rata-rata per bulan</dt><dd className="num text-[17px] font-semibold">{rupiah(active.reduce((s, b) => s + monthlyCost(b), 0))}</dd><dd className="text-xs text-ink-2">{active.length} langganan aktif</dd></div>
             </dl>
           </Card>
+
+          {isAdmin && active.length > 0 && (
+            <button type="button" onClick={() => setReviewing(true)} className="press group relative block w-full overflow-hidden rounded-[2rem] pt-[76px] text-left" aria-label={`Tinjau ${active.length} langganan`}>
+              {[...active].sort((a, b) => yearlyCost(b) - yearlyCost(a)).slice(0, 3).reverse().map((b, i, all) => (
+                <span key={b.id} aria-hidden className="absolute inset-x-0 h-32 rounded-t-[1.75rem] px-4 pt-2.5 text-sm font-semibold text-[#fff] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.5)] transition-transform duration-500 group-hover:-translate-y-1" style={{ top: i * 25 + (3 - all.length) * 25, marginInline: (all.length - 1 - i) * 11, background: brandTint(brandOf(b), b.name) }}>
+                  <span className="block truncate text-xs leading-none">{b.name}</span>
+                </span>
+              ))}
+              <span data-hue="violet" className="tile flex items-center gap-3 rounded-[2rem] p-5">
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-lg font-semibold leading-tight">Tinjau langganan</span>
+                  <span className="block text-[13px]">Lihat satu per satu, lalu jeda yang tidak perlu</span>
+                </span>
+                <span className="orb size-11 shrink-0" aria-hidden><ArrowUpRight size={20} /></span>
+              </span>
+            </button>
+          )}
 
           {overdue.length > 0 && <ListSection onNavy title={`Terlambat (${overdue.length})`}><ListGroup>
             {(allOverdue ? overdue : overdue.slice(-3)).map(occurrenceRow)}
@@ -175,6 +194,7 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
       </div>
 
       {formSheet()}
+      {reviewing && active.length + paused.length > 0 && <ReviewFlow bills={active} paid={paid} brands={brands} today={today} onClose={(message) => { setReviewing(false); if (message) setNotice({ ok: true, message }); }} />}
 
       <Sheet open={!!detail} onClose={close} title={detail?.name ?? ""}>
         {detail && (

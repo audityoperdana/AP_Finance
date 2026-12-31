@@ -17,8 +17,8 @@ export function ChartTabs({ tabs }: { tabs: { id: string; label: string; title: 
   };
   const t = tabs[active];
   return (
-    <section className="rounded-[var(--radius-card)] border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(15,27,51,0.04)]">
-      <div role="tablist" aria-label="Grafik" className="mb-4 grid grid-cols-3 gap-1 rounded-xl bg-canvas p-1" onKeyDown={onKey}>
+    <section className="glass rounded-[var(--radius-card)] p-4">
+      <div role="tablist" aria-label="Grafik" className="mb-4 grid grid-cols-3 gap-1 rounded-full bg-canvas p-1" onKeyDown={onKey}>
         {tabs.map((tab, i) => (
           <button
             key={tab.id}
@@ -29,7 +29,7 @@ export function ChartTabs({ tabs }: { tabs: { id: string; label: string; title: 
             aria-controls={`${base}-panel-${tab.id}`}
             tabIndex={i === active ? 0 : -1}
             onClick={() => setActive(i)}
-            className={clsx("min-h-10 rounded-lg text-sm font-semibold", i === active ? "bg-surface text-brand shadow-sm" : "text-ink-2")}
+            className={clsx("min-h-10 rounded-full text-sm font-semibold", i === active ? "bg-surface text-ink shadow-sm" : "text-ink-2")}
           >
             {tab.label}
           </button>

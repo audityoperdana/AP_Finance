@@ -1,5 +1,5 @@
 import type { Bill, BillPayment } from "@/lib/bills";
-import { addMonths, daysInMonth, monthStart } from "@/lib/format";
+import { addMonths, daysInMonth, monthStart, rupiahShort } from "@/lib/format";
 
 /** Hari sebelum jatuh tempo saat pengingat dikirim. */
 export const REMINDER_DAYS = [7, 3, 1] as const;
@@ -106,4 +106,27 @@ export function spendByMonth(bills: Bill[], paid: PaymentIndex, year: number, to
 
 export function spendByYear(bills: Bill[], paid: PaymentIndex, years: number[], today: string): SpendPoint[] {
   return years.map((y) => spendByMonth(bills, paid, y, today).reduce<SpendPoint>((s, m) => ({ key: s.key, paid: s.paid + m.paid, planned: s.planned + m.planned }), { key: String(y), paid: 0, planned: 0 }));
+}
+
+export interface ReviewFacts {
+  paidCount: number;
+  paidTotal: number;
+  next: Occurrence | null;
+  yearly: number;
+  /** Angka besar di layar tinjau, dipilih dari data yang paling berguna untuk memutuskan */
+  headline: { value: string; label: string; graphic: "timeline" | "blocks" | "climb"; progress: number };
+}
+
+/** Fakta satu langganan untuk "Tinjau langganan". Hanya dari catatan di aplikasi, tidak menebak pemakaian. preferCount bergantian antar kartu supaya angkanya tidak seragam. */
+export function reviewFacts(bill: Bill, paid: PaymentIndex, today: string, preferCount = true): ReviewFacts {
+  const mine = [...paid.values()].filter((p) => p.bill_id === bill.id);
+  const next = openOccurrences(bill, paid, today)[0] ?? null;
+  const yearly = yearlyCost(bill);
+  const facts = { paidCount: mine.length, paidTotal: mine.reduce((s, p) => s + Number(p.amount), 0), next, yearly };
+  if (next && next.daysLeft < 0) return { ...facts, headline: { value: `${-next.daysLeft} hari`, label: "lewat jatuh tempo, belum ditandai lunas", graphic: "timeline", progress: 1 } };
+  if (next && next.daysLeft <= REMINDER_DAYS[0]) {
+    return { ...facts, headline: { value: next.daysLeft === 0 ? "Hari ini" : `${next.daysLeft} hari`, label: next.daysLeft === 0 ? "tagihan berikutnya ditarik" : "lagi sampai tagihan berikutnya", graphic: "timeline", progress: 1 - next.daysLeft / (bill.frequency === "yearly" ? 365 : 30) } };
+  }
+  if (mine.length >= 2 && preferCount) return { ...facts, headline: { value: `${mine.length} kali`, label: "sudah dibayar sejak dicatat di sini", graphic: "blocks", progress: Math.min(1, mine.length / 12) } };
+  return { ...facts, headline: { value: rupiahShort(yearly), label: "rupiah keluar setiap tahun", graphic: "climb", progress: 1 } };
 }

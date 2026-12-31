@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { MobileNav } from "./mobile-nav";
+import { hueFor } from "./nav-items";
 import { Sidebar } from "./sidebar";
 import { TransactionForm } from "./transaction-form";
 import { PrivacyToggle } from "./privacy-toggle";
@@ -12,6 +14,8 @@ import type { Account, Category, Member, TxnType } from "@/lib/types";
 import { QUICK_ADD_EVENT, type QuickAddMode } from "@/lib/quick-add";
 import { MultiEntryForm } from "./multi-entry-form";
 import { Segmented } from "@/components/ios";
+
+const dayLabel = () => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" }).format(new Date());
 
 interface Props {
   children: React.ReactNode;
@@ -88,22 +92,23 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
   }, []);
 
   return (
-    <div className="flex min-h-dvh">
+    <div data-hue={hueFor(usePathname())} className="shell flex min-h-dvh">
       <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:text-ink focus:px-3 focus:py-2">Lewati ke konten</a>
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="edge-fade sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white min-[428px]:px-5 sm:px-6">
-          <div className="min-w-0 lg:hidden">
-            <p className="font-display truncate font-bold">{familyName}</p>
-            <p className="truncate text-xs text-white/85">{displayName}</p>
+        <header className="edge-fade sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-on-canvas min-[428px]:px-5 sm:px-6">
+          <Link href="/anggota" aria-label={`Anggota keluarga, masuk sebagai ${displayName}`} className="press glass-dark grid size-11 shrink-0 place-items-center rounded-full font-display text-base font-bold lg:hidden">{displayName.trim().charAt(0).toUpperCase() || "?"}</Link>
+          <div className="min-w-0 text-center lg:hidden">
+            <p className="truncate text-[15px] font-semibold leading-tight" suppressHydrationWarning>{dayLabel()}</p>
+            <p className="truncate text-xs text-on-canvas-2">{familyName}</p>
           </div>
-          <p className="hidden text-sm text-white lg:block">
-            <span className={live ? "text-[#7ee2b0]" : "text-white/60"} aria-hidden>●</span> {live ? "Tersinkron langsung" : "Menyambungkan…"}
+          <p className="hidden text-sm text-on-canvas lg:block">
+            <span className={live ? "text-pos" : "text-on-canvas"} aria-hidden>●</span> {live ? "Tersinkron langsung" : "Menyambungkan…"}
           </p>
           <div className="flex items-center gap-2">
           <PrivacyToggle />
-          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 press lens rounded-full px-4 text-sm font-semibold text-brand lg:inline-flex">
-            <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-brand/10 px-1.5 text-xs">N</kbd>
+          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 press lens rounded-full px-4 text-sm font-semibold text-ink lg:inline-flex">
+            <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-ink/10 px-1.5 text-xs">N</kbd>
           </button>
           </div>
         </header>
@@ -115,7 +120,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <dialog
         ref={dialogRef}
         aria-labelledby="quick-add-title"
-        className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-[#06101f]/45 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-lg"
+        className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-lg"
         onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
       >
         <div className="sheet-bar sticky top-0 z-10 flex items-center justify-between px-5 pb-2 pt-4">

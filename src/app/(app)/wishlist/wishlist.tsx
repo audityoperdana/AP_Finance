@@ -39,7 +39,7 @@ export function Wishlist({ items, accounts, categories, setupNeeded }: { items: 
 
   return (
     <div className="mx-auto max-w-2xl space-y-5">
-      <Card className="!p-5">
+      <Card tile className="!p-5">
         <p className="text-xs text-ink-2">Total yang ingin dibeli</p>
         <p className="num font-display text-[28px] font-bold leading-tight text-ink">{rupiah(wantedTotal)}</p>
         <p className="mt-1 text-xs text-ink-2">{wanted.length} barang{noPrice ? `, ${noPrice} belum ada harganya` : ""} · {bought.length} sudah dibeli</p>

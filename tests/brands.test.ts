@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { BUILTIN_BRANDS, CARD_NETWORKS, CARD_THEMES, guessBrand, mergeBrands, searchBrands } from "../src/lib/brands";
+import { brandTint, BUILTIN_BRANDS, CARD_NETWORKS, CARD_THEMES, guessBrand, mergeBrands, searchBrands } from "../src/lib/brands";
 
 const dir = new URL("../public/logos/", import.meta.url).pathname;
 
@@ -21,6 +21,7 @@ test("teks kartu terbaca di kedua ujung gradasi (WCAG AA)", () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
+  for (const b of BUILTIN_BRANDS.filter((x) => x.kind === "app")) assert.ok(1.05 / (lum(brandTint(b, b.name)) + 0.05) >= 4.7, `${b.slug} ${brandTint(b, b.name)}`);
   for (const [name, th] of [...BUILTIN_BRANDS.filter((b) => b.theme).map((b) => [b.slug, b.theme!] as const), ...Object.entries(CARD_THEMES)]) {
     for (const bg of [th.from, th.to]) {
       const [hi, lo] = [lum(bg), lum(th.ink === "light" ? "#ffffff" : "#1d1503")].sort((a, b) => b - a);

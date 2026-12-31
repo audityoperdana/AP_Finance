@@ -17,7 +17,7 @@ export function BrandLogo({ brand, name, size = 40, className }: { brand: Brand 
       {brand?.logo ? (
         <img src={brand.logo} alt="" loading="lazy" decoding="async" draggable={false} className={clsx("size-full", brand.fill ? "object-cover" : "object-contain")} />
       ) : (
-        <span className="font-display font-bold leading-none text-[#16305a]" style={{ fontSize: size * 0.4 }}>{label.trim().charAt(0).toUpperCase() || "?"}</span>
+        <span className="font-display font-bold leading-none text-[#121216]" style={{ fontSize: size * 0.4 }}>{label.trim().charAt(0).toUpperCase() || "?"}</span>
       )}
     </span>
   );
@@ -30,7 +30,7 @@ export function LogoPlate({ src, name, height = 34, maxWidth = 96 }: { src: stri
       {src ? (
         <img src={src} alt="" decoding="async" draggable={false} className="w-auto object-contain" style={{ height: height - 12, maxWidth }} />
       ) : (
-        <span className="font-display text-sm font-bold text-[#16305a]">{name}</span>
+        <span className="font-display text-sm font-bold text-[#121216]">{name}</span>
       )}
     </span>
   );

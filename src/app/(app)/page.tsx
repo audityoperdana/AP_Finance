@@ -1,23 +1,33 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PiggyBank, User, Wallet } from "lucide-react";
+import clsx from "clsx";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, CalendarClock, CreditCard, Landmark, PiggyBank, Smartphone, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { getAccounts, getBillsData, getBrands, getCategories, getMembers } from "@/lib/queries";
 import { buildBillViews, DEBT_KINDS, statusLabel } from "@/lib/bills";
-import { countdown, indexPayments, needsAttention } from "@/lib/subscriptions";
+import { countdown, indexPayments, monthlyCost, needsAttention } from "@/lib/subscriptions";
 import { addMonths, currentMonthKey, daysInMonth, monthLabel, monthShort, monthStart, rupiah, todayJakarta } from "@/lib/format";
 import { isCardKind, isSpendable, type Transaction } from "@/lib/types";
-import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
+import { Badge, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
 import { CashFlowChart, CategoryDonut, IncomeExpenseChart, SavingsChart, SpendTrendChart } from "@/components/charts";
+import { DotChart, MiniBars } from "@/components/tiles";
 import { CardCarousel } from "@/components/cards/card-carousel";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { CatatButton } from "@/components/app/quick-actions";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";
 import { ChartTabs } from "@/components/app/chart-tabs";
 import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
 
 export const metadata = { title: "Beranda" };
+
+const KIND_CHIPS = [
+  { kind: "bank", label: "Bank", icon: Landmark, hue: "sky" },
+  { kind: "e_wallet", label: "Dompet digital", icon: Smartphone, hue: "teal" },
+  { kind: "cash", label: "Kas", icon: Banknote, hue: "green" },
+  { kind: "savings", label: "Tabungan", icon: PiggyBank, hue: "amber" },
+  { kind: "credit_card", label: "Utang kartu kredit", icon: CreditCard, hue: "pink" },
+  { kind: "loan", label: "Sisa pinjaman", icon: Landmark, hue: "violet" },
+] as const;
 
 export default async function Dashboard() {
   const session = await getSession();
@@ -129,6 +139,11 @@ export default async function Dashboard() {
     return { label: monthShort(k), value: v };
   });
 
+  const net = thisMonth.income - thisMonth.expense;
+  const subs = billsData.upgraded ? billsData.bills.filter((b) => b.kind === "subscription" && !b.paused_at) : [];
+  const kinds = KIND_CHIPS.map((k) => ({ ...k, total: active.filter((a) => a.kind === k.kind).reduce((s, a) => s + (a.is_liability ? Math.max(0, -a.balance) : a.balance), 0) }))
+    .filter((k) => active.some((a) => a.kind === k.kind));
+
   const recent = (recentRes.data ?? []) as Transaction[];
   const steps = [
     { done: accounts.length > 0, label: "Tambah akun & saldo awal", hint: "Kas, rekening, tabungan, kartu kredit", href: "/pengaturan#akun" },
@@ -145,40 +160,106 @@ export default async function Dashboard() {
 
   return (
     <div className="space-y-4 sm:space-y-5">
-      {/* Sapaan + saldo (tata letak gaya dompet) */}
-      <section aria-labelledby="hero-title" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="flex flex-col justify-between gap-3 py-1 text-white">
-          <span className="glass-dark grid size-12 place-items-center rounded-full" aria-hidden><User size={22} /></span>
-          <div>
-            <p className="text-sm text-white/90">Halo, {session.displayName}</p>
-            <h1 className="font-display text-xl font-bold leading-tight tracking-tight sm:text-2xl">Ringkasan {monthLabel(month)}</h1>
+      <h1 className="sr-only">Beranda, ringkasan {monthLabel(month)}</h1>
+      <div className="grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">
+        {/* Saldo: ubin utama dengan dua lapis kartu di belakangnya */}
+        <section aria-labelledby="hero-title" className="relative mb-4">
+          <div data-hue="pink" className="tile absolute inset-x-9 -bottom-4 h-24 !rounded-[2rem]" aria-hidden />
+          <div data-hue="cyan" className="tile absolute inset-x-[18px] -bottom-2 h-24 !rounded-[2rem]" aria-hidden />
+          <div data-hue="blue" className="tile flex min-h-[232px] flex-col justify-between rounded-[2.25rem] p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 id="hero-title" className="text-sm font-medium">Saldo tersedia</h2>
+                <p className="num font-display mt-1 whitespace-nowrap text-[clamp(1.9rem,9.2vw,2.75rem)] font-semibold leading-none tracking-tight lg:text-[2.75rem]">{rupiah(available)}</p>
+              </div>
+              <Link href="/kartu" className="orb press size-11 shrink-0" aria-label="Lihat kartu dan rekening"><ArrowUpRight size={20} aria-hidden /></Link>
+            </div>
+            <p className="mt-3 inline-flex w-fit items-center gap-1.5 rounded-full bg-black/35 px-3 py-1.5 text-xs font-semibold">
+              {net >= 0 ? <ArrowUpRight size={14} aria-hidden /> : <ArrowDownLeft size={14} aria-hidden />}
+              <span><span className="num">{net >= 0 ? "+" : "−"}{rupiah(Math.abs(net))}</span> bulan ini</span>
+            </p>
+            <dl className="mt-5 grid grid-cols-[auto_auto_1fr] gap-x-6 border-t border-white/25 pt-3">
+              <div><dt className="text-xs">Tabungan</dt><dd className="num text-[15px] font-semibold">{rupiah(savings)}</dd></div>
+              <div><dt className="text-xs">Utang</dt><dd className="num text-[15px] font-semibold">{rupiah(debt)}</dd></div>
+            </dl>
           </div>
-        </div>
-        <Card className="!p-4">
-          <h2 id="hero-title" className="flex items-center gap-1.5 text-xs font-medium text-ink-2"><Wallet size={14} aria-hidden />Saldo tersedia</h2>
-          <p className="num font-display mt-1 text-lg font-bold leading-tight text-ink sm:text-2xl">{rupiah(available)}</p>
-          <p className="mt-1 text-xs text-ink-2">Kas, bank & dompet digital</p>
-          <p className={`num mt-2 inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${thisMonth.income - thisMonth.expense >= 0 ? "bg-pos-soft text-pos" : "bg-neg-soft text-neg"}`}>
-            {thisMonth.income - thisMonth.expense >= 0 ? "+" : "−"}{rupiah(Math.abs(thisMonth.income - thisMonth.expense))} bulan ini
-          </p>
-        </Card>
-        <CatatButton />
-        <Card className="!p-4">
-          <dl className="space-y-2">
-            <div>
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2"><PiggyBank size={14} className="text-pos" aria-hidden />Tabungan</dt>
-              <dd className="num text-base font-semibold text-ink">{rupiah(savings)}</dd>
-            </div>
-            <div className="border-t border-line pt-2">
-              <dt className="flex items-center gap-1.5 text-xs font-medium text-ink-2"><Landmark size={14} className="text-warn" aria-hidden />Utang</dt>
-              <dd className="num text-base font-semibold text-ink">{rupiah(debt)}</dd>
-            </div>
-          </dl>
-          <p className="mt-2 text-[11px] text-ink-2">Kekayaan bersih <span className="num font-semibold text-ink">{rupiah(netWorth)}</span></p>
-        </Card>
-      </section>
+        </section>
 
-      <QuickActions scanEnabled={Boolean(process.env.GEMINI_API_KEY)} />
+        <div className="flex flex-col justify-between gap-4">
+          <QuickActions scanEnabled={Boolean(process.env.GEMINI_API_KEY)} />
+          {/* Saldo per jenis akun */}
+          {kinds.length > 0 && (
+            <ul aria-label="Saldo per jenis akun" className="no-scrollbar -mx-4 flex gap-2.5 overflow-x-auto px-4 pb-1 min-[428px]:-mx-5 min-[428px]:px-5 sm:mx-0 sm:px-0">
+              {kinds.map((k) => (
+                <li key={k.kind} className="glass flex min-w-[148px] flex-1 flex-col gap-3 rounded-[1.5rem] p-3.5">
+                  <span data-hue={k.hue} className="hue-fill grid size-9 place-items-center rounded-full" aria-hidden><k.icon size={18} /></span>
+                  <span><span className="block text-xs text-ink-2">{k.label}</span><span className="num block whitespace-nowrap text-[15px] font-semibold">{rupiah(k.total)}</span></span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="hidden text-sm text-on-canvas-2 lg:block">Kekayaan bersih <span className="num font-semibold text-on-canvas">{rupiah(netWorth)}</span></p>
+        </div>
+      </div>
+
+      {/* Ubin per bagian */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
+        <Link href="/pemasukan" data-hue="green" className="tile tile-top press flex min-h-[168px] flex-col justify-between rounded-[2rem] p-4">
+          <MiniBars values={chartData.map((d) => d.income)} label="Pemasukan 6 bulan terakhir" />
+          <span><span className="block text-xs">Pemasukan</span><span className="num block whitespace-nowrap font-display text-[clamp(1rem,4.7vw,1.25rem)] font-semibold">{rupiah(thisMonth.income)}</span><span className="block text-xs">bulan ini</span></span>
+        </Link>
+        <Link href="/pengeluaran" data-hue="red" className="tile tile-top press flex min-h-[168px] flex-col justify-between rounded-[2rem] p-4">
+          <MiniBars values={chartData.map((d) => d.expense)} label="Pengeluaran 6 bulan terakhir" />
+          <span><span className="block text-xs">Pengeluaran</span><span className="num block whitespace-nowrap font-display text-[clamp(1rem,4.7vw,1.25rem)] font-semibold">{rupiah(thisMonth.expense)}</span><span className="block text-xs">{expenseDelta === null ? "bulan ini" : `${expenseDelta > 0 ? "naik" : "turun"} ${Math.abs(Math.round(expenseDelta))}% dari ${monthShort(prevMonth)}`}</span></span>
+        </Link>
+
+        <Card tile="bottom" data-hue="cyan" className="col-span-2 !p-5" aria-labelledby="budget-title">
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 id="budget-title" className="text-sm font-medium">Sisa anggaran bulan ini</h2>
+              {budgetTotal > 0 && <p className="num font-display whitespace-nowrap text-[1.75rem] font-semibold leading-tight">{rupiah(remainingBudget)}</p>}
+            </div>
+            <Link href="/anggaran" className="orb press size-11 shrink-0" aria-label="Buka anggaran"><ArrowUpRight size={20} aria-hidden /></Link>
+          </div>
+          {budgetTotal > 0 ? (
+            <>
+              <div className="my-3"><Progress value={budgetUsedPct} tone="brand" label="Pemakaian anggaran bulan ini" /></div>
+              <p className="flex flex-wrap items-center gap-2 text-xs"><Badge tone={bStatus.tone}>{bStatus.label}</Badge><span className="num rounded-full bg-black/35 px-2 py-0.5">{Math.round(budgetUsedPct)}% dari {rupiah(budgetTotal)}</span></p>
+              {alerts.length > 0 && (
+                <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Peringatan anggaran">
+                  {alerts.slice(0, 4).map((a) => (
+                    <li key={a.name} className="flex items-center gap-1.5 rounded-full bg-black/40 px-2.5 py-1 text-xs font-medium"><AlertTriangle size={13} aria-hidden />{a.name} <span className="num font-semibold">{Math.round((a.spent / a.budget) * 100)}%</span></li>
+                  ))}
+                </ul>
+              )}
+            </>
+          ) : <p className="mt-2 max-w-64 text-sm">Belum diatur. Tentukan batas per kategori agar diingatkan di 80%, 90%, dan 100%.</p>}
+        </Card>
+
+        {subs.length > 0 && (
+          <Card tile="bottom" data-hue="pink" className="col-span-2 !p-5" aria-labelledby="subs-title">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h2 id="subs-title" className="text-sm font-medium">Langganan per bulan</h2>
+                <p className="num font-display whitespace-nowrap text-[1.75rem] font-semibold leading-tight">{rupiah(subs.reduce((t, b) => t + monthlyCost(b), 0))}</p>
+              </div>
+              <Link href="/langganan" className="orb press size-11 shrink-0" aria-label="Buka langganan"><ArrowUpRight size={20} aria-hidden /></Link>
+            </div>
+            <div className="mt-6 flex items-end justify-between gap-3">
+              <span className="flex -space-x-2.5" aria-hidden>{subs.slice(0, 4).map((b, i) => <BrandLogo key={b.id} brand={brands.find((x) => x.slug === b.brand)} name={b.name} size={42} className={i % 2 ? "rotate-6" : "-rotate-6"} />)}</span>
+              {session.role === "admin" && <Link href="/langganan?tinjau=1" className="press inline-flex min-h-11 shrink-0 items-center rounded-full bg-[#fff] px-4 text-sm font-semibold text-[#121216]">Tinjau semua</Link>}
+            </div>
+          </Card>
+        )}
+
+        <Card tile data-hue="violet" className={clsx("col-span-2 flex flex-col justify-between gap-4 !p-5", subs.length === 0 && "lg:col-span-4")} aria-labelledby="daily-title">
+          <DotChart values={Array.from({ length: daysInMonth(month) }, (_, i) => (i + 1 <= todayDay ? dailyCur[i + 1] : null))} label={`Pengeluaran per hari di ${monthLabel(month)}. Tertinggi ${rupiah(Math.max(...dailyCur))}.`} />
+          <div className="flex items-end justify-between gap-3">
+            <div><h2 id="daily-title" className="text-sm font-medium">Pengeluaran per hari</h2><p className="num font-display text-[1.75rem] font-semibold leading-tight">{rupiah(thisMonth.expense / todayDay)}</p></div>
+            <p className="pb-1 text-xs">rata-rata, tgl 1 sampai {todayDay}</p>
+          </div>
+        </Card>
+      </div>
 
       {urgent.length > 0 && (
         <Card aria-labelledby="rem-title" className="!py-3">
@@ -204,8 +285,8 @@ export default async function Dashboard() {
       {cards.length > 0 && (
         <section aria-labelledby="cards-title">
           <div className="mb-2 flex min-h-11 items-center justify-between">
-            <h2 id="cards-title" className="font-display text-base font-bold text-white">Kartu & rekening</h2>
-            <Link href="/kartu" className="flex min-h-11 items-center gap-1 text-sm font-semibold text-white hover:underline">Kelola <ChevronRight size={16} aria-hidden /></Link>
+            <h2 id="cards-title" className="font-display text-base font-bold">Kartu & rekening</h2>
+            <Link href="/kartu" className="flex min-h-11 items-center gap-1 text-sm font-semibold hover:underline">Kelola <ChevronRight size={16} aria-hidden /></Link>
           </div>
           <CardCarousel accounts={cards} brands={brands} owners={Object.fromEntries(members.map((m) => [m.user_id, m.display_name]))} showBalance />
         </section>
@@ -214,16 +295,6 @@ export default async function Dashboard() {
       {/* Arus kas bulan ini */}
       <Card aria-labelledby="cf-title">
         <CardHeader id="cf-title" title="Arus kas" subtitle={`${monthLabel(month)} · akumulasi harian, transfer tidak dihitung`} />
-        <dl className="mb-3 grid grid-cols-2 gap-2">
-          <div className="rounded-2xl bg-pos-soft/70 p-3">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-pos"><ArrowDownLeft size={14} aria-hidden />Pemasukan</dt>
-            <dd className="num mt-0.5 font-semibold text-ink">{rupiah(thisMonth.income)}</dd>
-          </div>
-          <div className="rounded-2xl bg-neg-soft/70 p-3">
-            <dt className="flex items-center gap-1.5 text-xs font-medium text-neg"><ArrowUpRight size={14} aria-hidden />Pengeluaran</dt>
-            <dd className="num mt-0.5 font-semibold text-ink">{rupiah(thisMonth.expense)}</dd>
-          </div>
-        </dl>
         {thisMonth.income || thisMonth.expense ? <CashFlowChart data={cashFlow} /> : <EmptyState title="Belum ada transaksi bulan ini" body="Grafik muncul setelah pemasukan atau pengeluaran pertama dicatat." />}
       </Card>
 
@@ -234,7 +305,7 @@ export default async function Dashboard() {
               <h2 id="setup-title" className="font-display text-base font-bold">Siapkan keuangan keluarga</h2>
               <p className="text-sm text-ink-2">{doneCount} dari {steps.length} langkah selesai</p>
             </div>
-            <div className="w-28"><Progress value={(doneCount / steps.length) * 100} tone="brand" label="Kemajuan persiapan" /></div>
+            <div className="w-28"><Progress value={(doneCount / steps.length) * 100} tone="brand" ticks={18} label="Kemajuan persiapan" /></div>
           </div>
           <ol className="-mx-1 divide-y divide-ink/10">
             {steps.map((st, i) => {
@@ -261,54 +332,15 @@ export default async function Dashboard() {
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
-        {/* Anggaran */}
-        <Card aria-labelledby="budget-title">
-          <CardHeader id="budget-title" title="Sisa anggaran bulan ini" action={<Link href="/anggaran" className="text-sm font-semibold text-brand hover:underline">Kelola</Link>} />
-          {budgetTotal > 0 ? (
-            <>
-              <p className={`num font-display text-2xl font-bold ${remainingBudget < 0 ? "text-neg" : "text-ink"}`}>{rupiah(remainingBudget)}</p>
-              <p className="mb-3 text-sm text-ink-2">dari {rupiah(budgetTotal)} · terpakai {Math.round(budgetUsedPct)}%</p>
-              <Progress value={budgetUsedPct} tone={bStatus.tone} label="Pemakaian anggaran bulan ini" />
-              <div className="mt-2"><Badge tone={bStatus.tone}>{bStatus.label}</Badge></div>
-              {alerts.length > 0 && (
-                <ul className="mt-4 space-y-2" aria-label="Peringatan anggaran">
-                  {alerts.slice(0, 4).map((a) => {
-                    const pct = (a.spent / a.budget) * 100;
-                    const st = budgetStatus(pct);
-                    return (
-                      <li key={a.name} className="flex items-center gap-2 text-sm">
-                        <AlertTriangle size={16} className={st.tone === "warn" ? "text-warn" : "text-neg"} aria-hidden />
-                        <span className="flex-1 truncate">{a.name}</span>
-                        <Badge tone={st.tone}>{Math.round(pct)}%</Badge>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </>
-          ) : (
-            <EmptyState title="Anggaran belum diatur" body="Atur batas per kategori agar mendapat peringatan di 80%, 90%, dan 100%." action={<ButtonLink href="/anggaran" variant="secondary">Atur anggaran</ButtonLink>} />
-          )}
-        </Card>
-
         {/* Pemasukan vs pengeluaran */}
-        <Card className="lg:col-span-2" aria-labelledby="ie-title">
+        <Card aria-labelledby="ie-title">
           <CardHeader
             id="ie-title"
             title="Pemasukan vs pengeluaran"
             subtitle="6 bulan terakhir · transfer antar akun tidak dihitung"
-            action={
-              expenseDelta !== null ? (
-                <Badge tone={expenseDelta > 0 ? "warn" : "pos"}>
-                  Pengeluaran {expenseDelta > 0 ? "naik" : "turun"} {Math.abs(Math.round(expenseDelta))}% vs bulan lalu
-                </Badge>
-              ) : undefined
-            }
           />
           <IncomeExpenseChart data={chartData} />
         </Card>
-      </div>
 
       {/* Ponsel: grafik dalam tab agar tidak perlu menggulir jauh */}
       <div className="lg:hidden">
@@ -375,7 +407,7 @@ export default async function Dashboard() {
           <ul className="-mx-1 divide-y divide-ink/10 sm:grid sm:grid-cols-2 sm:gap-x-6 sm:divide-y-0">
             {accounts.filter((a) => !a.archived_at).map((a) => (
               <li key={a.id} className="flex min-h-[56px] items-center gap-3 px-1 py-2 sm:border-b sm:border-ink/10">
-                <span className={`grid size-[30px] shrink-0 place-items-center rounded-[8px] ${a.is_liability ? "bg-warn-soft text-warn" : a.kind === "savings" ? "bg-pos-soft text-pos" : "bg-brand-soft text-brand"}`} aria-hidden>
+                <span data-hue={KIND_CHIPS.find((k) => k.kind === a.kind)?.hue} className="hue-fill grid size-[32px] shrink-0 place-items-center rounded-[10px]" aria-hidden>
                   {a.is_liability ? <Landmark size={17} /> : a.kind === "savings" ? <PiggyBank size={17} /> : <Wallet size={17} />}
                 </span>
                 <span className="min-w-0 flex-1">

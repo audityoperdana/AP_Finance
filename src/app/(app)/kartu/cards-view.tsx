@@ -2,55 +2,105 @@
 
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { ChevronRight, Pencil, Plus } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { CardCarousel } from "@/components/cards/card-carousel";
-import { CARD_TYPE } from "@/components/cards/bank-card";
+import { CardStack } from "@/components/cards/card-stack";
+import { AddOrb, TransferOrb } from "@/components/app/quick-actions";
 import { CardFields, type CardDraft } from "@/components/cards/card-fields";
 import { ListGroup, ListSection, RowContent, Sheet, inlineInputCls } from "@/components/ios";
-import { Alert, Button, Card, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, Button, Card, EmptyState, PageHeader, Progress } from "@/components/ui";
 import { AccountForm } from "../pengaturan/forms";
 import { saveCard, type ActionResult } from "@/app/(app)/actions";
 import { guessBrand, type Brand } from "@/lib/brands";
 import { formatDate, rupiah } from "@/lib/format";
-import type { Account, Member } from "@/lib/types";
+import { ACCOUNT_KIND_LABEL, type Account, type AccountKind, type Member } from "@/lib/types";
 
 export interface CardDetail {
   subscriptions: { id: string; name: string; brand: string | null; amount: number; frequency: "monthly" | "yearly"; next: string | null }[];
   monthly: number;
+  /** Uang masuk dan keluar bulan ini, transfer ikut dihitung */
+  flow: { in: number; out: number };
   recent: { id: string; label: string; date: string; amount: number; incoming: boolean }[];
 }
 
 export function CardsView({ cards, brands, members, details, isAdmin, initialId }: { cards: Account[]; brands: Brand[]; members: Member[]; details: Record<string, CardDetail>; isAdmin: boolean; initialId?: string }) {
-  const [index, setIndex] = useState(Math.max(0, cards.findIndex((c) => c.id === initialId)));
+  const [openId, setOpenId] = useState<string | null>(cards.some((c) => c.id === initialId) ? initialId! : null); // null = tumpukan
+  const [kind, setKind] = useState<AccountKind | "all">("all");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
   const [notice, setNotice] = useState<ActionResult>(undefined);
-  const card = cards[index] as Account | undefined; // undefined = geser sampai "Tambah kartu"
+  const card = cards.find((c) => c.id === openId);
   const detail = card && details[card.id];
   const owners = Object.fromEntries(members.map((m) => [m.user_id, m.display_name]));
 
+  const limitPct = card?.credit_limit ? (Math.max(0, -card.balance) / card.credit_limit) * 100 : 0;
+  const kinds = [...new Set(cards.map((c) => c.kind))];
+  const shown = cards.filter((c) => kind === "all" || c.kind === kind);
+  const own = shown.filter((c) => !c.is_liability).reduce((t, c) => t + c.balance, 0);
+  const debt = shown.filter((c) => c.is_liability).reduce((t, c) => t + Math.max(0, -c.balance), 0);
+  const show = (id: string | null) => { setOpenId(id); window.scrollTo({ top: 0 }); };
+
   return (
     <>
-      <PageHeader title="Kartu & Rekening" action={isAdmin && <Button variant="secondary" onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Tambah</Button>} />
+      {openId ? (
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <button type="button" onClick={() => show(null)} className="press glass-dark inline-flex min-h-11 items-center gap-1.5 rounded-full pl-3 pr-4 text-sm font-semibold"><ChevronLeft size={18} aria-hidden /> Semua kartu</button>
+          <h1 className="sr-only">Kartu & Rekening</h1>
+        </div>
+      ) : <PageHeader title="Kartu & Rekening" />}
       {notice?.ok && <div className="mb-4"><Alert tone="pos">{notice.message}</Alert></div>}
       {cards.length === 0 && !isAdmin ? (
         <EmptyState title="Belum ada kartu" body="Administrator dapat menambahkan rekening bank, kartu, dan dompet digital." />
+      ) : openId ? (
+        <CardCarousel accounts={cards} brands={brands} owners={owners} initialId={openId} onActive={(i) => setOpenId(cards[i]?.id ?? "new")} onAdd={isAdmin ? () => setAdding(true) : undefined} />
       ) : (
-        <CardCarousel accounts={cards} brands={brands} owners={owners} initialId={initialId} onActive={setIndex} onAdd={isAdmin ? () => setAdding(true) : undefined} />
+        <div className="grid items-start gap-5 lg:grid-cols-2">
+          <Card tile="bottom" data-hue="blue" className="!p-6">
+            <p className="text-sm">Total saldo</p>
+            <p className="num font-display whitespace-nowrap text-[clamp(1.7rem,8.6vw,2.5rem)] font-semibold leading-tight">{rupiah(own)}</p>
+            <div className="mt-6 flex items-end gap-5 text-sm">
+              <p><span className="block text-xs">Utang kartu</span><span className="num font-semibold">{rupiah(debt)}</span></p>
+              <p><span className="block text-xs">Jumlah</span><span className="font-semibold">{shown.length} kartu</span></p>
+              <span className="ml-auto flex shrink-0 gap-2"><TransferOrb />{isAdmin && <AddOrb label="Tambah kartu" onClick={() => setAdding(true)} />}</span>
+            </div>
+          </Card>
+          <div>
+            {kinds.length > 1 && (
+              <div className="relative mb-3 w-fit">
+                <select aria-label="Tampilkan jenis akun" value={kind} onChange={(e) => setKind(e.target.value as AccountKind | "all")} className="glass-dark min-h-11 appearance-none rounded-full pl-4 pr-10 text-sm font-semibold [&>option]:text-[#121216]">
+                  <option value="all">Semua akun</option>
+                  {kinds.map((k) => <option key={k} value={k}>{ACCOUNT_KIND_LABEL[k]}</option>)}
+                </select>
+                <ChevronDown size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden />
+              </div>
+            )}
+            <CardStack accounts={shown} brands={brands} owners={owners} onOpen={show} />
+          </div>
+        </div>
       )}
 
       {card && detail && (
         <div className="mx-auto mt-4 max-w-2xl space-y-6">
-          <Card className="!p-5">
+          <Card tile className="!p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-sm text-ink-2">{card.is_liability ? "Utang kartu" : "Saldo"} {card.name}</p>
-                <p className="num font-display whitespace-nowrap text-[26px] font-bold leading-tight text-ink">{rupiah(card.is_liability ? Math.max(0, -card.balance) : card.balance)}</p>
-                {card.kind === "credit_card" && card.credit_limit ? <p className="num text-sm text-ink-2">Sisa limit {rupiah(card.credit_limit + Math.min(0, card.balance))}</p> : <p className="text-sm text-ink-2">{CARD_TYPE[card.kind]}</p>}
+                <p className="text-sm">{card.is_liability ? "Utang kartu" : "Saldo"} {card.name}</p>
+                <p className="num font-display whitespace-nowrap text-[2rem] font-semibold leading-tight">{rupiah(card.is_liability ? Math.max(0, -card.balance) : card.balance)}</p>
               </div>
-              {isAdmin && <button type="button" onClick={() => setEditing(card)} className="inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand"><Pencil size={16} aria-hidden /> Ubah kartu</button>}
+              {isAdmin && <button type="button" onClick={() => setEditing(card)} className="orb press !inline-flex min-h-11 shrink-0 items-center gap-2 px-4 text-sm font-semibold"><Pencil size={16} aria-hidden /> Ubah kartu</button>}
             </div>
+            {card.kind === "credit_card" && card.credit_limit ? (
+              <div className="mt-4">
+                <Progress value={limitPct} tone="brand" label="Limit kartu terpakai" />
+                <p className="num mt-2 w-fit rounded-full bg-black/35 px-2.5 py-1 text-xs">{Math.round(limitPct)}% limit terpakai, sisa {rupiah(card.credit_limit + Math.min(0, card.balance))}</p>
+              </div>
+            ) : (
+              <dl className="mt-4 flex gap-6 border-t border-white/25 pt-3 text-sm">
+                <div><dt className="text-xs">Masuk bulan ini</dt><dd className="num font-semibold">{rupiah(detail.flow.in)}</dd></div>
+                <div><dt className="text-xs">Keluar bulan ini</dt><dd className="num font-semibold">{rupiah(detail.flow.out)}</dd></div>
+              </dl>
+            )}
           </Card>
 
           <ListSection onNavy title={detail.subscriptions.length ? `Langganan dari kartu ini, sekitar ${rupiah(detail.monthly)} per bulan` : "Langganan dari kartu ini"}>

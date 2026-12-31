@@ -71,7 +71,7 @@ export function Calendar({ month, selected, today, occurrences, brands, onMonth,
                 <span className="relative">
                   <BrandLogo brand={brands.find((b) => b.slug === list[0].bill.brand)} name={list[0].bill.name} size={28} />
                   <span className="absolute -bottom-1.5 -right-2 rounded-full ring-2 ring-white"><StatusDot status={worst} size={15} /></span>
-                  {list.length > 1 && <span className="num absolute -left-2.5 -top-1.5 rounded-full bg-[#16305a] px-1 text-[10px] font-bold leading-4 text-white ring-1 ring-white">{list.length}</span>}
+                  {list.length > 1 && <span className="num absolute -left-2.5 -top-1.5 rounded-full bg-[#121216] px-1 text-[10px] font-bold leading-4 text-white ring-1 ring-white">{list.length}</span>}
                 </span>
               )}
             </button>

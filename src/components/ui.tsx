@@ -3,9 +3,10 @@ import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { rupiah } from "@/lib/format";
 
-export function Card({ className, children, ...rest }: ComponentProps<"section">) {
+/** tile = ubin berwarna sesuai bagian (atau data-hue sendiri), untuk angka utama halaman. Cahayanya di kanan atas, atau di kanan bawah bila sudut itu kosong. */
+export function Card({ className, children, tile = false, ...rest }: ComponentProps<"section"> & { tile?: boolean | "bottom"; "data-hue"?: string }) {
   return (
-    <section className={clsx("glass rounded-[var(--radius-card)] p-4 sm:p-5", className)} {...rest}>
+    <section className={clsx(tile === "bottom" ? "tile" : tile ? "tile tile-top" : "glass", "rounded-[var(--radius-card)] p-4 sm:p-5", className)} {...rest}>
       {children}
     </section>
   );
@@ -27,8 +28,8 @@ export function PageHeader({ title, description, action }: { title: string; desc
   return (
     <header className="mb-5 flex flex-wrap items-end justify-between gap-3">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-white sm:text-[1.75rem]">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-on-navy-2">{description}</p>}
+        <h1 className="font-display text-2xl font-bold tracking-tight text-on-canvas sm:text-[1.75rem]">{title}</h1>
+        {description && <p className="mt-1 max-w-2xl text-sm text-on-canvas-2">{description}</p>}
       </div>
       {action}
     </header>
@@ -92,13 +93,13 @@ export function Badge({ tone = "neutral", children, className }: { tone?: Tone; 
   return <span className={clsx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold", toneCls[tone], className)}>{children}</span>;
 }
 
-/** Bar progres dengan label teks (status tidak hanya dari warna). */
-export function Progress({ value, tone, label }: { value: number; tone: Tone; label: string }) {
-  const pct = Math.max(0, Math.min(100, value));
-  const bar: Record<Tone, string> = { neutral: "bg-ink-3", pos: "bg-pos", neg: "bg-neg", warn: "bg-warn", brand: "bg-brand" };
+/** Progres sebagai deretan garis tegak. Statusnya selalu ditemani teks, tidak hanya warna. */
+export function Progress({ value, tone, label, ticks = 48 }: { value: number; tone: Tone; label: string; ticks?: number }) {
+  const lit = Math.round((Math.max(0, Math.min(100, value)) / 100) * ticks);
+  const bar: Record<Tone, string> = { neutral: "bg-ink-3", pos: "bg-pos", neg: "bg-neg", warn: "bg-warn", brand: "bg-ink" };
   return (
-    <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="h-2 w-full overflow-hidden rounded-full bg-ink/10">
-      <div className={clsx("h-full rounded-full", bar[tone])} style={{ width: `${pct}%` }} />
+    <div role="progressbar" aria-valuenow={Math.round(value)} aria-valuemin={0} aria-valuemax={100} aria-label={label} className="flex h-6 w-full items-stretch justify-between">
+      {Array.from({ length: ticks }, (_, i) => <span key={i} className={clsx("w-[3px] rounded-full", i < lit ? bar[tone] : "bg-ink/20")} />)}
     </div>
   );
 }

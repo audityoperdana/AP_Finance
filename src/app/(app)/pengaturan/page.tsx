@@ -52,7 +52,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         </ListSection>
 
         <section id="kategori" className="scroll-mt-20">
-          <h2 className="mb-2 px-4 font-display text-lg font-semibold text-white">Kategori</h2>
+          <h2 className="mb-2 px-4 font-display text-lg font-semibold text-on-canvas">Kategori</h2>
           <CategoryManager categories={categories} usage={usage} isAdmin={isAdmin} />
         </section>
 

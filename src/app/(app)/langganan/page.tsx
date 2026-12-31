@@ -6,7 +6,7 @@ import { SubscriptionsView } from "./subscriptions-view";
 
 export const metadata = { title: "Langganan" };
 
-export default async function Page({ searchParams }: { searchParams: Promise<{ tanggal?: string }> }) {
+export default async function Page({ searchParams }: { searchParams: Promise<{ tanggal?: string; tinjau?: string }> }) {
   const [session, sp, { bills, payments, upgraded }, accounts, categories, brands] = await Promise.all([getSession(), searchParams, getBillsData(), getAccounts(), getCategories(), getBrands()]);
   if (!upgraded) {
     return (
@@ -24,7 +24,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
     <SubscriptionsView
       key={date} // tautan pengingat membuka tanggalnya langsung
       bills={subs} payments={payments.filter((p) => ids.has(p.bill_id))} accounts={accounts} categories={categories} brands={brands}
-      today={today} initialDate={date} isAdmin={session.role === "admin"}
+      today={today} initialDate={date} isAdmin={session.role === "admin"} startReview={sp.tinjau === "1" && subs.some((b) => !b.paused_at)}
     />
   );
 }

@@ -20,9 +20,9 @@ import { ChevronRight, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 export function ListSection({ title, footer, children, onNavy = false, className }: { title?: string; footer?: ReactNode; children: ReactNode; onNavy?: boolean; className?: string }) {
   return (
     <section className={className}>
-      {title && <h3 className={clsx("mb-1.5 px-4 text-[13px] font-medium", onNavy ? "text-white/90" : "text-ink-2")}>{title}</h3>}
+      {title && <h3 className={clsx("mb-1.5 px-4 text-[13px] font-medium", onNavy ? "text-on-canvas" : "text-ink-2")}>{title}</h3>}
       {children}
-      {footer && <p className={clsx("mt-1.5 px-4 text-xs leading-relaxed", onNavy ? "text-white/85" : "text-ink-2")}>{footer}</p>}
+      {footer && <p className={clsx("mt-1.5 px-4 text-xs leading-relaxed", onNavy ? "text-on-canvas" : "text-ink-2")}>{footer}</p>}
     </section>
   );
 }
@@ -205,7 +205,7 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
       aria-labelledby={labelledBy ?? titleId}
       onClose={(e) => open && e.target === e.currentTarget && onClose()} // abaikan "close" dari lembar anak dan dari lembar yang sudah diganti lembar lain
       onClick={(e) => e.target === ref.current && onClose()}
-      className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-[#06101f]/45 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-md"
+      className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-md"
     >
       <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-ink/20 sm:hidden" aria-hidden />
       <div className="flex items-center justify-between px-5 pb-1 pt-2">
@@ -236,7 +236,7 @@ export function ConfirmSheet({
       aria-labelledby={titleId}
       onClose={(e) => open && e.target === e.currentTarget && onClose()} // abaikan "close" dari lembar anak dan dari lembar yang sudah diganti lembar lain
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto w-full max-w-none bg-transparent p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop:bg-[#06101f]/45 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-sm"
+      className="m-0 mt-auto w-full max-w-none bg-transparent p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-sm"
     >
       <div className="sheet-glass overflow-hidden rounded-[28px] text-center">
         <div className="px-5 py-4">
@@ -265,7 +265,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, o
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={clsx("relative min-h-10 rounded-full px-2 text-[13px] font-semibold transition-colors", value === o.value ? "text-ink" : onNavy ? "text-white" : "text-ink-2")}
+          className={clsx("relative min-h-10 rounded-full px-2 text-[13px] font-semibold transition-colors", value === o.value ? "text-ink" : onNavy ? "text-on-canvas" : "text-ink-2")}
         >
           {o.label}
         </button>

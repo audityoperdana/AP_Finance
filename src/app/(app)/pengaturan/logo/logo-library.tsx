@@ -41,7 +41,7 @@ export function LogoLibrary({ brands, isAdmin }: { brands: Brand[]; isAdmin: boo
           </div>
         )}
       </Sheet>
-      <p className="px-4 text-xs text-white/85">Semua logo adalah merek dagang pemiliknya dan dipakai hanya sebagai penanda akun serta langganan keluarga Anda.</p>
+      <p className="px-4 text-xs text-on-canvas">Semua logo adalah merek dagang pemiliknya dan dipakai hanya sebagai penanda akun serta langganan keluarga Anda.</p>
     </div>
   );
 }

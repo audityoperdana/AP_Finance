@@ -12,7 +12,7 @@ const axisProps = { tick: { fill: "var(--color-ink-2)", fontSize: 12 }, tickLine
 function MoneyTooltip({ active, payload, label, labelPrefix = "" }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string | number; labelPrefix?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-xl bg-brand px-3 py-2 text-sm text-white shadow-lg">
+    <div className="rounded-2xl bg-[#1d1d22] px-3 py-2 text-sm text-white shadow-lg ring-1 ring-white/15">
       {label !== undefined && label !== "" && <p className="mb-1 font-semibold">{labelPrefix}{label}</p>}
       {payload.map((p) => (
         <p key={p.name} className="num flex items-center gap-2">
@@ -45,7 +45,7 @@ export function IncomeExpenseChart({ data }: { data: { label: string; income: nu
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
             <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--color-brand-soft)" }} />
             <Legend iconType="circle" wrapperStyle={{ fontSize: 13, color: "var(--color-ink)" }} />
-            <Bar dataKey="income" name="Pemasukan" fill="var(--chart-2)" radius={[6, 6, 0, 0]} maxBarSize={28} />
+            <Bar dataKey="income" name="Pemasukan" fill="var(--chart-pos)" radius={[6, 6, 0, 0]} maxBarSize={28} />
             <Bar dataKey="expense" name="Pengeluaran" fill="var(--chart-neg)" radius={[6, 6, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
@@ -118,15 +118,15 @@ export function SavingsChart({ data }: { data: { label: string; value: number }[
           <AreaChart data={data} margin={{ left: -8, right: 8, top: 8 }}>
             <defs>
               <linearGradient id="sav" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="var(--chart-2)" stopOpacity={0.25} />
-                <stop offset="100%" stopColor="var(--chart-2)" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--chart-pos)" stopOpacity={0.25} />
+                <stop offset="100%" stopColor="var(--chart-pos)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
             <XAxis dataKey="label" {...axisProps} />
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
             <Tooltip content={<MoneyTooltip />} />
-            <Area type="monotone" dataKey="value" name="Saldo tabungan" stroke="var(--chart-2)" strokeWidth={2.5} fill="url(#sav)" />
+            <Area type="monotone" dataKey="value" name="Saldo tabungan" stroke="var(--chart-pos)" strokeWidth={2.5} fill="url(#sav)" />
           </AreaChart>
         </ResponsiveContainer>
       </div>

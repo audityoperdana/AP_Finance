@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildBillViews, type Bill, type BillPayment } from "../src/lib/bills";
-import { countdown, indexPayments, needsAttention, nextOccurrence, occurrencesIn, openOccurrences, spendByMonth, spendByYear } from "../src/lib/subscriptions";
+import { countdown, indexPayments, needsAttention, nextOccurrence, occurrencesIn, openOccurrences, reviewFacts, spendByMonth, spendByYear } from "../src/lib/subscriptions";
 
 const bill = (o: Partial<Bill> = {}): Bill => ({
   id: "n", kind: "subscription", name: "Netflix", provider: null, amount: 100, due_day: 10, start_month: "2026-01-01", total_instalments: null, category_id: "c",
@@ -89,4 +89,16 @@ test("pengingat tepat di H-7, H-3, H-1, melewati pergantian bulan", async () => 
   const [o] = dueReminders([b], none, "2027-01-01");
   assert.equal(reminderText(o, "BCA Ayah").title, "Netflix jatuh tempo besok");
   assert.match(reminderText(o, "BCA Ayah").body, /100 akan ditarik dari BCA Ayah pada 02\/01\/2027/);
+});
+
+test("angka besar di Tinjau langganan mengikuti keadaan tagihan", () => {
+  const paid = indexPayments([pay("2026-01-01"), pay("2026-02-01")]);
+  const h = (today: string, p = paid, o: Partial<Bill> = {}, count = true) => reviewFacts(bill(o), p, today, count).headline;
+  assert.deepEqual([h("2026-03-15").value, h("2026-03-15").graphic], ["5 hari", "timeline"]); // lewat tanggal 10
+  assert.equal(h("2026-03-10").value, "Hari ini");
+  assert.equal(h("2026-03-06").value, "4 hari");
+  assert.equal(h("2026-02-20").value, "2 kali");
+  assert.equal(h("2026-02-20", paid, { amount: 100_000 }, false).value, "1,2 jt");
+  const f = reviewFacts(bill(), indexPayments([pay("2026-01-01", 90), pay("2026-01-01", 5, "lain")]), "2026-01-20");
+  assert.deepEqual([f.paidCount, f.paidTotal, f.yearly, f.next?.date], [1, 90, 1200, "2026-02-10"]);
 });
