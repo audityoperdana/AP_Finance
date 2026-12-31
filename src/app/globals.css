@@ -5,6 +5,8 @@
   /* Tema: gradasi navy + kartu kaca putih. Warna teks di dalam kartu lolos AA (>= 4.5:1) pada kaca terburuk (#A8B2C4). */
   --color-canvas: #eef2f8;
   --color-surface: #ffffff;
+  --color-sheet: #f4f6fa;
+  --color-danger: #b42318;
   --color-line: rgba(15, 27, 51, 0.12);
   --color-ink: #0f1b33;
   --color-ink-2: #334155;
@@ -27,6 +29,44 @@
 
   --radius-card: 1.5rem;
 }
+
+:root {
+  color-scheme: light;
+  --chart-1: #16305a; --chart-2: #14532d; --chart-3: #8a3b00; --chart-4: #5b21b6; --chart-5: #155e75; --chart-6: #9d174d; --chart-7: #334155;
+  --chart-neg: #8e0a16; --chart-muted: #64748b; --chart-grid: rgba(15, 27, 51, 0.12);
+}
+
+/* Mode gelap: token yang sama dengan nilai lain. Teks diuji >= 4.5:1 pada kaca gelap terterang (#26375a). */
+html.dark {
+  color-scheme: dark;
+  --color-canvas: #22304d;
+  --color-surface: #18243f;
+  --color-line: rgba(226, 234, 252, 0.16);
+  --color-ink: #f3f6fc;
+  --color-ink-2: #c5cfe2;
+  --color-ink-3: #c5cfe2;
+  --color-brand: #2f5fae;
+  --color-brand-hover: #3a6cc0;
+  --color-brand-soft: rgba(169, 198, 255, 0.16);
+  --color-pos: #8be3b4;
+  --color-pos-soft: #123c2a;
+  --color-neg: #ffb3ab;
+  --color-neg-soft: #55191c;
+  --color-warn: #ffcb8f;
+  --color-warn-soft: #4d2a08;
+  --chart-1: #8fb4ff; --chart-2: #6fd6a0; --chart-3: #f2a65e; --chart-4: #c2a4ff; --chart-5: #6cc9e0; --chart-6: #ff9cc6; --chart-7: #b4c0d6;
+  --chart-neg: #ff8f86; --chart-muted: #93a1bb; --chart-grid: rgba(226, 234, 252, 0.16);
+}
+/* Warna navy dipakai sebagai isi tombol dan sebagai teks: di latar gelap teksnya perlu biru muda. */
+html.dark .text-brand, html.dark .aria-pressed\:text-brand[aria-pressed="true"] { color: #b3ccff; }
+html.dark .aria-pressed\:ring-brand { --tw-ring-color: #b3ccff; }
+html.dark .bg-white { background-color: #22304d; }
+html.dark .bg-white\/70, html.dark .bg-white\/85 { background-color: rgba(34, 48, 77, 0.85); }
+html.dark .bg-pos { background-color: #1c8a50; }
+html.dark .bg-sheet { background-color: #131d34; }
+html.dark .text-danger { color: #ffb3ab; }
+html.dark .bg-ink\/20, html.dark .bg-ink\/\[0\.08\] { background-color: rgba(226, 234, 252, 0.14); }
+html.dark [role="radio"].bg-white, html.dark [role="tab"].bg-surface, html.dark button[aria-pressed="true"].bg-white { background-color: #3d5078; }
 
 html {
   -webkit-text-size-adjust: 100%;
@@ -69,6 +109,17 @@ body::before {
   color: var(--color-ink);
 }
 
+html.dark .glass {
+  background: linear-gradient(145deg, rgba(38, 55, 90, 0.86), rgba(20, 31, 56, 0.86));
+  border-color: rgba(226, 234, 252, 0.14);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+html.dark body::before {
+  background:
+    radial-gradient(110% 45% at 100% 0%, rgba(70, 104, 178, 0.35) 0%, rgba(70, 104, 178, 0) 60%),
+    linear-gradient(165deg, #14233f 0%, #0c1730 50%, #060d1d 100%);
+}
+
 /* Kaca gelap untuk kontrol di atas navy (teks putih) */
 .glass-dark {
   background: rgba(255, 255, 255, 0.12);
@@ -77,6 +128,9 @@ body::before {
   backdrop-filter: blur(18px);
   color: #ffffff;
 }
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 .num {
   font-variant-numeric: tabular-nums;
@@ -141,6 +195,17 @@ html.hide-amounts .recharts-yAxis .recharts-cartesian-axis-tick-value {
 }
 .field:disabled { opacity: 0.6; cursor: not-allowed; }
 .field[aria-invalid="true"] { box-shadow: 0 0 0 2px #8e0a16; }
+
+html.dark .field {
+  background-color: #22304d;
+  color: #f3f6fc;
+  border-color: rgba(226, 234, 252, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.dark .field::placeholder { color: #aab6cd; }
+html.dark .field:focus-visible { background-color: #293a5c; box-shadow: 0 0 0 3px #8fb4ff; }
+html.dark .field-icon > svg { color: #c5cfe2; }
+html.dark select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c5cfe2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
 /* Select: panah sendiri agar sama di semua peramban */
 select.field {

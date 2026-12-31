@@ -1,12 +1,16 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
+import type { Bill, BillPayment } from "@/lib/bills";
+import { mergeBrands, type Brand, type CustomBrand } from "@/lib/brands";
 import type { Account, Category, Member } from "@/lib/types";
 
 export const getAccounts = cache(async (): Promise<Account[]> => {
   const supabase = await createClient();
   const { data, error } = await supabase.from("account_balances").select("*").order("name");
   if (error) throw error;
-  return (data ?? []).map((a) => ({ ...a, balance: Number(a.balance), opening_balance: Number(a.opening_balance) })) as Account[];
+  // Kolom kartu belum ada sebelum migrasi 20261231000000 dijalankan.
+  const card = { brand: null, last4: null, card_network: null, card_theme: null };
+  return (data ?? []).map((a) => ({ ...card, ...a, balance: Number(a.balance), opening_balance: Number(a.opening_balance) })) as Account[];
 });
 
 export const getCategories = cache(async (): Promise<Category[]> => {
@@ -44,12 +48,25 @@ export const getFrequentCategoryIds = cache(async (): Promise<string[]> => {
   return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([id]) => id);
 });
 
-/** Tagihan aktif + pembayarannya. error = migrasi tahap 2 belum dijalankan. */
+const BILL_COLS = "id, kind, name, provider, amount, due_day, start_month, total_instalments, category_id, liability_account_id, pay_from_account_id, notes, archived_at";
+
+/** Tagihan aktif + pembayarannya. missing = migrasi tagihan belum dijalankan; upgraded = migrasi kartu & langganan sudah. */
 export const getBillsData = cache(async () => {
   const supabase = await createClient();
-  const [billsRes, paysRes] = await Promise.all([
-    supabase.from("bills").select("id, kind, name, provider, amount, due_day, start_month, total_instalments, category_id, liability_account_id, pay_from_account_id, notes, archived_at").is("archived_at", null).order("due_day"),
-    supabase.from("bill_payments").select("id, bill_id, period, amount, paid_on, transaction_id"),
+  const list = (cols: string) => supabase.from("bills").select(cols).is("archived_at", null).order("due_day");
+  const [full, paysRes] = await Promise.all([
+    list(`${BILL_COLS}, brand, frequency, paused_at, active_from`),
+    supabase.from("bill_payments").select("id, bill_id, period, amount, paid_on, transaction_id").order("period", { ascending: false }).limit(5000),
   ]);
-  return { bills: billsRes.data ?? [], payments: paysRes.data ?? [], missing: !!billsRes.error };
+  const billsRes = full.error ? await list(BILL_COLS) : full;
+  const defaults = { brand: null, frequency: "monthly", paused_at: null, active_from: null };
+  const bills = ((billsRes.data ?? []) as unknown as Bill[]).map((b) => ({ ...defaults, ...b, amount: Number(b.amount) }) as Bill);
+  return { bills, payments: (paysRes.data ?? []) as BillPayment[], missing: !!billsRes.error, upgraded: !full.error };
+});
+
+/** Pustaka logo: bawaan aplikasi + milik keluarga (kosong bila migrasinya belum dijalankan). */
+export const getBrands = cache(async (): Promise<Brand[]> => {
+  const supabase = await createClient();
+  const { data } = await supabase.from("brands").select("id, slug, name, kind, logo").order("name");
+  return mergeBrands((data ?? []) as CustomBrand[]);
 });

@@ -61,9 +61,16 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       channel.on("postgres_changes", { event: "*", schema: "public", table, filter: `family_id=eq.${familyId}` }, refresh);
     }
     channel.subscribe((status) => setLive(status === "SUBSCRIBED"));
+    // Saluran terpisah: tabel tagihan baru ada setelah migrasinya dijalankan, dan tidak boleh mengganggu yang utama.
+    const bills = supabase.channel(`family-bills-${familyId}`);
+    for (const table of ["bills", "bill_payments"]) {
+      bills.on("postgres_changes", { event: "*", schema: "public", table, filter: `family_id=eq.${familyId}` }, refresh);
+    }
+    bills.subscribe();
     return () => {
       clearTimeout(timer);
       supabase.removeChannel(channel);
+      supabase.removeChannel(bills);
     };
   }, [familyId, router]);
 
@@ -108,10 +115,10 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <dialog
         ref={dialogRef}
         aria-labelledby="quick-add-title"
-        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-[#f4f6fa] p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
+        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-sheet p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
         onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-[#f4f6fa] px-5 pb-2 pt-4">
+        <div className="sticky top-0 z-10 flex items-center justify-between bg-sheet px-5 pb-2 pt-4">
           <h2 id="quick-add-title" className="font-display text-lg font-bold">Catat transaksi</h2>
           <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>

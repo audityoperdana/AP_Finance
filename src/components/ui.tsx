@@ -41,7 +41,7 @@ const btnVariants: Record<BtnVariant, string> = {
   primary: "bg-brand text-white hover:bg-brand-hover",
   secondary: "border border-white/60 bg-white/85 text-ink hover:bg-white",
   ghost: "text-brand hover:bg-brand-soft",
-  danger: "border border-neg/30 bg-neg-soft text-neg hover:bg-[#fbdcd8]",
+  danger: "border border-neg/30 bg-neg-soft text-neg hover:brightness-95",
 };
 
 export function Button({ variant = "primary", className, ...rest }: ComponentProps<"button"> & { variant?: BtnVariant }) {

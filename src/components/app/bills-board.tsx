@@ -139,7 +139,7 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
       </Sheet>
 
       <Sheet open={paying !== null} onClose={() => setPaying(null)} title={paying ? `Bayar ${paying.name}` : "Bayar"}>
-        {paying && <PayForm key={paying.id} bill={paying} accounts={accounts} onDone={(r) => { setPaying(null); setNotice(r); }} />}
+        {paying && <PayForm key={paying.id} bill={paying} note={statusLabel(paying)} accounts={accounts} onDone={(r) => { setPaying(null); setNotice(r); }} />}
       </Sheet>
 
       <ConfirmSheet
@@ -222,7 +222,7 @@ function BillEditor({ bill, kind, accounts, categories, onDone }: { bill: BillVi
   );
 }
 
-function PayForm({ bill, accounts, onDone }: { bill: BillView; accounts: Account[]; onDone: (r: ActionResult) => void }) {
+export function PayForm({ bill, note, accounts, onDone }: { bill: Pick<BillView, "id" | "amount" | "period" | "dueDate" | "pay_from_account_id" | "liability_account_id">; note: string; accounts: Account[]; onDone: (r: ActionResult) => void }) {
   const [state, action, pending] = useActionState(payBill, undefined);
   const [amount, setAmount] = useState(formatNumber(bill.amount));
   const [requestId] = useState(() => crypto.randomUUID());
@@ -233,7 +233,7 @@ function PayForm({ bill, accounts, onDone }: { bill: BillView; accounts: Account
       <input type="hidden" name="bill_id" value={bill.id} />
       <input type="hidden" name="period" value={bill.period} />
       <input type="hidden" name="client_request_id" value={requestId} />
-      <p className="px-1 text-sm text-ink-2">Jatuh tempo {formatDate(bill.dueDate)} · {statusLabel(bill)}</p>
+      <p className="px-1 text-sm text-ink-2">Jatuh tempo {formatDate(bill.dueDate)} · {note}</p>
       <ul className="overflow-hidden rounded-[14px] bg-white [&>li+li]:border-t [&>li+li]:border-ink/10">
         <li className={rowCls}><label htmlFor="p-amount" className={labelCls}>Jumlah</label><span className="text-ink-2" aria-hidden>Rp</span><input id="p-amount" name="amount" inputMode="numeric" required value={amount} onChange={(e) => { const n = parseRupiahInput(e.target.value); setAmount(n ? formatNumber(n) : ""); }} className={`num ${inlineInputCls}`} /></li>
         <li className={rowCls}><label htmlFor="p-acc" className={labelCls}>Dari akun</label>

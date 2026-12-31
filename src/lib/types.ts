@@ -1,3 +1,5 @@
+import type { CardNetwork } from "@/lib/brands";
+
 export type AccountKind = "cash" | "bank" | "e_wallet" | "savings" | "credit_card" | "loan";
 export type TxnType = "income" | "expense" | "transfer";
 export type TxnStatus = "confirmed" | "cancelled";
@@ -14,6 +16,11 @@ export interface Account {
   archived_at: string | null;
   opening_balance: number;
   balance: number;
+  // Tampilan kartu (migrasi 20261231000000)
+  brand: string | null;
+  last4: string | null;
+  card_network: CardNetwork | null;
+  card_theme: string | null;
 }
 
 export interface Category {
@@ -79,4 +86,9 @@ export const TXN_TYPE_LABEL: Record<TxnType, string> = {
 /** Saldo tersedia = kas + bank + e-wallet. Tabungan dipisah. Utang = kewajiban. */
 export function isSpendable(kind: AccountKind) {
   return kind === "cash" || kind === "bank" || kind === "e_wallet";
+}
+
+/** Akun yang ditampilkan sebagai kartu. Uang tunai dan pinjaman bukan kartu. */
+export function isCardKind(kind: AccountKind) {
+  return kind === "bank" || kind === "savings" || kind === "credit_card" || kind === "e_wallet";
 }

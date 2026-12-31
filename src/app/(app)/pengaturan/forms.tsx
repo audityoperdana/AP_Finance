@@ -4,8 +4,10 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Alert, Button, Input, Label, Select } from "@/components/ui";
 import { inlineInputCls } from "@/components/ios";
 import { saveAccount, updateDisplayName, type ActionResult } from "@/app/(app)/actions";
+import { CardFields, emptyCard } from "@/components/cards/card-fields";
+import { guessBrand, type Brand } from "@/lib/brands";
 import { formatNumber, parseRupiahInput, todayJakarta } from "@/lib/format";
-import { ACCOUNT_KIND_LABEL, type AccountKind, type Member } from "@/lib/types";
+import { ACCOUNT_KIND_LABEL, isCardKind, type AccountKind, type Member } from "@/lib/types";
 
 function Feedback({ state, okText }: { state: ActionResult; okText: string }) {
   if (state?.error) return <Alert tone="neg">{state.error}</Alert>;
@@ -13,11 +15,16 @@ function Feedback({ state, okText }: { state: ActionResult; okText: string }) {
   return null;
 }
 
-export function AccountForm({ members, onSaved }: { members: Member[]; onSaved?: () => void }) {
+export function AccountForm({ members, brands, onSaved }: { members: Member[]; brands: Brand[]; onSaved?: () => void }) {
   const [state, action, pending] = useActionState(saveAccount, undefined);
   const [kind, setKind] = useState<AccountKind>("bank");
   const [opening, setOpening] = useState("");
   const [limit, setLimit] = useState("");
+  const [name, setName] = useState("");
+  const [card, setCard] = useState(emptyCard);
+  const [touchedBrand, setTouchedBrand] = useState(false);
+  // Nama akun "BCA Ayah" langsung memunculkan kartu BCA, kecuali logonya sudah dipilih sendiri.
+  const cardValue = touchedBrand ? card : { ...card, brand: guessBrand(brands, name, ["bank", "wallet"])?.slug ?? null };
   const liability = kind === "credit_card" || kind === "loan";
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -25,6 +32,9 @@ export function AccountForm({ members, onSaved }: { members: Member[]; onSaved?:
       formRef.current?.reset();
       setOpening("");
       setLimit("");
+      setName("");
+      setCard(emptyCard);
+      setTouchedBrand(false);
       onSaved?.();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -33,7 +43,7 @@ export function AccountForm({ members, onSaved }: { members: Member[]; onSaved?:
     <form ref={formRef} action={action} className="grid gap-3">
       <div>
         <Label htmlFor="acc-name">Nama akun</Label>
-        <Input id="acc-name" name="name" required maxLength={60} placeholder="mis. BCA Ayah, Dompet, Kartu Kredit Mandiri" />
+        <Input id="acc-name" name="name" required maxLength={60} value={name} onChange={(e) => setName(e.target.value)} placeholder="mis. BCA Ayah, Dompet, Kartu Kredit Mandiri" />
       </div>
       <div>
         <Label htmlFor="acc-kind">Jenis</Label>
@@ -41,6 +51,13 @@ export function AccountForm({ members, onSaved }: { members: Member[]; onSaved?:
           {Object.entries(ACCOUNT_KIND_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
         </Select>
       </div>
+      {isCardKind(kind) && (
+        <CardFields
+          brands={brands} kind={kind} name={name} value={cardValue}
+          onChange={(v) => { if (v.brand !== cardValue.brand) setTouchedBrand(true); setCard(v); }}
+          onBrandName={(n) => { if (!name) setName(n); }}
+        />
+      )}
       <div>
         <Label htmlFor="acc-open">{liability ? "Sisa utang saat ini" : "Saldo awal"}</Label>
         <Input id="acc-open" name="opening_balance" inputMode="numeric" className="num" value={opening} onChange={(e) => { const n = parseRupiahInput(e.target.value); setOpening(n ? formatNumber(n) : ""); }} placeholder="0" />

@@ -1,6 +1,6 @@
 import { getSession } from "@/lib/session";
 import { getAccounts, getBillsData, getCategories } from "@/lib/queries";
-import { buildBillViews, DEBT_KINDS, type Bill, type BillPayment } from "@/lib/bills";
+import { buildBillViews, DEBT_KINDS } from "@/lib/bills";
 import { currentMonthKey, rupiah } from "@/lib/format";
 import { ACCOUNT_KIND_LABEL } from "@/lib/types";
 import { Alert, PageHeader } from "@/components/ui";
@@ -12,7 +12,7 @@ export default async function Page() {
   const session = await getSession();
   const [{ bills, payments, missing }, accounts, categories] = await Promise.all([getBillsData(), getAccounts(), getCategories()]);
   const monthKey = currentMonthKey();
-  const views = buildBillViews((bills as Bill[]).filter((b) => DEBT_KINDS.includes(b.kind)), payments as BillPayment[], monthKey);
+  const views = buildBillViews(bills.filter((b) => DEBT_KINDS.includes(b.kind)), payments, monthKey);
   const liabilities = accounts.filter((a) => a.is_liability && !a.archived_at);
   const totalDebt = liabilities.reduce((s, a) => s + Math.max(0, -a.balance), 0);
   return (

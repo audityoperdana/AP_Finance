@@ -86,7 +86,7 @@ export function BudgetView({ lines, month, monthKey, monthName, isAdmin }: { lin
             </Link>
           </li>
           <li>
-            <button type="button" onClick={() => setRemovingAll(true)} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-medium text-[#b42318]">
+            <button type="button" onClick={() => setRemovingAll(true)} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-medium text-danger">
               <Trash2 size={20} aria-hidden /> Hapus anggaran {monthName}
             </button>
           </li>

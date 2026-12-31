@@ -1,3 +1,4 @@
+import { dueDateIn, isOpen, isScheduled } from "@/lib/subscriptions";
 import { currentMonthKey, daysInMonth, monthStart, todayJakarta } from "@/lib/format";
 
 export type BillKind = "household" | "subscription" | "other" | "credit_card" | "paylater" | "instalment";
@@ -27,6 +28,11 @@ export interface Bill {
   pay_from_account_id: string | null;
   notes: string | null;
   archived_at: string | null;
+  // Kolom langganan (migrasi 20261231000000)
+  brand: string | null;
+  frequency: "monthly" | "yearly";
+  paused_at: string | null;
+  active_from: string | null;
 }
 export interface BillPayment { id: string; bill_id: string; period: string; amount: number; paid_on: string; transaction_id: string | null }
 
@@ -49,7 +55,10 @@ export function buildBillViews(bills: Bill[], payments: BillPayment[], monthKey 
   const period = monthStart(monthKey);
   const today = todayJakarta();
   const dayToday = Number(today.slice(8, 10));
-  return bills.map((b) => {
+  // Yang dijeda, atau tahunan yang tidak jatuh di bulan ini, tidak ikut dihitung kecuali sudah dibayar.
+  const inMonth = bills.filter((b) =>
+    payments.some((p) => p.bill_id === b.id && p.period === period) || (isOpen(b, dueDateIn(b.due_day, monthKey)) && (b.frequency !== "yearly" || isScheduled(b, monthKey))));
+  return inMonth.map((b) => {
     const mine = payments.filter((p) => p.bill_id === b.id);
     const paidThisPeriod = mine.find((p) => p.period === period) ?? null;
     const dueDay = Math.min(b.due_day, daysInMonth(monthKey));

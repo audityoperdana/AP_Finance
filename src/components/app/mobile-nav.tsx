@@ -45,7 +45,7 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
         </div>
       </nav>
 
-      <dialog ref={menuRef} aria-label="Semua menu" className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-[#f4f6fa] p-0 text-ink backdrop:bg-[#06101f]/60 lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
+      <dialog ref={menuRef} aria-label="Semua menu" className="m-0 mt-auto max-h-[88dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-sheet p-0 text-ink backdrop:bg-[#06101f]/60 lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <p className="font-display text-[17px] font-semibold">Menu</p>
           <button onClick={() => menuRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup menu"><X size={20} aria-hidden /></button>
@@ -72,7 +72,7 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
           ))}
         </div>
         <form action={signOut} className="px-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] pt-3">
-          <button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[15px] font-semibold text-[#b42318]"><LogOut size={18} aria-hidden />Keluar</button>
+          <button className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[14px] bg-white text-[15px] font-semibold text-danger"><LogOut size={18} aria-hidden />Keluar</button>
         </form>
       </dialog>
     </>

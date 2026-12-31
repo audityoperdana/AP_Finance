@@ -2,12 +2,15 @@ import Link from "next/link";
 import { AlertTriangle, ArrowDownLeft, ArrowUpRight, CalendarClock, Landmark, PiggyBank, User, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
-import { getAccounts, getBillsData, getCategories, getMembers } from "@/lib/queries";
-import { buildBillViews, DEBT_KINDS, statusLabel, type Bill, type BillPayment } from "@/lib/bills";
+import { getAccounts, getBillsData, getBrands, getCategories, getMembers } from "@/lib/queries";
+import { buildBillViews, DEBT_KINDS, statusLabel } from "@/lib/bills";
+import { countdown, indexPayments, needsAttention } from "@/lib/subscriptions";
 import { addMonths, currentMonthKey, daysInMonth, monthLabel, monthShort, monthStart, rupiah, todayJakarta } from "@/lib/format";
-import { isSpendable, type Transaction } from "@/lib/types";
+import { isCardKind, isSpendable, type Transaction } from "@/lib/types";
 import { Badge, ButtonLink, Card, CardHeader, EmptyState, Progress, budgetStatus } from "@/components/ui";
 import { CashFlowChart, CategoryDonut, IncomeExpenseChart, SavingsChart, SpendTrendChart } from "@/components/charts";
+import { CardCarousel } from "@/components/cards/card-carousel";
+import { BrandLogo } from "@/components/brand/brand-logo";
 import { CatatButton } from "@/components/app/quick-actions";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";
@@ -19,12 +22,18 @@ export const metadata = { title: "Beranda" };
 export default async function Dashboard() {
   const session = await getSession();
   const supabase = await createClient();
-  const [accounts, categories, members, billsData] = await Promise.all([getAccounts(), getCategories(), getMembers(), getBillsData()]);
-  const billViews = buildBillViews(billsData.bills as Bill[], billsData.payments as BillPayment[]);
+  const [accounts, categories, members, billsData, brands] = await Promise.all([getAccounts(), getCategories(), getMembers(), getBillsData(), getBrands()]);
+  const billViews = buildBillViews(billsData.bills, billsData.payments);
   const upcomingBills = billViews
     .filter((b) => b.status === "overdue" || b.status === "due_soon" || b.status === "upcoming")
     .sort((a, b) => a.daysLeft - b.daysLeft)
     .slice(0, 4);
+
+  // Pengingat langganan: terlambat atau jatuh tempo dalam 7 hari, termasuk yang jatuh di bulan depan.
+  const reminders = billsData.upgraded ? needsAttention(billsData.bills.filter((b) => b.kind === "subscription"), indexPayments(billsData.payments), todayJakarta()) : [];
+  // Satu baris per langganan (yang terbaru), yang paling dekat dengan hari ini di atas.
+  const urgent = [...new Map(reminders.map((o) => [o.bill.id, o])).values()].sort((a, b) => Math.abs(a.daysLeft) - Math.abs(b.daysLeft));
+  const cards = accounts.filter((a) => isCardKind(a.kind) && !a.archived_at);
 
   const month = currentMonthKey();
   const prevMonth = addMonths(month, -1);
@@ -171,6 +180,37 @@ export default async function Dashboard() {
 
       <QuickActions scanEnabled={Boolean(process.env.GEMINI_API_KEY)} />
 
+      {urgent.length > 0 && (
+        <Card aria-labelledby="rem-title" className="!py-3">
+          <h2 id="rem-title" className="font-display text-base font-bold">Langganan perlu dibayar</h2>
+          <ul className="-mx-1 divide-y divide-ink/10">
+            {urgent.slice(0, 3).map((o) => (
+              <li key={`${o.bill.id}:${o.period}`}>
+                <Link href={`/langganan?tanggal=${o.date}`} className="flex min-h-[56px] items-center gap-3 rounded-xl px-1 py-2 hover:bg-brand-soft">
+                  <BrandLogo brand={brands.find((b) => b.slug === o.bill.brand)} name={o.bill.name} size={36} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold">{o.bill.name}</span>
+                    <span className="block truncate text-xs text-ink-2"><span className={o.daysLeft < 0 ? "font-semibold text-neg" : o.daysLeft <= 3 ? "font-semibold text-warn" : ""}>{countdown(o.daysLeft)}</span>{o.bill.pay_from_account_id && `, dari ${accounts.find((a) => a.id === o.bill.pay_from_account_id)?.name}`}</span>
+                  </span>
+                  <span className="num text-sm font-semibold">{rupiah(o.amount)}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          {urgent.length > 3 && <Link href="/langganan" className="flex min-h-11 items-center text-sm font-semibold text-brand hover:underline">Lihat {urgent.length - 3} lainnya</Link>}
+        </Card>
+      )}
+
+      {cards.length > 0 && (
+        <section aria-labelledby="cards-title">
+          <div className="mb-2 flex min-h-11 items-center justify-between">
+            <h2 id="cards-title" className="font-display text-base font-bold text-white">Kartu & rekening</h2>
+            <Link href="/kartu" className="flex min-h-11 items-center gap-1 text-sm font-semibold text-white hover:underline">Kelola <ChevronRight size={16} aria-hidden /></Link>
+          </div>
+          <CardCarousel accounts={cards} brands={brands} owners={Object.fromEntries(members.map((m) => [m.user_id, m.display_name]))} showBalance />
+        </section>
+      )}
+
       {/* Arus kas bulan ini */}
       <Card aria-labelledby="cf-title">
         <CardHeader id="cf-title" title="Arus kas" subtitle={`${monthLabel(month)} · akumulasi harian, transfer tidak dihitung`} />
@@ -311,7 +351,7 @@ export default async function Dashboard() {
               <ul className="-mx-1 divide-y divide-ink/10">
                 {upcomingBills.map((b) => (
                   <li key={b.id}>
-                    <Link href={DEBT_KINDS.includes(b.kind) ? "/utang" : "/tagihan"} className="flex min-h-[56px] items-center gap-3 rounded-xl px-1 py-2 hover:bg-brand-soft">
+                    <Link href={DEBT_KINDS.includes(b.kind) ? "/utang" : b.kind === "subscription" && billsData.upgraded ? "/langganan" : "/tagihan"} className="flex min-h-[56px] items-center gap-3 rounded-xl px-1 py-2 hover:bg-brand-soft">
                       <CalendarClock size={20} className={b.status === "overdue" ? "shrink-0 text-neg" : b.status === "due_soon" ? "shrink-0 text-warn" : "shrink-0 text-brand"} aria-hidden />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold">{b.name}</span>

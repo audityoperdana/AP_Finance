@@ -203,9 +203,9 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
     <dialog
       ref={ref}
       aria-labelledby={labelledBy ?? titleId}
-      onClose={onClose}
+      onClose={(e) => open && e.target === e.currentTarget && onClose()} // abaikan "close" dari lembar anak dan dari lembar yang sudah diganti lembar lain
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-[#f4f6fa] p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-md sm:rounded-[28px]"
+      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-sheet p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-md sm:rounded-[28px]"
     >
       <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-ink/20 sm:hidden" aria-hidden />
       <div className="flex items-center justify-between px-5 pb-1 pt-2">
@@ -234,16 +234,16 @@ export function ConfirmSheet({
       ref={ref}
       role="alertdialog"
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(e) => open && e.target === e.currentTarget && onClose()} // abaikan "close" dari lembar anak dan dari lembar yang sudah diganti lembar lain
       onClick={(e) => e.target === ref.current && onClose()}
       className="m-0 mt-auto w-full max-w-none bg-transparent p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop:bg-[#06101f]/60 sm:m-auto sm:max-w-sm"
     >
-      <div className="overflow-hidden rounded-[14px] bg-[#f4f6fa] text-center">
+      <div className="overflow-hidden rounded-[14px] bg-sheet text-center">
         <div className="px-5 py-4">
           <p id={titleId} className="text-[13px] font-semibold text-ink">{title}</p>
           {message && <div className="mt-1 text-[13px] text-ink-2">{message}</div>}
         </div>
-        <button type="button" disabled={pending} onClick={onConfirm} className={clsx("min-h-[56px] w-full border-t border-ink/10 text-[17px] font-semibold disabled:opacity-60", tone === "delete" ? "text-[#b42318]" : "text-[#8a3b00]")}>
+        <button type="button" disabled={pending} onClick={onConfirm} className={clsx("min-h-[56px] w-full border-t border-ink/10 text-[17px] font-semibold disabled:opacity-60", tone === "delete" ? "text-danger" : "text-[#8a3b00]")}>
           {pending ? "Memproses…" : confirmLabel}
         </button>
       </div>
