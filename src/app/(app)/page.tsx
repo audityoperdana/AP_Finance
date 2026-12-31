@@ -261,7 +261,7 @@ export default async function Dashboard() {
         </Card>
       )}
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         {/* Anggaran */}
         <Card aria-labelledby="budget-title">
           <CardHeader id="budget-title" title="Sisa anggaran bulan ini" action={<Link href="/anggaran" className="text-sm font-semibold text-brand hover:underline">Kelola</Link>} />
@@ -335,7 +335,7 @@ export default async function Dashboard() {
         </Card>
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-5 lg:grid-cols-3 [&>*]:min-w-0">
         <Card className="lg:col-span-2" aria-labelledby="recent-title">
           <CardHeader id="recent-title" title="Transaksi terbaru" action={<Link href="/transaksi" className="text-sm font-semibold text-brand hover:underline">Lihat semua</Link>} />
           {recent.length ? (

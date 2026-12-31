@@ -92,7 +92,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <a href="#konten" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-surface focus:text-ink focus:px-3 focus:py-2">Lewati ke konten</a>
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 bg-[#1a3563]/70 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white backdrop-blur-xl backdrop-saturate-150 lg:bg-transparent lg:backdrop-blur-none min-[428px]:px-5 sm:px-6">
+        <header className="edge-fade sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-white min-[428px]:px-5 sm:px-6">
           <div className="min-w-0 lg:hidden">
             <p className="font-display truncate font-bold">{familyName}</p>
             <p className="truncate text-xs text-white/85">{displayName}</p>
@@ -102,7 +102,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           </p>
           <div className="flex items-center gap-2">
           <PrivacyToggle />
-          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 rounded-full bg-white px-4 text-sm font-semibold text-brand shadow-lg shadow-black/20 hover:bg-white/90 lg:inline-flex">
+          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 press lens rounded-full px-4 text-sm font-semibold text-brand lg:inline-flex">
             <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-brand/10 px-1.5 text-xs">N</kbd>
           </button>
           </div>
@@ -115,14 +115,14 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <dialog
         ref={dialogRef}
         aria-labelledby="quick-add-title"
-        className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-sheet p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-lg sm:rounded-3xl"
+        className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-[#06101f]/45 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-lg"
         onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
       >
-        <div className="sticky top-0 z-10 flex items-center justify-between bg-sheet px-5 pb-2 pt-4">
+        <div className="sheet-bar sticky top-0 z-10 flex items-center justify-between px-5 pb-2 pt-4">
           <h2 id="quick-add-title" className="font-display text-lg font-bold">Catat transaksi</h2>
           <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>
-        <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+6rem)] sm:pb-6">
+        <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:pb-6">
           <Segmented<"single" | "multi">
             label="Cara mencatat"
             value={quickMode === "single" ? "single" : "multi"}

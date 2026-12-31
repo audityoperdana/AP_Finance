@@ -36,10 +36,10 @@ export function PageHeader({ title, description, action }: { title: string; desc
 }
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
-const btnBase = "inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60";
+const btnBase = "press inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60";
 const btnVariants: Record<BtnVariant, string> = {
   primary: "bg-brand text-white hover:bg-brand-hover",
-  secondary: "border border-white/60 bg-white/85 text-ink hover:bg-white",
+  secondary: "glass-bar hover:brightness-105",
   ghost: "text-brand hover:bg-brand-soft",
   danger: "border border-neg/30 bg-neg-soft text-neg hover:brightness-95",
 };
@@ -111,7 +111,7 @@ export function Amount({ value, sign, className }: { value: number; sign?: "inco
 
 export function EmptyState({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-ink/25 bg-white/70 px-5 py-8 text-center text-ink">
+    <div className="flex flex-col items-center rounded-[20px] border border-dashed border-ink/25 bg-white/40 px-5 py-8 text-center text-ink">
       <p className="font-display font-bold text-ink">{title}</p>
       {body && <p className="mt-1 max-w-md text-sm text-ink-2">{body}</p>}
       {action && <div className="mt-4">{action}</div>}

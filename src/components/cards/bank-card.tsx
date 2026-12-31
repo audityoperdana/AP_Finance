@@ -30,7 +30,7 @@ export function BankCard({ account, brand, holder }: { account: CardAccount; bra
   const ink = theme.ink === "light" ? "#ffffff" : "#1d1503";
   const bankName = brand?.name ?? account.name;
   return (
-    <div className="@container relative isolate aspect-[1.586] w-full select-none overflow-hidden rounded-[20px] shadow-[0_18px_40px_rgba(4,12,32,.42)]" style={{ background: `linear-gradient(135deg, ${theme.from}, ${theme.to})`, color: ink }}>
+    <div className="@container relative isolate aspect-[1.586] w-full select-none overflow-hidden rounded-[22px] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.65),inset_0_-1.5px_1px_-.5px_rgba(255,255,255,.28),0_20px_44px_-8px_rgba(4,12,32,.55)]" style={{ background: `radial-gradient(60% 70% at 0% 0%, rgba(255,255,255,.16), transparent 70%), linear-gradient(135deg, ${theme.from}, ${theme.to})`, color: ink }}>
       <svg className="absolute inset-0 -z-10 size-full" viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" fill="none" stroke={ink} strokeOpacity=".09" aria-hidden>{PATTERN[theme.pattern]}</svg>
       <div className="flex h-full flex-col justify-between p-[5.5cqw]">
         <div className="flex items-start justify-between gap-3">
