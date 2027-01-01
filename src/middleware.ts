@@ -16,8 +16,9 @@ function setupErrorPage() {
 
 export async function middleware(request: NextRequest) {
   // Webhook WhatsApp dipanggil server Meta tanpa sesi login; keasliannya dicek lewat tanda tangan di rute itu.
+  // Penerima notifikasi dipanggil HP tanpa sesi login; rute itu memeriksa kunci pribadi anggota.
   // Pengingat harian dipanggil Vercel Cron, juga tanpa sesi.
-  if (["/api/whatsapp", "/api/pengingat"].includes(request.nextUrl.pathname)) return NextResponse.next();
+  if (["/api/whatsapp", "/api/pengingat", "/api/notifikasi"].includes(request.nextUrl.pathname)) return NextResponse.next();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return setupErrorPage();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(

@@ -16,6 +16,8 @@ import { BrandLogo } from "@/components/brand/brand-logo";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";
 import { ChartTabs } from "@/components/app/chart-tabs";
+import { ListGroup, RowContent } from "@/components/ios";
+import { BellTile } from "@/components/app/notif-tiles";
 import { CheckCircle2, ChevronRight, Circle } from "lucide-react";
 
 export const metadata = { title: "Beranda" };
@@ -52,7 +54,7 @@ export default async function Dashboard() {
 
   const savingsIds = accounts.filter((a) => a.kind === "savings").map((a) => a.id);
 
-  const [summaryRes, catRes, budgetRes, progressRes, recentRes, trendRes, savingsTxRes, invitesRes] = await Promise.all([
+  const [summaryRes, catRes, budgetRes, progressRes, recentRes, trendRes, savingsTxRes, invitesRes, notifRes] = await Promise.all([
     supabase.from("monthly_summary").select("month, income, expense").gte("month", firstOfRange).lt("month", nextMonthStart),
     supabase.from("monthly_category_totals").select("category_name, total").eq("month", monthStart(month)).eq("type", "expense").order("total", { ascending: false }),
     supabase.from("budgets").select("total_amount").eq("month", monthStart(month)).maybeSingle(),
@@ -63,6 +65,7 @@ export default async function Dashboard() {
       ? supabase.from("transactions").select("type, amount, occurred_on, account_id, to_account_id").eq("status", "confirmed").or(`account_id.in.(${savingsIds.join(",")}),to_account_id.in.(${savingsIds.join(",")})`)
       : Promise.resolve({ data: [] as { type: string; amount: number; occurred_on: string; account_id: string; to_account_id: string | null }[] }),
     supabase.from("family_invites").select("id", { count: "exact", head: true }),
+    supabase.from("notification_inbox").select("id", { count: "exact" }).eq("status", "pending").limit(1), // migrasi belum dijalankan: dianggap 0
   ]);
 
   // ---- Ringkasan saldo (dipisah tegas: tersedia / tabungan / utang)
@@ -201,6 +204,16 @@ export default async function Dashboard() {
           <p className="hidden text-sm text-on-canvas-2 lg:block">Kekayaan bersih <span className="num font-semibold text-on-canvas">{rupiah(netWorth)}</span></p>
         </div>
       </div>
+
+      {!!notifRes.count && (
+        <ListGroup>
+          <li>
+            <Link href="/otomatis" className="block hover:bg-ink/5">
+              <RowContent icon={<BellTile />} title={`${notifRes.count} notifikasi perlu dicek`} subtitle="Belum dicatat, menunggu jawaban Anda" chevron />
+            </Link>
+          </li>
+        </ListGroup>
+      )}
 
       {/* Ubin per bagian */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 [&>*]:min-w-0">
