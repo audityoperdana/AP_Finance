@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/masuk", "/daftar", "/auth"];
+const PUBLIC_PATHS = ["/masuk", "/daftar", "/auth", "/privasi"];
 
 function setupErrorPage() {
   const html = `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Konfigurasi belum lengkap</title>
