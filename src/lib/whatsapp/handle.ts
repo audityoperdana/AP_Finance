@@ -55,14 +55,19 @@ export async function handleMessage(msg: IncomingMessage): Promise<string> {
   const db = createAdminClient();
   const text = msg.text?.trim() ?? "";
 
-  const code = text.match(/^hubungkan\s+([a-z0-9]{8})$/i);
-  if (code) {
-    const userId = must(await db.rpc("wa_claim_code", { p_code: code[1], p_wa_id: msg.waId, p_wa_user_id: msg.waUserId }));
+  const claim = async (code: string) => {
+    const userId = must(await db.rpc("wa_claim_code", { p_code: code, p_wa_id: msg.waId, p_wa_user_id: msg.waUserId }));
     return userId ? `✅ WhatsApp terhubung.\n\n${HELP}` : "Kode salah atau sudah kedaluwarsa. Buat kode baru di Pengaturan aplikasi.";
-  }
+  };
+
+  const code = text.match(/^hubungkan\s+([a-z0-9]{8})$/i);
+  if (code) return claim(code[1]);
 
   const link = await findLink(db, msg);
-  if (!link) return NOT_LINKED;
+  if (!link) {
+    // Banyak orang menyalin kodenya saja. Hanya untuk nomor yang belum terhubung, supaya chat transaksi tidak terbaca sebagai kode.
+    return /^[A-HJ-NP-Z2-9]{8}$/i.test(text) ? claim(text) : NOT_LINKED;
+  }
   if (msg.text === null) return "Baru bisa membaca pesan teks. Untuk foto struk, pakai Pindai struk di aplikasi.";
   if (!text || /^(bantuan|help|menu|halo|hai|hi|p)$/i.test(text)) return HELP;
 
