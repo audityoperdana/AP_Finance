@@ -46,7 +46,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const monthNav = (
     <nav aria-label="Pilih bulan" className="flex items-center gap-1">
       <Link href={`/anggaran?bulan=${prev}`} className="grid size-11 place-items-center glass-dark rounded-full hover:bg-white/20" aria-label={`Bulan sebelumnya, ${monthLabel(prev)}`}><ChevronLeft size={18} aria-hidden /></Link>
-      <span className="min-w-36 text-center font-semibold text-white">{monthLabel(month)}</span>
+      <span className="min-w-36 text-center font-semibold text-on-canvas">{monthLabel(month)}</span>
       <Link href={`/anggaran?bulan=${addMonths(month, 1)}`} className="grid size-11 place-items-center glass-dark rounded-full hover:bg-white/20" aria-label={`Bulan berikutnya, ${monthLabel(addMonths(month, 1))}`}><ChevronRight size={18} aria-hidden /></Link>
     </nav>
   );
@@ -60,7 +60,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
 
       <div className="mx-auto max-w-2xl space-y-6">
         {total > 0 && (
-          <Card className="!p-5">
+          <Card tile className="!p-5">
             <div className="flex items-end justify-between gap-3">
               <div>
                 <p className="text-xs text-ink-2">Sisa anggaran</p>
@@ -90,8 +90,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
         {editing && (budget || sp.ubah === "1") ? (
           <>
             <div className="flex items-center justify-between px-1">
-              <h2 className="font-display text-lg font-semibold text-white">{budget ? "Atur batas per kategori" : "Buat dari awal"}</h2>
-              {budget && <Link href={`/anggaran?bulan=${month}`} className="min-h-11 content-center rounded-full px-3 text-[15px] font-semibold text-white hover:bg-white/10">Selesai</Link>}
+              <h2 className="font-display text-lg font-semibold text-on-canvas">{budget ? "Atur batas per kategori" : "Buat dari awal"}</h2>
+              {budget && <Link href={`/anggaran?bulan=${month}`} className="min-h-11 content-center rounded-full px-3 text-[15px] font-semibold text-on-canvas hover:bg-white/10">Selesai</Link>}
             </div>
             <BudgetEditor key={editorKey} month={monthStart(month)} prevMonth={monthStart(prev)} prevName={monthLabel(prev)} rows={editorRows} />
           </>

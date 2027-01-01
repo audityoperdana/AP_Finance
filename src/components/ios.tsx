@@ -20,9 +20,9 @@ import { ChevronRight, MoreHorizontal, X, type LucideIcon } from "lucide-react";
 export function ListSection({ title, footer, children, onNavy = false, className }: { title?: string; footer?: ReactNode; children: ReactNode; onNavy?: boolean; className?: string }) {
   return (
     <section className={className}>
-      {title && <h3 className={clsx("mb-1.5 px-4 text-[13px] font-medium", onNavy ? "text-white/90" : "text-ink-2")}>{title}</h3>}
+      {title && <h3 className={clsx("mb-1.5 px-4 text-[13px] font-medium", onNavy ? "text-on-canvas" : "text-ink-2")}>{title}</h3>}
       {children}
-      {footer && <p className={clsx("mt-1.5 px-4 text-xs leading-relaxed", onNavy ? "text-white/85" : "text-ink-2")}>{footer}</p>}
+      {footer && <p className={clsx("mt-1.5 px-4 text-xs leading-relaxed", onNavy ? "text-on-canvas" : "text-ink-2")}>{footer}</p>}
     </section>
   );
 }
@@ -30,7 +30,7 @@ export function ListSection({ title, footer, children, onNavy = false, className
 /** Wadah daftar: satu sudut membulat, garis pemisah tipis menjorok seperti iOS. */
 export function ListGroup({ children, className, glass = true }: { children: ReactNode; className?: string; glass?: boolean }) {
   return (
-    <ul className={clsx("overflow-hidden rounded-[20px]", glass ? "glass" : "bg-white/70 ring-1 ring-ink/10", "[&>li+li]:before:absolute [&>li+li]:before:right-0 [&>li+li]:before:top-0 [&>li+li]:before:left-[60px] [&>li+li]:before:h-px [&>li+li]:before:bg-ink/10 [&>li]:relative", className)}>
+    <ul className={clsx("overflow-hidden rounded-[24px]", glass ? "glass" : "bg-white/70 ring-1 ring-ink/10", "[&>li+li]:before:absolute [&>li+li]:before:right-0 [&>li+li]:before:top-0 [&>li+li]:before:left-[60px] [&>li+li]:before:h-px [&>li+li]:before:bg-ink/10 [&>li]:relative", className)}>
       {children}
     </ul>
   );
@@ -203,16 +203,16 @@ export function Sheet({ open, onClose, title, children, labelledBy }: { open: bo
     <dialog
       ref={ref}
       aria-labelledby={labelledBy ?? titleId}
-      onClose={onClose}
+      onClose={(e) => open && e.target === e.currentTarget && onClose()} // abaikan "close" dari lembar anak dan dari lembar yang sudah diganti lembar lain
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-y-auto rounded-t-[28px] bg-[#f4f6fa] p-0 text-ink backdrop:bg-[#06101f]/60 backdrop:backdrop-blur-sm sm:m-auto sm:max-w-md sm:rounded-[28px]"
+      className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-md"
     >
       <div className="mx-auto mt-2 h-1.5 w-10 rounded-full bg-ink/20 sm:hidden" aria-hidden />
       <div className="flex items-center justify-between px-5 pb-1 pt-2">
         <h2 id={titleId} className="font-display text-[17px] font-semibold">{title}</h2>
         <button type="button" onClick={onClose} className="grid size-11 place-items-center rounded-full text-ink-2 hover:bg-ink/5" aria-label="Tutup"><X size={20} aria-hidden /></button>
       </div>
-      <div className="px-4 pb-[calc(env(safe-area-inset-bottom)+6rem)] sm:pb-6">{children}</div>
+      <div className="px-4 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:pb-6">{children}</div>
     </dialog>
   );
 }
@@ -234,20 +234,20 @@ export function ConfirmSheet({
       ref={ref}
       role="alertdialog"
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={(e) => open && e.target === e.currentTarget && onClose()} // abaikan "close" dari lembar anak dan dari lembar yang sudah diganti lembar lain
       onClick={(e) => e.target === ref.current && onClose()}
-      className="m-0 mt-auto w-full max-w-none bg-transparent p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop:bg-[#06101f]/60 sm:m-auto sm:max-w-sm"
+      className="m-0 mt-auto w-full max-w-none bg-transparent p-2 pb-[calc(env(safe-area-inset-bottom)+0.5rem)] backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-sm"
     >
-      <div className="overflow-hidden rounded-[14px] bg-[#f4f6fa] text-center">
+      <div className="sheet-glass overflow-hidden rounded-[28px] text-center">
         <div className="px-5 py-4">
           <p id={titleId} className="text-[13px] font-semibold text-ink">{title}</p>
           {message && <div className="mt-1 text-[13px] text-ink-2">{message}</div>}
         </div>
-        <button type="button" disabled={pending} onClick={onConfirm} className={clsx("min-h-[56px] w-full border-t border-ink/10 text-[17px] font-semibold disabled:opacity-60", tone === "delete" ? "text-[#b42318]" : "text-[#8a3b00]")}>
+        <button type="button" disabled={pending} onClick={onConfirm} className={clsx("min-h-[56px] w-full border-t border-ink/10 text-[17px] font-semibold disabled:opacity-60", tone === "delete" ? "text-danger" : "text-warn")}>
           {pending ? "Memproses…" : confirmLabel}
         </button>
       </div>
-      <button type="button" autoFocus onClick={onClose} className="mt-2 min-h-[56px] w-full rounded-[14px] bg-white text-[17px] font-semibold text-brand">Batal</button>
+      <button type="button" autoFocus onClick={onClose} className="sheet-glass press mt-2 min-h-[56px] w-full rounded-full text-[17px] font-semibold"><span className="text-brand">Batal</span></button>
     </dialog>
   );
 }
@@ -256,7 +256,8 @@ export function ConfirmSheet({
 
 export function Segmented<T extends string>({ value, onChange, options, label, onNavy = false }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[]; label: string; onNavy?: boolean }) {
   return (
-    <div role="radiogroup" aria-label={label} className={clsx("grid rounded-[10px] p-0.5", onNavy ? "bg-white/15" : "bg-ink/[0.08]")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+    <div role="radiogroup" aria-label={label} className={clsx("relative grid rounded-full p-[3px]", onNavy ? "glass-dark" : "bg-ink/[0.08]")} style={{ gridTemplateColumns: `repeat(${options.length}, minmax(0, 1fr))` }}>
+      <span aria-hidden className="lens absolute inset-y-[3px] left-[3px] rounded-full transition-transform duration-[380ms] ease-[cubic-bezier(.3,1.3,.5,1)]" style={{ width: `calc((100% - 6px) / ${options.length})`, transform: `translateX(${Math.max(0, options.findIndex((o) => o.value === value)) * 100}%)` }} />
       {options.map((o) => (
         <button
           key={o.value}
@@ -264,7 +265,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, o
           role="radio"
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
-          className={clsx("min-h-9 rounded-[8px] text-[13px] font-semibold transition-colors", value === o.value ? "bg-white text-ink shadow-[0_2px_6px_rgba(15,27,51,.15)]" : onNavy ? "text-white" : "text-ink-2")}
+          className={clsx("relative min-h-10 rounded-full px-2 text-[13px] font-semibold transition-colors", value === o.value ? "text-ink" : onNavy ? "text-on-canvas" : "text-ink-2")}
         >
           {o.label}
         </button>

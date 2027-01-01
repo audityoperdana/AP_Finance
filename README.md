@@ -19,10 +19,13 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 | Dashboard: available balance, net worth, income, expense, savings, debt, budget remaining, 4 charts | ✅ |
 | Real-time sync between both users | ✅ |
 | 12-month summary + CSV export | ✅ |
+| Bank cards: swipeable carousel with official logos, colour per bank, last 4 digits only | ✅ |
+| Subscriptions: monthly calendar, countdown, monthly/yearly spending charts, linked card, pause, reminders 7/3/1 days before | ✅ |
+| Light and dark mode (follows the device, or choose in Pengaturan) | ✅ |
 | Savings goals, bills & reminders, debt details, recurring transactions | Phase 2 |
 | AI receipt scanner, split expense, Excel/PDF reports, health score | Phase 3 |
 | Record by WhatsApp chat (text) | ✅ optional, see [WhatsApp](#whatsapp-optional) |
-| English, PWA, push/email reminders | Phase 4 |
+| English, offline use | Phase 4 |
 
 ## Calculation rules (enforced in the database)
 
@@ -40,8 +43,9 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 2. Open **SQL Editor → New query**. Open the file [`supabase/migrations/20261211000000_init.sql`](supabase/migrations/20261211000000_init.sql), click **Copy raw file** (top right of the code), paste it into the editor and click **Run**. Paste only that file's contents: it starts with `-- ====` and `create extension if not exists pgcrypto;`. Nothing from this README goes into Supabase.
    Then do the same with [`supabase/migrations/20261212000000_edit_delete.sql`](supabase/migrations/20261212000000_edit_delete.sql) (lets Administrators delete unused categories and monthly budgets). It is safe to run more than once.
    Then run [`supabase/migrations/20261213000000_bills_wishlist.sql`](supabase/migrations/20261213000000_bills_wishlist.sql) (bills, instalments, paylater and wishlist). Also safe to run more than once.
+   Then run [`supabase/migrations/20261231000000_cards_subscriptions.sql`](supabase/migrations/20261231000000_cards_subscriptions.sql) (bank cards, subscriptions, logo library, reminders). Also safe to run more than once. Until it has run, the app keeps working without these features.
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (e.g. `https://keuangan-keluarga.vercel.app`) and add `http://localhost:3000/**` and `https://<your-vercel-url>/**` to *Redirect URLs*.
-4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. The secret (`service_role`) key is only needed for the optional WhatsApp feature, and only as a server variable in Vercel.
+4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. The secret (`service_role`) key is only needed for the optional WhatsApp and subscription reminder features, and only as a server variable in Vercel.
 5. Backups: daily backups are included on Supabase Pro. On the free plan, use **Laporan → Ekspor CSV** regularly.
 
 ### 2. Local run (optional, for developers; skip this if you deploy with Vercel)
@@ -73,6 +77,24 @@ It uses Meta's official WhatsApp Cloud API. The bot needs its own number: either
 
 If messages get no reply, look for lines starting with `whatsapp:` in the Vercel logs, and check that the Meta app is published if Meta asks for it.
 
+### Subscription reminders (optional)
+
+The dashboard always shows subscriptions due within 7 days. For notifications on the phone (free, no third-party account):
+
+1. **Vercel → Environment Variables**: add `SUPABASE_SECRET_KEY` (the same one WhatsApp uses) and redeploy. Optionally add a long random `CRON_SECRET`, so only Vercel's scheduler can call the reminder route.
+2. On each phone, open **Langganan** and turn on *Pengingat tagihan*. On iPhone, first add the app to the Home Screen (Share → *Add to Home Screen*) and open it from there; iOS only allows web notifications for installed apps.
+
+`vercel.json` calls `/api/pengingat` once a day, around 07.00 WIB. Each reminder is sent at most once.
+
+### Logo library
+
+All bank and app logos live in one place: files in `public/logos/`, listed in `src/lib/brands.ts`. Components only know a brand's key, so a logo changes everywhere without touching them.
+
+- **In the app**: *Pengaturan → Pustaka logo* adds a bank or app, or replaces a built-in logo, for the family.
+- **In the code**: replace the file in `public/logos/`, or edit `scripts/sync-logos.mjs` and run `npm run logos`.
+
+The files come unmodified from [`idn-finlogos`](https://www.npmjs.com/package/idn-finlogos) (CC BY-NC 4.0, non-commercial use only) and [`@thesvg/icons`](https://www.npmjs.com/package/@thesvg/icons) (MIT). The logos are trademarks of their owners and only identify the service. iQIYI and Traveloka have no official file in these sources, so they show an initial until you upload one.
+
 ### 4. First use
 1. Sign up (Daftar), confirm the email, create the family space. You become Administrator.
 2. **Pengaturan**: add each account with its real balance today (credit cards: the amount currently owed).
@@ -83,7 +105,8 @@ If messages get no reply, look for lines starting with `whatsapp:` in the Vercel
 
 - RLS is enabled on every table; every row carries `family_id` and is only visible to members of that family (tested: outsiders see 0 rows).
 - No `DELETE` policy on transactions: corrections are edits or cancellations, all written to `audit_log` by a trigger users cannot bypass.
-- The WhatsApp webhook is the only code that uses the Supabase secret key (it has no login session). It checks Meta's signature on every request, links a phone only through a one-time code made by the signed-in member, and writes only through functions that act as that member.
+- Two server routes use the Supabase secret key because they have no login session: the WhatsApp webhook and the daily reminder. The reminder only reads subscriptions, sends to the devices each member registered, and returns no family data. The webhook checks Meta's signature on every request, links a phone only through a one-time code made by the signed-in member, and writes only through functions that act as that member.
+- Only the last 4 digits of a card are stored; the database rejects anything longer.
 - Only the public anon key reaches the browser. The AI key (Phase 3) will live only in server env.
 - CSV export escapes formula-like cells to prevent spreadsheet injection.
 

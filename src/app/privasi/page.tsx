@@ -40,8 +40,8 @@ const SECTIONS: { title: string; items: string[] }[] = [
 export default function PrivacyPage() {
   return (
     <main className="mx-auto max-w-2xl px-4 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-[calc(env(safe-area-inset-top)+2.5rem)]">
-      <h1 className="font-display text-2xl font-bold text-white">Kebijakan Privasi</h1>
-      <p className="mt-2 text-white">Keuangan Keluarga adalah aplikasi pribadi untuk satu keluarga. Berlaku sejak 1 Januari 2027.</p>
+      <h1 className="font-display text-2xl font-bold text-on-canvas">Kebijakan Privasi</h1>
+      <p className="mt-2 text-on-canvas-2">Keuangan Keluarga adalah aplikasi pribadi untuk satu keluarga. Berlaku sejak 1 Januari 2027.</p>
       <div className="glass mt-6 space-y-6 rounded-[var(--radius-card)] p-6">
         {SECTIONS.map((s) => (
           <section key={s.title}>

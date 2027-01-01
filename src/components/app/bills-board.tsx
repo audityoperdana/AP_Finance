@@ -11,12 +11,12 @@ import { formatDate, formatNumber, monthLabel, parseRupiahInput, rupiah, todayJa
 import { ACCOUNT_KIND_LABEL, type Account, type Category } from "@/lib/types";
 
 const KIND_STYLE: Record<BillKind, { icon: LucideIcon; fg: string; bg: string }> = {
-  household: { icon: Home, fg: "#16305a", bg: "#e3e9f4" },
-  subscription: { icon: Tv, fg: "#5b21b6", bg: "#efe7fd" },
-  other: { icon: Repeat, fg: "#334155", bg: "#e9edf2" },
-  credit_card: { icon: CreditCard, fg: "#6b2c00", bg: "#ffecd6" },
-  paylater: { icon: Smartphone, fg: "#9d174d", bg: "#fce7f3" },
-  instalment: { icon: Landmark, fg: "#155e75", bg: "#dcf1f6" },
+  household: { icon: Home, fg: "#ffffff", bg: "#2f54eb" },
+  subscription: { icon: Tv, fg: "#ffffff", bg: "#7c3aed" },
+  other: { icon: Repeat, fg: "#ffffff", bg: "#5b6478" },
+  credit_card: { icon: CreditCard, fg: "#ffffff", bg: "#c2570c" },
+  paylater: { icon: Smartphone, fg: "#ffffff", bg: "#d6246e" },
+  instalment: { icon: Landmark, fg: "#ffffff", bg: "#0880a8" },
 };
 
 const STATUS_TONE: Record<BillView["status"], string> = {
@@ -58,7 +58,7 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Card className="!p-5">
+      <Card tile className="!p-5">
         <div className="flex items-end justify-between gap-3">
           <div>
             <p className="text-xs text-ink-2">Sisa yang harus dibayar · {monthLabel(monthKey)}</p>
@@ -98,7 +98,7 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
                         {b.total_instalments ? <span className="text-ink-2"> · {b.paidCount}/{b.total_instalments}x</span> : null}
                       </span>
                       {b.total_instalments ? (
-                        <span className="mt-1.5 block max-w-40"><Progress value={(b.paidCount / b.total_instalments) * 100} tone="brand" label={`Cicilan ${b.name} terbayar`} /></span>
+                        <span className="mt-1.5 block max-w-40"><Progress value={(b.paidCount / b.total_instalments) * 100} tone="brand" ticks={24} label={`Cicilan ${b.name} terbayar`} /></span>
                       ) : null}
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
@@ -139,7 +139,7 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
       </Sheet>
 
       <Sheet open={paying !== null} onClose={() => setPaying(null)} title={paying ? `Bayar ${paying.name}` : "Bayar"}>
-        {paying && <PayForm key={paying.id} bill={paying} accounts={accounts} onDone={(r) => { setPaying(null); setNotice(r); }} />}
+        {paying && <PayForm key={paying.id} bill={paying} note={statusLabel(paying)} accounts={accounts} onDone={(r) => { setPaying(null); setNotice(r); }} />}
       </Sheet>
 
       <ConfirmSheet
@@ -222,7 +222,7 @@ function BillEditor({ bill, kind, accounts, categories, onDone }: { bill: BillVi
   );
 }
 
-function PayForm({ bill, accounts, onDone }: { bill: BillView; accounts: Account[]; onDone: (r: ActionResult) => void }) {
+export function PayForm({ bill, note, accounts, onDone }: { bill: Pick<BillView, "id" | "amount" | "period" | "dueDate" | "pay_from_account_id" | "liability_account_id">; note: string; accounts: Account[]; onDone: (r: ActionResult) => void }) {
   const [state, action, pending] = useActionState(payBill, undefined);
   const [amount, setAmount] = useState(formatNumber(bill.amount));
   const [requestId] = useState(() => crypto.randomUUID());
@@ -233,7 +233,7 @@ function PayForm({ bill, accounts, onDone }: { bill: BillView; accounts: Account
       <input type="hidden" name="bill_id" value={bill.id} />
       <input type="hidden" name="period" value={bill.period} />
       <input type="hidden" name="client_request_id" value={requestId} />
-      <p className="px-1 text-sm text-ink-2">Jatuh tempo {formatDate(bill.dueDate)} · {statusLabel(bill)}</p>
+      <p className="px-1 text-sm text-ink-2">Jatuh tempo {formatDate(bill.dueDate)} · {note}</p>
       <ul className="overflow-hidden rounded-[14px] bg-white [&>li+li]:border-t [&>li+li]:border-ink/10">
         <li className={rowCls}><label htmlFor="p-amount" className={labelCls}>Jumlah</label><span className="text-ink-2" aria-hidden>Rp</span><input id="p-amount" name="amount" inputMode="numeric" required value={amount} onChange={(e) => { const n = parseRupiahInput(e.target.value); setAmount(n ? formatNumber(n) : ""); }} className={`num ${inlineInputCls}`} /></li>
         <li className={rowCls}><label htmlFor="p-acc" className={labelCls}>Dari akun</label>

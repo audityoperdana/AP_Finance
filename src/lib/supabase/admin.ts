@@ -2,7 +2,7 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
 /**
- * Klien dengan kunci rahasia: MELEWATI RLS. Hanya untuk webhook WhatsApp, yang tidak punya sesi login.
+ * Klien dengan kunci rahasia: MELEWATI RLS. Hanya untuk webhook WhatsApp dan pengingat harian, yang tidak punya sesi login.
  * Setiap kueri wajib menyaring family_id / user_id sendiri.
  */
 export function createAdminClient() {

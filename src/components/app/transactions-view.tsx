@@ -152,13 +152,13 @@ export async function TransactionsView({ searchParams, fixedType, basePath }: { 
       {totals && (
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
           {type !== "expense" && (
-            <Card className="!p-4"><p className="text-xs text-ink-2">Total pemasukan</p><p className="num font-display text-lg font-bold text-pos">{rupiah(totals.income)}</p></Card>
+            <Card tile data-hue="green" className="!p-4"><p className="text-xs text-ink-2">Total pemasukan</p><p className="num font-display text-lg font-bold">{rupiah(totals.income)}</p></Card>
           )}
           {type !== "income" && (
-            <Card className="!p-4"><p className="text-xs text-ink-2">Total pengeluaran</p><p className="num font-display text-lg font-bold text-neg">{rupiah(totals.expense)}</p></Card>
+            <Card tile data-hue="red" className="!p-4"><p className="text-xs text-ink-2">Total pengeluaran</p><p className="num font-display text-lg font-bold">{rupiah(totals.expense)}</p></Card>
           )}
           {!type && (
-            <Card className="!p-4"><p className="text-xs text-ink-2">Selisih</p><p className="num font-display text-lg font-bold">{rupiah(totals.income - totals.expense)}</p></Card>
+            <Card tile data-hue="blue" className="!p-4"><p className="text-xs text-ink-2">Selisih</p><p className="num font-display text-lg font-bold">{rupiah(totals.income - totals.expense)}</p></Card>
           )}
         </div>
       )}

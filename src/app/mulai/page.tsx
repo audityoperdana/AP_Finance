@@ -17,11 +17,11 @@ export default async function Page() {
   const invite = (invites as { invite_id: string; family_name: string }[] | null)?.[0];
 
   return (
-    <main className="flex min-h-dvh items-center justify-center px-4 py-10">
+    <main data-hue="blue" className="shell flex min-h-dvh items-center justify-center px-4 py-10">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-2.5">
-          <span className="grid size-10 place-items-center rounded-xl bg-white text-brand" aria-hidden><Wallet size={20} /></span>
-          <span className="font-display text-lg font-bold text-white">Keuangan Keluarga</span>
+          <span className="grid size-10 place-items-center rounded-xl bg-brand text-white" aria-hidden><Wallet size={20} /></span>
+          <span className="font-display text-lg font-bold text-on-canvas">Keuangan Keluarga</span>
         </div>
         <div className="glass rounded-[var(--radius-card)] p-6">
           <h1 className="font-display mb-1 text-xl font-bold">{invite ? "Undangan keluarga" : "Siapkan ruang keluarga"}</h1>
@@ -29,7 +29,7 @@ export default async function Page() {
           {invite ? <AcceptInviteForm inviteId={invite.invite_id} familyName={invite.family_name} /> : <CreateFamilyForm />}
         </div>
         <form action={signOut} className="mt-4 text-center">
-          <button className="text-sm font-semibold text-white underline underline-offset-2">Keluar</button>
+          <button className="text-sm font-semibold text-on-canvas underline underline-offset-2">Keluar</button>
         </form>
       </div>
     </main>

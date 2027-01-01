@@ -52,7 +52,7 @@ export function TransactionList({ items, accounts, categories, members, showDate
         const cancelled = t.status === "cancelled";
         const c = categories.find((x) => x.id === t.category_id);
         const Icon = t.type === "transfer" ? ArrowLeftRight : c ? categoryIcon(c.name, c.group_name) : t.type === "income" ? ArrowDownLeft : ArrowUpRight;
-        const tone = t.type === "transfer" ? { fg: "#1e3a8a", bg: "#e8eefb" } : groupTone(c?.group_name);
+        const tone = t.type === "transfer" ? { fg: "#ffffff", bg: "#2f54eb" } : groupTone(c?.group_name);
         const title = t.type === "transfer" ? `${acc(t.account_id)} → ${acc(t.to_account_id)}` : cat(t.category_id);
         return (
           <li key={t.id}>
