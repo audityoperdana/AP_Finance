@@ -3,6 +3,7 @@
 import { inlineInputCls } from "@/components/ios";
 import { BrandPicker } from "@/components/brand/brand-picker";
 import { CARD_NETWORKS, CARD_THEMES, cardTheme, type Brand, type BrandKind, type CardNetwork } from "@/lib/brands";
+import { CARD_ART, PLAIN, artUrl, cardArt, type CardArtKey } from "@/lib/card-art";
 import type { AccountKind } from "@/lib/types";
 import { BankCard } from "./bank-card";
 
@@ -17,6 +18,7 @@ export function CardFields({ brands, kind, name, value, onChange, onBrandName }:
   const set = (patch: Partial<CardDraft>) => onChange({ ...value, ...patch });
   const brand = brands.find((b) => b.slug === value.brand);
   const own = cardTheme(brand, null);
+  const art = cardArt(value.card_theme, value.brand, name);
   return (
     <div className="space-y-4">
       <div className="mx-auto max-w-[300px]">
@@ -40,12 +42,21 @@ export function CardFields({ brands, kind, name, value, onChange, onBrandName }:
           </li>
         )}
         <li className="py-3">
-          <fieldset>
-            <legend className="mb-2 text-[15px]">Warna kartu</legend>
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-[15px]">Gambar kartu</legend>
             <input type="hidden" name="card_theme" value={value.card_theme} />
-            <div className="flex flex-wrap gap-1">
-              {[["", { ...own, label: "Warna bank" }] as const, ...Object.entries(CARD_THEMES)].map(([key, th]) => (
-                <button key={key || "bank"} type="button" aria-pressed={value.card_theme === key} aria-label={th.label} title={th.label} onClick={() => set({ card_theme: key })} className="grid size-11 place-items-center rounded-full aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-brand">
+            <div className="-mx-4 flex gap-1 overflow-x-auto px-3 pb-1 [scrollbar-width:none]">
+              {(Object.keys(CARD_ART) as CardArtKey[]).map((key) => (
+                <button key={key} type="button" aria-pressed={art === key} aria-label={`${CARD_ART[key].label}, karya ${CARD_ART[key].by}`} onClick={() => set({ card_theme: key })} className="shrink-0 rounded-[13px] p-1 aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-brand">
+                  <span className="block h-[50px] w-[79px] rounded-[9px] ring-1 ring-black/15" style={{ background: `url(${artUrl(key, true)}) center / cover` }} />
+                </button>
+              ))}
+            </div>
+            <p className="mt-1 text-xs text-ink-2">{art ? `${CARD_ART[art].label}, karya ${CARD_ART[art].by}` : "Tanpa gambar"}</p>
+            <p className="mb-1 mt-4 text-[15px]" id="cf-plain">Atau warna polos</p>
+            <div role="group" aria-labelledby="cf-plain" className="flex flex-wrap gap-1">
+              {[[PLAIN, { ...own, label: "Warna bank" }] as const, ...Object.entries(CARD_THEMES)].map(([key, th]) => (
+                <button key={key} type="button" aria-pressed={value.card_theme === key} aria-label={th.label} title={th.label} onClick={() => set({ card_theme: key })} className="grid size-11 place-items-center rounded-full aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-brand">
                   <span className="size-8 rounded-full ring-1 ring-black/15" style={{ background: `linear-gradient(135deg, ${th.from}, ${th.to})` }} />
                 </button>
               ))}

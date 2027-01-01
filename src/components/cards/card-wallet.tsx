@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronRight } from "lucide-react";
 import { LogoPlate, NetworkPlate } from "@/components/brand/brand-logo";
 import { cardTheme, type Brand } from "@/lib/brands";
+import { artUrl, cardArt } from "@/lib/card-art";
 import { rupiah } from "@/lib/format";
 import type { Account } from "@/lib/types";
 import s from "./card-wallet.module.css";
@@ -41,6 +42,7 @@ export function CardWallet({ accounts, brands, label, onOpen }: { accounts: Acco
           {accounts.map((a, i) => {
             const brand = brands.find((b) => b.slug === a.brand);
             const theme = cardTheme(brand, a.card_theme);
+            const art = cardArt(a.card_theme, a.brand, a.name);
             const kind = a.is_liability ? "Utang" : "Saldo";
             const amount = rupiah(a.is_liability ? Math.max(0, -a.balance) : a.balance);
             return (
@@ -49,18 +51,19 @@ export function CardWallet({ accounts, brands, label, onOpen }: { accounts: Acco
                   type="button"
                   className={s.card}
                   data-up={up?.id === a.id || undefined}
+                  data-art={art ?? undefined}
                   aria-label={`Buka ${a.name}${a.last4 ? `, berakhiran ${a.last4}` : ""}, ${kind.toLowerCase()} ${amount}`}
-                  style={{ "--k": n - 1 - i, "--c1": theme.from, "--c2": theme.to, color: theme.ink === "light" ? "#ffffff" : "#1d1503" } as CSSProperties}
+                  style={{ "--k": n - 1 - i, "--c1": theme.from, "--c2": theme.to, ...(art && { "--art": `url(${artUrl(art)})` }), color: art || theme.ink === "light" ? "#ffffff" : "#1d1503" } as CSSProperties}
                   onPointerDown={(e) => { byTouch.current = e.pointerType !== "mouse"; }}
                   onPointerEnter={(e) => { if (e.pointerType === "mouse") lift(a.id); }}
                   onPointerLeave={(e) => { if (e.pointerType === "mouse") setUpId(null); }}
                   onFocus={(e) => { if (e.currentTarget.matches(":focus-visible")) lift(a.id); }}
                   onClick={(e) => click(a.id, e.detail === 0)}
                 >
-                  <span className="flex min-w-0 items-center gap-3">
-                    {brand && <LogoPlate src={brand.logo} name={brand.name} height={28} maxWidth={72} />}
-                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{a.name}</span>
-                    {a.last4 && <span className="num shrink-0 text-[13px]">•••• {a.last4}</span>}
+                  <span className="flex min-w-0 items-center gap-2">
+                    {brand && <LogoPlate src={brand.logo} name={brand.name} height={28} maxWidth={60} />}
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold"><span className={s.tag}>{a.name}</span></span>
+                    {a.last4 && <span className={`${s.tag} shrink-0 text-[13px]`}><span className="num">•• {a.last4}</span></span>}
                   </span>
                   {a.kind === "e_wallet" ? <i /> : <i className={s.chip} />}
                   <span className={s.balance}>

@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import clsx from "clsx";
 import { Nfc } from "lucide-react";
 import { LogoPlate, NetworkPlate } from "@/components/brand/brand-logo";
 import { cardTheme, type Brand, type CardPattern } from "@/lib/brands";
+import { artUrl, cardArt } from "@/lib/card-art";
 import type { Account, AccountKind } from "@/lib/types";
 
 export const CARD_TYPE: Partial<Record<AccountKind, string>> = { bank: "Debit", savings: "Tabungan", credit_card: "Kartu kredit", e_wallet: "Dompet digital" };
@@ -25,26 +27,30 @@ function Chip() {
 
 export type CardAccount = Pick<Account, "name" | "kind" | "brand" | "last4" | "card_network" | "card_theme">;
 
-/** Muka kartu ATM (rasio ISO 85,6 × 54 mm). Murni tampilan, bisa dipakai di mana saja. */
+/** Gelap di bawah supaya teks putih terbaca di atas gambar apa pun (>= 4,5:1). */
+const SCRIM = "linear-gradient(180deg, rgba(0,0,0,.12) 0%, rgba(0,0,0,.05) 34%, rgba(0,0,0,.64) 60%, rgba(0,0,0,.78) 100%)";
+
+/** Muka kartu ATM (rasio ISO 85,6 × 54 mm), bergambar atau berwarna. Murni tampilan, bisa dipakai di mana saja. */
 export function BankCard({ account, brand, holder }: { account: CardAccount; brand: Brand | undefined; holder?: string }) {
   const theme = cardTheme(brand, account.card_theme);
-  const ink = theme.ink === "light" ? "#ffffff" : "#1d1503";
+  const art = cardArt(account.card_theme, account.brand, account.name);
+  const ink = art || theme.ink === "light" ? "#ffffff" : "#1d1503";
   const bankName = brand?.name ?? account.name;
   return (
-    <div className="@container relative isolate aspect-[1.586] w-full select-none overflow-hidden rounded-[22px] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.65),inset_0_-1.5px_1px_-.5px_rgba(255,255,255,.28),0_20px_44px_-8px_rgba(4,12,32,.55)]" style={{ background: `radial-gradient(60% 70% at 0% 0%, rgba(255,255,255,.16), transparent 70%), linear-gradient(135deg, ${theme.from}, ${theme.to})`, color: ink }}>
-      <svg className="absolute inset-0 -z-10 size-full" viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" fill="none" stroke={ink} strokeOpacity=".09" aria-hidden>{PATTERN[theme.pattern]}</svg>
-      <div className="flex h-full flex-col justify-between p-[5.5cqw]">
+    <div className="@container relative isolate aspect-[1.586] w-full select-none overflow-hidden rounded-[22px] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.65),inset_0_-1.5px_1px_-.5px_rgba(255,255,255,.28),0_20px_44px_-8px_rgba(4,12,32,.55)]" style={{ background: art ? `${SCRIM}, url(${artUrl(art)}) center / cover ${theme.to}` : `radial-gradient(60% 70% at 0% 0%, rgba(255,255,255,.16), transparent 70%), linear-gradient(135deg, ${theme.from}, ${theme.to})`, color: ink }}>
+      {!art && <svg className="absolute inset-0 -z-10 size-full" viewBox="0 0 340 214" preserveAspectRatio="xMidYMid slice" fill="none" stroke={ink} strokeOpacity=".09" aria-hidden>{PATTERN[theme.pattern]}</svg>}
+      <div className={clsx("flex h-full flex-col p-[5.5cqw]", art ? "gap-[2.5cqw]" : "justify-between")}>
         <div className="flex items-start justify-between gap-3">
           <LogoPlate src={brand?.logo ?? null} name={bankName} />
-          <p className="min-w-0 text-right text-[13px] leading-tight">
+          <p className={clsx("min-w-0 text-right text-[13px] leading-tight", art && "rounded-[10px] bg-black/60 px-2.5 py-1")}>
             <span className="block truncate font-semibold">{bankName}</span><span className="block">{CARD_TYPE[account.kind]}</span>
           </p>
         </div>
-        <div>
-          {account.kind !== "e_wallet" && <div className="mb-2 flex items-center gap-2"><Chip /><Nfc size={20} aria-hidden /></div>}
+        <div className={clsx(art && "mt-auto flex items-center gap-3")}>
+          {account.kind !== "e_wallet" && <div className={clsx("flex items-center gap-2", !art && "mb-2")}><Chip />{!art && <Nfc size={20} aria-hidden />}</div>}
           <p className="num whitespace-nowrap font-medium tracking-[.08em]" style={{ fontSize: "clamp(14px, 5.6cqw, 20px)" }}>
             <span className="sr-only">{account.last4 ? `Nomor berakhiran ${account.last4}` : "Nomor belum diisi"}</span>
-            <span aria-hidden>{account.kind === "e_wallet" ? "••••" : "••••  ••••  ••••"}{"  "}{account.last4 ?? "••••"}</span>
+            <span aria-hidden>{art || account.kind === "e_wallet" ? "••••" : "••••  ••••  ••••"}{"  "}{account.last4 ?? "••••"}</span>
           </p>
         </div>
         <div className="flex min-h-7 items-end justify-between gap-3">
