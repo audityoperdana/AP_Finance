@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatDate, rupiah } from "@/lib/format";
-import { matchCategory, parseLine, type Draft, type NamedAccount, type NamedCategory } from "./parse";
+import { matchCategory, parseLine, type Draft, type LineResult, type NamedAccount, type NamedCategory } from "./parse";
 
 export interface IncomingMessage {
   id: string;
@@ -20,7 +20,7 @@ interface Txn { id: string; type: "income" | "expense"; amount: number; occurred
 
 const HELP =
   "Tulis saja transaksinya, misalnya:\n• bayar bensin 300rb\n• makan siang 45rb kemarin\n• belanja sayur 120rb pakai BCA\n• gaji 8jt\n\n" +
-  "Beberapa transaksi sekaligus: satu per baris.\nSalah catat? Balas *batal* untuk membatalkan catatan terakhir.";
+  "Beberapa transaksi sekaligus: satu per baris.\nKetik *akun* untuk melihat akun yang bisa disebut.\nSalah catat? Balas *batal* untuk membatalkan catatan terakhir.";
 const NOT_LINKED = "Nomor ini belum terhubung ke aplikasi keuangan. Buka aplikasi, masuk ke Pengaturan, lalu pilih Hubungkan WhatsApp.";
 const MAX_LINES = 20;
 
@@ -55,14 +55,19 @@ export async function handleMessage(msg: IncomingMessage): Promise<string> {
   const db = createAdminClient();
   const text = msg.text?.trim() ?? "";
 
-  const code = text.match(/^hubungkan\s+([a-z0-9]{8})$/i);
-  if (code) {
-    const userId = must(await db.rpc("wa_claim_code", { p_code: code[1], p_wa_id: msg.waId, p_wa_user_id: msg.waUserId }));
+  const claim = async (code: string) => {
+    const userId = must(await db.rpc("wa_claim_code", { p_code: code, p_wa_id: msg.waId, p_wa_user_id: msg.waUserId }));
     return userId ? `✅ WhatsApp terhubung.\n\n${HELP}` : "Kode salah atau sudah kedaluwarsa. Buat kode baru di Pengaturan aplikasi.";
-  }
+  };
+
+  const code = text.match(/^hubungkan\s+([a-z0-9]{8})$/i);
+  if (code) return claim(code[1]);
 
   const link = await findLink(db, msg);
-  if (!link) return NOT_LINKED;
+  if (!link) {
+    // Banyak orang menyalin kodenya saja. Hanya untuk nomor yang belum terhubung, supaya chat transaksi tidak terbaca sebagai kode.
+    return /^[A-HJ-NP-Z2-9]{8}$/i.test(text) ? claim(text) : NOT_LINKED;
+  }
   if (msg.text === null) return "Baru bisa membaca pesan teks. Untuk foto struk, pakai Pindai struk di aplikasi.";
   if (!text || /^(bantuan|help|menu|halo|hai|hi|p)$/i.test(text)) return HELP;
 
@@ -72,14 +77,16 @@ export async function handleMessage(msg: IncomingMessage): Promise<string> {
 
   const [categories, accounts] = await Promise.all([
     db.from("categories").select("id, kind, name").eq("family_id", familyId).is("archived_at", null).order("sort_order").then(must) as Promise<NamedCategory[]>,
-    db.from("accounts").select("id, name").eq("family_id", familyId).is("archived_at", null).then(must) as Promise<NamedAccount[]>,
+    db.from("accounts").select("id, name, kind, owner_user_id").eq("family_id", familyId).is("archived_at", null).then(must) as Promise<NamedAccount[]>,
   ]);
   const ctx: Context = { db, link, familyId, categories, accounts };
 
   if (/^(batal|batalkan|undo|hapus)$/i.test(text)) return cancelLast(ctx);
 
+  if (/^(akun|rekening|daftar akun)$/i.test(text)) return accountList(accounts);
+
   const lines = text.split(/\n+/).map((l) => l.trim()).filter(Boolean);
-  const results = lines.slice(0, MAX_LINES).map((l) => parseLine(l, { today: dateIn(msg.timestamp), categories, accounts }));
+  const results = lines.slice(0, MAX_LINES).map((l) => parseLine(l, { today: dateIn(msg.timestamp), categories, accounts, userId: link.user_id }));
 
   // Jawaban untuk pertanyaan kategori: satu baris tanpa nominal
   if (link.pending?.drafts.length && lines.length === 1 && !results[0].ok && results[0].reason === "no_amount") return answerCategory(ctx, link.pending, text);
@@ -89,7 +96,7 @@ export async function handleMessage(msg: IncomingMessage): Promise<string> {
   const problems: string[] = [];
   const defaultAccount = accounts.find((a) => a.id === link.default_account_id)?.id ?? (accounts.length === 1 ? accounts[0].id : null);
   for (const [i, r] of results.entries()) {
-    if (!r.ok) { problems.push(PROBLEM[r.reason](r.text)); continue; }
+    if (!r.ok) { problems.push(problem(r, accounts)); continue; }
     const accountId = r.draft.account_id ?? defaultAccount;
     if (!accountId) return "Pilih dulu akun bawaan di Pengaturan aplikasi, bagian WhatsApp. Belum ada yang dicatat.";
     const draft: SavedDraft = { ...r.draft, account_id: accountId, client_request_id: requestId(msg.id, i) };
@@ -106,6 +113,16 @@ export async function handleMessage(msg: IncomingMessage): Promise<string> {
 }
 
 interface Context { db: Db; link: Link; familyId: string; categories: NamedCategory[]; accounts: NamedAccount[] }
+
+const accountList = (accounts: NamedAccount[]) =>
+  `Akun yang bisa disebut:\n${accounts.map((a) => `• ${a.name}`).join("\n")}\n\nContoh: bayar bensin 300rb pakai ${accounts[0]?.name ?? "BCA"}. Akun baru ditambahkan di Pengaturan aplikasi.`;
+
+function problem(r: Extract<LineResult, { ok: false }>, accounts: NamedAccount[]): string {
+  const quoted = `"${r.text.slice(0, 80)}"`;
+  if (r.reason === "no_account") return `❓ ${quoted} belum dicatat: akun ${r.asked} belum ada di aplikasi.\n\n${accountList(accounts)}`;
+  if (r.reason === "many_accounts") return `❓ ${quoted} belum dicatat: ada beberapa akun untuk ${r.asked}. Kirim ulang dengan nama lengkapnya:\n${r.options.map((a) => `• ${a.name}`).join("\n")}`;
+  return PROBLEM[r.reason](r.text);
+}
 
 const PROBLEM: Record<"no_amount" | "many_amounts" | "transfer" | "bad_date", (t: string) => string> = {
   no_amount: (t) => `❓ "${t.slice(0, 80)}": nominalnya belum ada. Contoh: bayar bensin 300rb`,
