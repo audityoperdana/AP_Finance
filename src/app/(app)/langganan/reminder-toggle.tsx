@@ -8,8 +8,14 @@ import { deletePushSubscription, getPushPublicKey, savePushSubscription } from "
 
 const toBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
+export const SwitchKnob = ({ on }: { on: boolean }) => (
+  <span className="relative block h-[31px] w-[51px] rounded-full transition-colors" style={{ background: on ? "#14663a" : "#64748b" }}>
+    <span className="absolute left-[2px] top-[2px] size-[27px] rounded-full shadow transition-transform" style={{ background: "#fff", transform: on ? "translateX(20px)" : undefined }} />
+  </span>
+);
+
 /** Saklar notifikasi untuk perangkat ini. Banner di aplikasi tetap muncul walau saklarnya mati. */
-export function ReminderToggle() {
+export function ReminderToggle({ title = "Pengingat tagihan", description = "Notifikasi 7, 3, dan 1 hari sebelum jatuh tempo, sekitar pukul 07.00", fallback = "Pengingat tetap tampil di Beranda." }: { title?: string; description?: string; fallback?: string }) {
   const [state, setState] = useState<"checking" | "off" | "on" | "install" | "unsupported">("checking");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -50,11 +56,11 @@ export function ReminderToggle() {
         <li className="flex min-h-[64px] items-center gap-3.5 px-4 py-2.5">
           <span className="grid size-[36px] shrink-0 place-items-center rounded-[9px] bg-[#9a4a00] text-white" aria-hidden><BellRing size={19} /></span>
           <span className="min-w-0 flex-1">
-            <span id="rem-title" className="block text-[15px] font-medium text-ink">Pengingat tagihan</span>
+            <span id="rem-title" className="block text-[15px] font-medium text-ink">{title}</span>
             <span id="rem-desc" className="block text-xs text-ink-2">
               {state === "install" ? "Di iPhone: buka menu Bagikan, pilih Tambah ke Layar Utama, lalu nyalakan dari sana."
-                : state === "unsupported" ? "Peramban ini tidak mendukung notifikasi. Pengingat tetap tampil di Beranda."
-                : "Notifikasi 7, 3, dan 1 hari sebelum jatuh tempo, sekitar pukul 07.00"}
+                : state === "unsupported" ? `Peramban ini tidak mendukung notifikasi. ${fallback}`
+                : description}
             </span>
           </span>
           {canToggle && (
@@ -63,9 +69,7 @@ export function ReminderToggle() {
               onClick={() => { setError(null); start(async () => { try { await (on ? turnOff() : turnOn()); } catch { setError("Notifikasi gagal diatur. Periksa koneksi lalu coba lagi."); } }); }}
               className="grid h-11 w-14 shrink-0 place-items-center disabled:opacity-60"
             >
-              <span className="relative block h-[31px] w-[51px] rounded-full transition-colors" style={{ background: on ? "#14663a" : "#64748b" }}>
-                <span className="absolute left-[2px] top-[2px] size-[27px] rounded-full shadow transition-transform" style={{ background: "#fff", transform: on ? "translateX(20px)" : undefined }} />
-              </span>
+              <SwitchKnob on={on} />
             </button>
           )}
         </li>

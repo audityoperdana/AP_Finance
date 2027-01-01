@@ -1,8 +1,9 @@
 import { createHash } from "node:crypto";
-import { NextResponse, type NextRequest } from "next/server";
+import { after, NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { todayJakarta } from "@/lib/format";
+import { rupiah, todayJakarta } from "@/lib/format";
+import { pushKeys, sendPush, type PushTarget } from "@/lib/push";
 import { guessAccount, guessCategory, readNotification, sourceName, type NotifAccount, type Notification } from "@/lib/notifikasi/parse";
 import type { NamedCategory } from "@/lib/whatsapp/parse";
 
@@ -73,17 +74,42 @@ export async function POST(req: NextRequest) {
     const usable = categories.filter((c) => c.name !== "Belum dikategorikan");
     const categoryId = history.find((h) => usable.some((c) => c.id === h.category_id))?.category_id ?? guessCategory(r.description, r.type, usable);
 
+    const hash = sha(`${n.app}\n${n.title}\n${n.body}`);
     const status = must(await db.rpc("notif_save", {
       p_user_id: userId,
-      p_hash: sha(`${n.app}\n${n.title}\n${n.body}`),
+      p_hash: hash,
       p_source: source,
       p_body: [n.title, n.body].filter(Boolean).join("\n"),
       p_row: { type: r.type, amount: r.amount, occurred_on: todayJakarta(), description: r.description, account_id: accountId, category_id: categoryId },
       p_reason: r.reason ?? (accountId ? null : "account"),
     })) as string;
+    if (status === "pending") {
+      const detail = [r.description, accounts.find((a) => a.id === accountId)?.name ?? source].join(" · ");
+      after(() => askOnPhone(db, userId, hash, `Catat ${rupiah(r.amount)}?`, detail));
+    }
     return reply({ recorded: "tercatat", pending: "perlu_dicek", dismissed: "sudah_ada", repeat: "sudah_ada" }[status] ?? status);
   } catch (e) {
     console.error("notifikasi: gagal memproses", e instanceof Error ? e.message : "");
     return reply("gagal", 500);
+  }
+}
+
+/** Anggota yang memilih "Tanya dulu" mendapat notifikasi yang membuka transaksinya langsung. Gagal kirim tidak apa-apa: tetap menunggu di aplikasi. */
+async function askOnPhone(db: ReturnType<typeof createAdminClient>, userId: string, hash: string, title: string, body: string) {
+  try {
+    const { data: key } = await db.from("notification_keys").select("confirm_first").eq("user_id", userId).maybeSingle();
+    if (!key?.confirm_first) return;
+    const [keys, item, devices] = await Promise.all([
+      pushKeys(),
+      db.from("notification_inbox").select("id").eq("user_id", userId).eq("text_hash", hash).eq("status", "pending").order("created_at", { ascending: false }).limit(1).then(must),
+      db.from("push_subscriptions").select("endpoint, p256dh, auth").eq("user_id", userId).then(must) as Promise<PushTarget[]>,
+    ]);
+    const id = item?.[0]?.id;
+    if (!keys || !id) return;
+    const results = await Promise.all(devices.map((d) => sendPush(keys, d, { title, body, url: `/otomatis?cek=${id}`, tag: `notif:${id}` })));
+    const gone = devices.filter((_, i) => results[i] === "gone").map((d) => d.endpoint);
+    if (gone.length) await db.from("push_subscriptions").delete().in("endpoint", gone);
+  } catch (e) {
+    console.error("notifikasi: gagal menanyakan", e instanceof Error ? e.message : "");
   }
 }
