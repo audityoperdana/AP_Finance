@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { BellRing } from "lucide-react";
 import { ListGroup } from "@/components/ios";
 import { Alert } from "@/components/ui";
-import { deletePushSubscription, getPushPublicKey, savePushSubscription } from "@/app/(app)/actions";
+import { deletePushSubscription, getPushPublicKey, savePushSubscription, sendTestPush } from "@/app/(app)/actions";
 
 const toBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
@@ -18,6 +18,7 @@ export const SwitchKnob = ({ on }: { on: boolean }) => (
 export function ReminderToggle({ title = "Pengingat tagihan", description = "Notifikasi 7, 3, dan 1 hari sebelum jatuh tempo, sekitar pukul 07.00", fallback = "Pengingat tetap tampil di Beranda." }: { title?: string; description?: string; fallback?: string }) {
   const [state, setState] = useState<"checking" | "off" | "on" | "install" | "unsupported">("checking");
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
   const [pending, start] = useTransition();
 
   useEffect(() => {
@@ -47,6 +48,13 @@ export function ReminderToggle({ title = "Pengingat tagihan", description = "Not
     if (sub) { await deletePushSubscription(sub.endpoint); await sub.unsubscribe(); }
     setState("off");
   };
+  const test = async () => {
+    const sub = await (await navigator.serviceWorker.getRegistration("/sw.js"))?.pushManager.getSubscription();
+    if (!sub) return setState("off");
+    const res = await sendTestPush(sub.endpoint);
+    if (res?.error) setError(res.error); else setSent(true);
+  };
+  const run = (job: () => Promise<unknown>) => { setError(null); setSent(false); start(async () => { try { await job(); } catch { setError("Notifikasi gagal diatur. Periksa koneksi lalu coba lagi."); } }); };
   const on = state === "on";
   const canToggle = on || state === "off";
 
@@ -66,14 +74,22 @@ export function ReminderToggle({ title = "Pengingat tagihan", description = "Not
           {canToggle && (
             <button
               type="button" role="switch" aria-checked={on} aria-labelledby="rem-title" aria-describedby="rem-desc" disabled={pending}
-              onClick={() => { setError(null); start(async () => { try { await (on ? turnOff() : turnOn()); } catch { setError("Notifikasi gagal diatur. Periksa koneksi lalu coba lagi."); } }); }}
+              onClick={() => run(on ? turnOff : turnOn)}
               className="grid h-11 w-14 shrink-0 place-items-center disabled:opacity-60"
             >
               <SwitchKnob on={on} />
             </button>
           )}
         </li>
+        {on && (
+          <li>
+            <button type="button" disabled={pending} onClick={() => run(test)} className="min-h-[48px] w-full px-4 text-[15px] font-medium text-brand hover:bg-ink/5 disabled:opacity-60">
+              {pending ? "Mengirim…" : "Kirim notifikasi uji"}
+            </button>
+          </li>
+        )}
       </ListGroup>
+      {sent && <div className="mt-2" role="status"><Alert tone="brand" title="Terkirim">Kalau belum muncul dalam satu menit, buka Pengaturan ponsel, lalu Notifikasi, dan izinkan aplikasi ini. Pastikan juga mode Fokus mati.</Alert></div>}
       {error && <div className="mt-2"><Alert tone="neg">{error}</Alert></div>}
     </div>
   );

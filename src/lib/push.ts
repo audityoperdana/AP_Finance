@@ -41,6 +41,7 @@ export async function sendPush(keys: PushKeys, to: PushTarget, message: PushMess
     await webpush.sendNotification({ endpoint: to.endpoint, keys: { p256dh: to.p256dh, auth: to.auth } }, JSON.stringify(message), {
       vapidDetails: { subject: site.startsWith("https://") ? site : "https://ap-finance-tau.vercel.app", ...keys },
       TTL: 60 * 60 * 24,
+      urgency: "high", // tanpa ini ponsel boleh menundanya demi baterai
       timeout: 10_000,
     });
     return "sent";

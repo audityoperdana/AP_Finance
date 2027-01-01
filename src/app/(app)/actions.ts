@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { formatDate, rupiah, todayJakarta } from "@/lib/format";
-import { isPushEndpoint, pushKeys } from "@/lib/push";
+import { isPushEndpoint, pushKeys, sendPush } from "@/lib/push";
 
 export type ActionResult = {
   ok?: boolean;
@@ -640,6 +640,17 @@ export async function deletePushSubscription(endpoint: string): Promise<ActionRe
   const supabase = await createClient();
   const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", String(endpoint));
   return error ? { error: error.message } : { ok: true };
+}
+
+/** Kirim satu notifikasi ke perangkat ini, supaya pengguna bisa memastikan notifikasinya sampai. */
+export async function sendTestPush(endpoint: string): Promise<ActionResult> {
+  await getSession();
+  const supabase = await createClient();
+  const [keys, { data: device }] = await Promise.all([pushKeys(), supabase.from("push_subscriptions").select("endpoint, p256dh, auth").eq("endpoint", String(endpoint)).maybeSingle()]);
+  if (!keys) return { error: "Notifikasi belum disiapkan di server." };
+  const result = device ? await sendPush(keys, device, { title: "Notifikasi sudah sampai", body: "HP ini siap menerima konfirmasi transaksi.", url: "/otomatis", tag: "uji" }) : "gone";
+  if (result === "gone") return { error: "HP ini tidak terdaftar lagi. Matikan saklar notifikasinya, lalu nyalakan kembali." };
+  return result === "sent" ? { ok: true } : { error: "Layanan notifikasi menolak kiriman. Coba lagi sebentar lagi." };
 }
 
 // ---------------------------------------------------------------- Wishlist
