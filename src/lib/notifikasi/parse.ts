@@ -124,7 +124,7 @@ const ALIAS: [RegExp, string][] = [
   [/jago/, "jago"], [/jenius|\bbtpn\b|smbc/, "jenius"], [/cimb|octo/, "cimb"], [/permata/, "permata"], [/\bbtn\b|\bbale\b/, "btn"], [/\bblu\b/, "blu"], [/neobank|\bneo\b/, "neo"],
 ];
 
-// iPhone sering mengirim nama aplikasi kosong, jadi Shortcuts mengirim Bundle Identifier ("id.dana.app").
+// Sebagian versi iOS atau otomatisasi lain mengirim Bundle Identifier ("id.dana.app"), bukan nama aplikasi.
 // Aplikasi berbeda dari merek yang sama tetap dipisah (Gojek dan GoPay), supaya satu transaksi yang diberitahukan keduanya ketahuan dobel.
 const BUNDLES: [RegExp, string][] = [
   [/mybca/, "myBCA"], [/bca/, "BCA mobile"], [/simobi|sinarmas/, "SimobiPlus"], [/wondr/, "wondr by BNI"], [/bni/, "BNI"], [/gopay/, "GoPay"], [/go-?jek/, "Gojek"],
