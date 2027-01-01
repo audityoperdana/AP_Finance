@@ -124,10 +124,20 @@ const ALIAS: [RegExp, string][] = [
   [/jago/, "jago"], [/jenius|\bbtpn\b|smbc/, "jenius"], [/cimb|octo/, "cimb"], [/permata/, "permata"], [/\bbtn\b|\bbale\b/, "btn"], [/\bblu\b/, "blu"], [/neobank|\bneo\b/, "neo"],
 ];
 
+// iPhone sering mengirim nama aplikasi kosong, jadi Shortcuts mengirim Bundle Identifier ("id.dana.app").
+// Aplikasi berbeda dari merek yang sama tetap dipisah (Gojek dan GoPay), supaya satu transaksi yang diberitahukan keduanya ketahuan dobel.
+const BUNDLES: [RegExp, string][] = [
+  [/mybca/, "myBCA"], [/bca/, "BCA mobile"], [/simobi|sinarmas/, "SimobiPlus"], [/wondr/, "wondr by BNI"], [/bni/, "BNI"], [/gopay/, "GoPay"], [/go-?jek/, "Gojek"],
+  [/shopeepay/, "ShopeePay"], [/shopee/, "Shopee"], [/\bovo\b/, "OVO"], [/\bdana\b/, "DANA"], [/alipay/, "Alipay"], [/allo/, "Allo Bank"],
+  [/mobilesms/, "Messages"], [/mobilemail|gmail/, "Mail"],
+];
+const appName = (app: string) => (/^[a-z][\w-]*(\.[\w-]+)+$/i.test(app) ? BUNDLES.find(([re]) => re.test(app.toLowerCase()))?.[1] ?? app : app);
+
 /** Nama sumber yang diingat per anggota. SMS dan email memakai nama pengirimnya; kartu kredit dipisah dari rekening. */
 export function sourceName(n: Notification, card: boolean): string {
-  const viaMessages = /^(messages?|pesan|google messages|sms|mail|gmail|email)$/i.test(n.app.trim());
-  const base = ((viaMessages ? n.title : n.app) || n.title || "Tidak diketahui").trim().slice(0, 60) || "Tidak diketahui";
+  const app = appName(n.app.trim());
+  const viaMessages = /^(messages?|pesan|google messages|sms|mail|gmail|email)$/i.test(app);
+  const base = ((viaMessages ? n.title : app) || n.title || "Tidak diketahui").trim().slice(0, 60) || "Tidak diketahui";
   return card ? `${base} (kartu kredit)` : base;
 }
 

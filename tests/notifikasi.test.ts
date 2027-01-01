@@ -74,6 +74,14 @@ test("kartu kredit dipisah dari rekening", () => {
   assert.deepEqual([r.type, r.card, r.description], ["expense", true, "UNIQLO"]);
   assert.equal(sourceName({ app: "myBCA", title: "", body: "" }, true), "myBCA (kartu kredit)");
   assert.equal(sourceName({ app: "Messages", title: "BANK BRI", body: "" }, false), "BANK BRI");
+  // Bundle Identifier dari iPhone
+  const from = (app: string, title = "") => sourceName({ app, title, body: "" }, false);
+  assert.equal(from("com.bca.mybca.omni"), "myBCA");
+  assert.equal(from("id.dana.app"), "DANA");
+  assert.equal(from("com.go-jek.ios"), "Gojek");
+  assert.equal(from("com.gojek.gopay"), "GoPay");
+  assert.equal(from("com.apple.MobileSMS", "BANK BRI"), "BANK BRI");
+  assert.equal(from("com.contoh.lain"), "com.contoh.lain");
 });
 
 test("akun dari nama aplikasi", () => {
