@@ -24,7 +24,10 @@ export interface CardDetail {
   recent: { id: string; label: string; date: string; amount: number; incoming: boolean }[];
 }
 
-export function CardsView({ cards, brands, members, details, familyName, isAdmin, initialId }: { familyName: string; cards: Account[]; brands: Brand[]; members: Member[]; details: Record<string, CardDetail>; isAdmin: boolean; initialId?: string }) {
+/** Tulisan di saku dompet, pilihan pemilik aplikasi */
+const WALLET_LABEL = "audityoperdana";
+
+export function CardsView({ cards, brands, members, details, isAdmin, initialId }: { cards: Account[]; brands: Brand[]; members: Member[]; details: Record<string, CardDetail>; isAdmin: boolean; initialId?: string }) {
   const [openId, setOpenId] = useState<string | null>(cards.some((c) => c.id === initialId) ? initialId! : null); // null = dompet
   const [kind, setKind] = useState<AccountKind | "all">("all");
   const [adding, setAdding] = useState(false);
@@ -75,7 +78,7 @@ export function CardsView({ cards, brands, members, details, familyName, isAdmin
                 <ChevronDown size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden />
               </div>
             )}
-            {shown.length > 0 && <CardWallet key={kind} accounts={shown} brands={brands} label={familyName} onOpen={show} />}
+            {shown.length > 0 && <CardWallet key={kind} accounts={shown} brands={brands} label={WALLET_LABEL} onOpen={show} />}
           </div>
         </div>
       )}
