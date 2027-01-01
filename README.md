@@ -82,7 +82,7 @@ If messages get no reply, look for lines starting with `whatsapp:` in the Vercel
 
 The phone forwards bank and e-wallet notifications to `/api/notifikasi`, and clear transactions are recorded without a tap. iPhone uses the notification trigger in Shortcuts (iOS 27 or later); Android uses MacroDroid (the free version is enough). Notifications are read by fixed rules in `src/lib/notifikasi/parse.ts`, not by an AI service.
 
-1. **Supabase → SQL Editor**: run [`supabase/migrations/20261231120000_notifikasi.sql`](supabase/migrations/20261231120000_notifikasi.sql). Safe to run more than once.
+1. **Supabase → SQL Editor**: run [`supabase/migrations/20261231120000_notifikasi.sql`](supabase/migrations/20261231120000_notifikasi.sql). Safe to run more than once. For the *Tanya dulu* option, then run [`supabase/migrations/20270101000000_notifikasi_konfirmasi.sql`](supabase/migrations/20270101000000_notifikasi_konfirmasi.sql).
 2. **Vercel → Environment Variables**: add `SUPABASE_SECRET_KEY` if WhatsApp has not already added it, then redeploy.
 3. **App → Pengaturan → Pencatatan otomatis**: tap *Buat kunci dan mulai* and follow the steps on that page, on each phone, from each person's own login.
 
@@ -94,6 +94,7 @@ How a notification is handled:
 | Unknown account, top-up, cash withdrawal, card payment, transfer to a family member, several amounts | Waits in *Perlu dicek* and is not counted until answered |
 | Same type, amount and date already recorded by WhatsApp, by hand or by another app | Waits in *Perlu dicek* as a possible duplicate |
 | Promo, OTP, failed or pending payment, bill reminder | Ignored, nothing stored |
+| *Tanya dulu sebelum mencatat* is on for that person | Clear transactions wait too: the app sends a notification, one tap on *Catat* records it |
 
 Limits: a transaction with no notification cannot be seen, amounts must be in rupiah, and the date is the day the notification arrives. Cashback amounts are ignored.
 

@@ -5,7 +5,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { formatDate, rupiah, todayJakarta } from "@/lib/format";
-import { isPushEndpoint, pushKeys } from "@/lib/push";
+import { isPushEndpoint, pushKeys, sendPush } from "@/lib/push";
 
 export type ActionResult = {
   ok?: boolean;
@@ -642,6 +642,17 @@ export async function deletePushSubscription(endpoint: string): Promise<ActionRe
   return error ? { error: error.message } : { ok: true };
 }
 
+/** Kirim satu notifikasi ke perangkat ini, supaya pengguna bisa memastikan notifikasinya sampai. */
+export async function sendTestPush(endpoint: string): Promise<ActionResult> {
+  await getSession();
+  const supabase = await createClient();
+  const [keys, { data: device }] = await Promise.all([pushKeys(), supabase.from("push_subscriptions").select("endpoint, p256dh, auth").eq("endpoint", String(endpoint)).maybeSingle()]);
+  if (!keys) return { error: "Notifikasi belum disiapkan di server." };
+  const result = device ? await sendPush(keys, device, { title: "Notifikasi sudah sampai", body: "HP ini siap menerima konfirmasi transaksi.", url: "/otomatis", tag: "uji" }) : "gone";
+  if (result === "gone") return { error: "HP ini tidak terdaftar lagi. Matikan saklar notifikasinya, lalu nyalakan kembali." };
+  return result === "sent" ? { ok: true } : { error: "Layanan notifikasi menolak kiriman. Coba lagi sebentar lagi." };
+}
+
 // ---------------------------------------------------------------- Wishlist
 const urlSchema = z.preprocess(
   (v) => (typeof v === "string" ? v.trim() || null : null),
@@ -857,6 +868,32 @@ export async function resolveNotif(input: z.input<typeof resolveSchema>): Promis
   });
   if (error) return { error: error.message };
   revalidateAll();
+  return { ok: true };
+}
+
+/** Catat apa adanya yang hanya menunggu konfirmasi. Yang meragukan tetap harus dibuka satu per satu. */
+export async function confirmNotifs(ids: string[]): Promise<ActionResult> {
+  await getSession();
+  const v = z.array(z.string().uuid()).min(1).max(50).safeParse(ids);
+  if (!v.success) return { error: "Notifikasi tidak ditemukan." };
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("notification_inbox").select("id, type, account_id, category_id").in("id", v.data).eq("status", "pending").eq("reason", "confirm");
+  if (error) return { error: error.message };
+  let failed = 0;
+  for (const n of data) {
+    const { error: e } = await supabase.rpc("notif_resolve", { p_id: n.id, p_type: n.type, p_account_id: n.account_id, p_to_account_id: null, p_category_id: n.category_id });
+    if (e) failed++;
+  }
+  revalidateAll();
+  return failed ? { error: `${failed} transaksi belum tercatat. Buka satu per satu untuk memeriksanya.` } : { ok: true };
+}
+
+export async function setNotifConfirm(on: boolean): Promise<ActionResult> {
+  await getSession();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("notif_set_confirm", { p_on: on === true });
+  if (error) return { error: error.message };
+  revalidatePath("/otomatis");
   return { ok: true };
 }
 
