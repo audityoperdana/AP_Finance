@@ -27,11 +27,10 @@
     linear-gradient(135deg, var(--c1), var(--c2));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 -4px 18px rgba(0, 0, 0, 0.35);
   transform: translateY(var(--rest));
-  transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
-  transition-delay: calc(var(--k) * 30ms);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1); /* menutup seirama dengan tinggi dompet, supaya kartu tidak melompat ke atas */
 }
 .card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.28) 48%, transparent 58%); transform: translateX(-70%); transition: transform 1s ease; pointer-events: none; }
-.wallet[data-open] .card { transform: translateY(var(--fan)); transition-delay: calc((var(--n) - 1 - var(--k)) * 30ms); }
+.wallet[data-open] .card { transform: translateY(var(--fan)); transition-timing-function: cubic-bezier(0.3, 1.3, 0.5, 1); transition-delay: calc((var(--n) - 1 - var(--k)) * 30ms); }
 /* Kartu terangkat: seluruh mukanya di atas saku, dan tetap menutupi tempat asalnya supaya kursor tidak lepas */
 .wallet[data-open] .card[data-up] { transform: translateY(min(calc(12px - var(--card-h)), calc(var(--fan) - 14px))); z-index: 5; transition-delay: 0s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 -4px 18px rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.5); }
 .card[data-up]::after { transform: translateX(70%); }
