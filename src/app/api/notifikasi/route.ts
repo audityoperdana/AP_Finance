@@ -19,7 +19,8 @@ const reply = (hasil: string, status = 200) => NextResponse.json({ hasil }, { st
 /** JSON dari Shortcuts, atau teks: baris 1 aplikasi, baris 2 judul, sisanya isi (MacroDroid tidak meng-escape JSON). */
 function read(raw: string, contentType: string): Notification | null {
   if (contentType.includes("json")) {
-    try { return Body.parse(JSON.parse(raw)); } catch { return null; }
+    // Nama kolom diketik orang di Shortcuts, jadi "App" dan "app " dianggap sama dengan "app".
+    try { return Body.parse(Object.fromEntries(Object.entries(JSON.parse(raw) as object).map(([k, v]) => [k.trim().toLowerCase(), v]))); } catch { return null; }
   }
   const [app = "", title = "", ...rest] = raw.split(/\r?\n/);
   return { app: app.trim(), title: title.trim(), body: rest.join("\n").trim() };
