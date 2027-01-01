@@ -6,11 +6,11 @@ import { IconTile, InlineField, ListGroup, RowContent, Segmented, Sheet, inlineI
 import { Alert, Button } from "@/components/ui";
 import { formatDate, rupiah } from "@/lib/format";
 import type { TxnType } from "@/lib/types";
-import { dismissNotif, resolveNotif } from "@/app/(app)/actions";
+import { confirmNotifs, dismissNotif, resolveNotif } from "@/app/(app)/actions";
 
 export interface InboxItem {
   id: string; source: string; body: string | null; type: "income" | "expense"; amount: number; occurred_on: string;
-  description: string | null; account_id: string | null; category_id: string | null; reason: "account" | "transfer" | "amount" | "duplicate";
+  description: string | null; account_id: string | null; category_id: string | null; reason: "account" | "transfer" | "amount" | "duplicate" | "confirm";
 }
 type Option = { id: string; name: string };
 type Cat = Option & { kind: "income" | "expense" };
@@ -19,29 +19,38 @@ const REASON: Record<InboxItem["reason"], { short: string; long: string }> = {
   account: { short: "Akun belum dikenal", long: "Pilih akunnya sekali. Notifikasi berikutnya dari aplikasi ini langsung tercatat." },
   transfer: { short: "Mungkin pindah dana", long: "Kalau uangnya pindah antar akun sendiri, simpan sebagai Transfer supaya tidak terhitung pengeluaran." },
   amount: { short: "Ada beberapa nominal", long: "Notifikasi ini memuat lebih dari satu nominal. Kalau nominalnya salah, abaikan lalu catat manual." },
-  duplicate: { short: "Mungkin sudah dicatat", long: "Sudah ada transaksi dengan nominal dan tanggal yang sama. Kalau itu transaksi yang sama, pilih Abaikan." },
+  duplicate: { short: "Mungkin sudah dicatat", long: "Sudah ada transaksi atau notifikasi lain dengan nominal dan tanggal yang sama. Kalau itu transaksi yang sama, pilih Abaikan." },
+  confirm: { short: "Menunggu konfirmasi", long: "Kalau sudah sesuai, tekan Catat." },
 };
 
-export function InboxList({ items, accounts, categories }: { items: InboxItem[]; accounts: Option[]; categories: Cat[] }) {
-  const [openId, setOpenId] = useState<string | null>(null);
+export function InboxList({ items, accounts, categories, initialId = null }: { items: InboxItem[]; accounts: Option[]; categories: Cat[]; initialId?: string | null }) {
+  const [openId, setOpenId] = useState<string | null>(initialId);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const ready = items.filter((i) => i.reason === "confirm");
+  const confirm = (ids: string[]) => start(async () => setError((await confirmNotifs(ids))?.error ?? null));
+  const nameOf = (list: Option[], id: string | null) => list.find((o) => o.id === id)?.name;
   const item = items.find((i) => i.id === openId) ?? null;
   return (
     <>
+      {error && <div className="mb-2"><Alert tone="neg">{error}</Alert></div>}
       <ListGroup>
         {items.map((i) => (
-          <li key={i.id}>
-            <button type="button" onClick={() => setOpenId(i.id)} className="block w-full hover:bg-ink/5">
+          <li key={i.id} className="flex items-center">
+            <button type="button" onClick={() => setOpenId(i.id)} className="block min-w-0 flex-1 hover:bg-ink/5">
               <RowContent
                 icon={i.type === "income" ? <IconTile icon={ArrowDownLeft} fg="#14532d" bg="#dcf2e3" /> : <IconTile icon={ArrowUpRight} fg="#8e0a16" bg="#fbe3e0" />}
                 title={i.description ?? i.source}
-                subtitle={REASON[i.reason].short}
+                subtitle={i.reason === "confirm" ? [nameOf(accounts, i.account_id), nameOf(categories, i.category_id)].filter(Boolean).join(" · ") : REASON[i.reason].short}
                 value={rupiah(i.amount)}
-                chevron
+                chevron={i.reason !== "confirm"}
               />
             </button>
+            {i.reason === "confirm" && <button type="button" disabled={pending} onClick={() => confirm([i.id])} aria-label={`Catat ${i.description ?? i.source} ${rupiah(i.amount)}`} className="mr-3 min-h-11 shrink-0 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60">Catat</button>}
           </li>
         ))}
       </ListGroup>
+      {ready.length > 1 && <Button type="button" disabled={pending} onClick={() => confirm(ready.map((i) => i.id))} className="mt-3 w-full">{pending ? "Mencatat…" : `Catat semua (${ready.length})`}</Button>}
       <Sheet open={!!item} onClose={() => setOpenId(null)} title="Cek transaksi">
         {item && <ResolveForm key={item.id} item={item} accounts={accounts} categories={categories} onDone={() => setOpenId(null)} />}
       </Sheet>
@@ -103,7 +112,7 @@ function ResolveForm({ item, accounts, categories, onDone }: { item: InboxItem; 
       </ListGroup>
       <div className="grid grid-cols-2 gap-3">
         <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => dismissNotif(item.id))}>Abaikan</Button>
-        <Button type="button" disabled={pending} onClick={save}>{pending ? "Menyimpan…" : "Simpan"}</Button>
+        <Button type="button" disabled={pending} onClick={save}>{pending ? "Menyimpan…" : item.reason === "confirm" ? "Catat" : "Simpan"}</Button>
       </div>
     </div>
   );

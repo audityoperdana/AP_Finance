@@ -10,19 +10,22 @@ import { TagTile } from "@/components/app/notif-tiles";
 import { InboxList, type InboxItem } from "./inbox-list";
 import { ConnectPhone } from "./connect-phone";
 import { SourceList } from "./source-list";
+import { ConfirmFirst } from "./confirm-first";
 
 export const metadata = { title: "Pencatatan otomatis" };
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: Promise<{ cek?: string }> }) {
+  const { cek } = await searchParams;
   const session = await getSession();
   const supabase = await createClient();
-  const [accounts, categories, keyRes, pendingRes, recentRes, sourceRes, h] = await Promise.all([
+  const [accounts, categories, keyRes, pendingRes, recentRes, sourceRes, confirmRes, h] = await Promise.all([
     getAccounts(),
     getCategories(),
     supabase.from("notification_keys").select("created_at, last_seen_at").eq("user_id", session.userId).maybeSingle(),
     supabase.from("notification_inbox").select("id, source, body, type, amount, occurred_on, description, account_id, category_id, reason, created_at").eq("status", "pending").order("created_at", { ascending: false }).limit(50),
     supabase.from("notification_inbox").select("id, source, type, amount, description, transaction_id, created_at").eq("status", "recorded").not("transaction_id", "is", null).order("created_at", { ascending: false }).limit(10),
     supabase.from("notification_sources").select("source, account_id").order("source"),
+    supabase.from("notification_keys").select("confirm_first").eq("user_id", session.userId).maybeSingle(), // galat = migrasi konfirmasi belum dijalankan
     headers(),
   ]);
 
@@ -57,7 +60,7 @@ export default async function Page() {
             <div className="space-y-3">
               {pending.length > 0 && (
                 <div>
-                  <InboxList items={pending} accounts={active} categories={usable} />
+                  <InboxList key={cek} initialId={cek} items={pending} accounts={active} categories={usable} />
                   <p className="mt-1.5 px-4 text-xs leading-relaxed text-on-canvas-2">Belum dihitung di saldo sampai Anda memilih.</p>
                 </div>
               )}
@@ -77,6 +80,8 @@ export default async function Page() {
         )}
 
         <ConnectPhone endpoint={endpoint} connected={!!keyRes.data} lastSeen={keyRes.data?.last_seen_at ? formatDateTime(keyRes.data.last_seen_at) : null} />
+
+        {confirmRes.data && <ConfirmFirst on={confirmRes.data.confirm_first} />}
 
         {!!sourceRes.data?.length && (
           <ListSection onNavy title="Aplikasi dan akunnya" footer="Uang dari aplikasi di kiri dicatat pada akun di kanan.">
