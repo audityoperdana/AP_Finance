@@ -40,5 +40,5 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ a
     }];
   }));
 
-  return <CardsView cards={cards} brands={brands} members={members} details={details} isAdmin={session.role === "admin"} initialId={sp.akun} />;
+  return <CardsView cards={cards} brands={brands} members={members} details={details} familyName={session.familyName} isAdmin={session.role === "admin"} initialId={sp.akun} />;
 }

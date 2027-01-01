@@ -26,7 +26,7 @@ function Chip() {
 export type CardAccount = Pick<Account, "name" | "kind" | "brand" | "last4" | "card_network" | "card_theme">;
 
 /** Muka kartu ATM (rasio ISO 85,6 × 54 mm). Murni tampilan, bisa dipakai di mana saja. */
-export function BankCard({ account, brand, holder, corner }: { account: CardAccount; brand: Brand | undefined; holder?: string; /** Isi pojok kanan atas, menggantikan nama bank */ corner?: ReactNode }) {
+export function BankCard({ account, brand, holder }: { account: CardAccount; brand: Brand | undefined; holder?: string }) {
   const theme = cardTheme(brand, account.card_theme);
   const ink = theme.ink === "light" ? "#ffffff" : "#1d1503";
   const bankName = brand?.name ?? account.name;
@@ -37,7 +37,7 @@ export function BankCard({ account, brand, holder, corner }: { account: CardAcco
         <div className="flex items-start justify-between gap-3">
           <LogoPlate src={brand?.logo ?? null} name={bankName} />
           <p className="min-w-0 text-right text-[13px] leading-tight">
-            {corner ?? <><span className="block truncate font-semibold">{bankName}</span><span className="block">{CARD_TYPE[account.kind]}</span></>}
+            <span className="block truncate font-semibold">{bankName}</span><span className="block">{CARD_TYPE[account.kind]}</span>
           </p>
         </div>
         <div>

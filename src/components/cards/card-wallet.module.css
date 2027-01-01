@@ -1,0 +1,53 @@
+/* Diadaptasi dari "Wallet pocket cards · Outclass Kit": bentuk saku, tekstur, dan geraknya sama;
+   warna mengikuti rona halaman, jumlah kartu bebas, dan bisa dibuka dengan ketukan. */
+.frame { container-type: inline-size; width: 100%; max-width: 440px; margin-inline: auto; }
+.wallet {
+  --w: 100cqw;
+  --card-h: calc(var(--w) * 0.5423); /* lebar 86% dengan rasio kartu 1,586 */
+  --leather-1: color-mix(in srgb, var(--h-deep) 74%, #0a1020);
+  --leather-2: color-mix(in srgb, var(--h-deep) 36%, #060912);
+  position: relative;
+  height: calc(var(--card-h) + 32px + (var(--n) - 1) * var(--peek) + 8px);
+  transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.wallet[data-open] { height: max(calc(var(--card-h) * 2 + 16px), calc(var(--card-h) + 122px + (var(--n) - 1) * var(--step))); }
+
+.inner { position: absolute; inset: auto 0 0; height: calc(var(--card-h) + 52px); border-radius: 26px; background: linear-gradient(color-mix(in srgb, var(--h-deep) 26%, #05070d), #05070d); box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.05); }
+
+.card {
+  --rest: calc(var(--k) * var(--peek) * -1 - 6px);
+  --fan: calc(-80px - var(--k) * var(--step));
+  position: absolute; left: 7%; bottom: 20px; z-index: 1;
+  display: grid; grid-template-rows: auto 1fr auto;
+  width: 86%; height: var(--card-h); padding: 11px 16px 16px;
+  overflow: hidden; border-radius: 16px; text-align: left; cursor: pointer;
+  background:
+    repeating-linear-gradient(118deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 6px),
+    repeating-linear-gradient(62deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 9px),
+    linear-gradient(135deg, var(--c1), var(--c2));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 -4px 18px rgba(0, 0, 0, 0.35);
+  transform: translateY(var(--rest));
+  transition: transform 0.6s cubic-bezier(0.3, 1.3, 0.5, 1);
+  transition-delay: calc(var(--k) * 30ms);
+}
+.card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.28) 48%, transparent 58%); transform: translateX(-70%); transition: transform 1s ease; pointer-events: none; }
+.wallet[data-open] .card { transform: translateY(var(--fan)); transition-delay: calc((var(--n) - 1 - var(--k)) * 30ms); }
+/* Kartu terangkat: seluruh mukanya di atas saku, dan tetap menutupi tempat asalnya supaya kursor tidak lepas */
+.wallet[data-open] .card[data-up] { transform: translateY(min(calc(12px - var(--card-h)), calc(var(--fan) - 14px))); z-index: 5; transition-delay: 0s; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 -4px 18px rgba(0, 0, 0, 0.35), 0 16px 26px rgba(0, 0, 0, 0.5); }
+.card[data-up]::after { transform: translateX(70%); }
+.card:focus-visible { outline: 3px solid var(--color-on-canvas); outline-offset: 2px; }
+
+.chip { align-self: center; width: 42px; height: 32px; border-radius: 7px; background: linear-gradient(135deg, #f4dc9b, #b8913e 60%, #e8cd85); }
+.balance { display: flex; align-items: end; justify-content: space-between; gap: 12px; opacity: 0; transform: translateY(8px); transition: opacity 0.4s, transform 0.5s cubic-bezier(0.3, 1.3, 0.5, 1); }
+.card[data-up] .balance { opacity: 1; transform: none; transition-delay: 0.15s; }
+
+.pocket { position: absolute; inset: auto 0 0; z-index: 10; height: calc(var(--card-h) + 12px); filter: drop-shadow(0 -5px 10px rgba(0, 0, 0, 0.35)) drop-shadow(0 16px 22px rgba(5, 20, 60, 0.22)); pointer-events: none; }
+.pocket svg { display: block; width: 100%; height: 100%; }
+.pocket path { pointer-events: auto; }
+.front { position: absolute; inset: auto 0 0; height: calc(var(--card-h) - 32px); z-index: 11; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 12px 24px 26px; color: #ffffff; pointer-events: none; }
+.toggle { position: absolute; inset: 0; border-radius: 26px; pointer-events: auto; }
+.toggle:focus-visible { outline: 3px solid #ffffff; outline-offset: -8px; }
+.detail { scroll-margin-bottom: calc(env(safe-area-inset-bottom) + 110px); } /* tetap di atas bilah menu ponsel */
+.name { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.14), 0 -1px 0 rgba(0, 0, 0, 0.6); color: var(--h-text); }
+
+@media (prefers-reduced-motion: reduce) { .wallet, .wallet *, .wallet *::after { transition: none !important; } }

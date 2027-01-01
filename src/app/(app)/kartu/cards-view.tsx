@@ -5,7 +5,7 @@ import { useActionState, useEffect, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Pencil } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { CardCarousel } from "@/components/cards/card-carousel";
-import { CardStack } from "@/components/cards/card-stack";
+import { CardWallet } from "@/components/cards/card-wallet";
 import { AddOrb, TransferOrb } from "@/components/app/quick-actions";
 import { CardFields, type CardDraft } from "@/components/cards/card-fields";
 import { ListGroup, ListSection, RowContent, Sheet, inlineInputCls } from "@/components/ios";
@@ -24,8 +24,8 @@ export interface CardDetail {
   recent: { id: string; label: string; date: string; amount: number; incoming: boolean }[];
 }
 
-export function CardsView({ cards, brands, members, details, isAdmin, initialId }: { cards: Account[]; brands: Brand[]; members: Member[]; details: Record<string, CardDetail>; isAdmin: boolean; initialId?: string }) {
-  const [openId, setOpenId] = useState<string | null>(cards.some((c) => c.id === initialId) ? initialId! : null); // null = tumpukan
+export function CardsView({ cards, brands, members, details, familyName, isAdmin, initialId }: { familyName: string; cards: Account[]; brands: Brand[]; members: Member[]; details: Record<string, CardDetail>; isAdmin: boolean; initialId?: string }) {
+  const [openId, setOpenId] = useState<string | null>(cards.some((c) => c.id === initialId) ? initialId! : null); // null = dompet
   const [kind, setKind] = useState<AccountKind | "all">("all");
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
@@ -75,7 +75,7 @@ export function CardsView({ cards, brands, members, details, isAdmin, initialId 
                 <ChevronDown size={18} className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2" aria-hidden />
               </div>
             )}
-            <CardStack accounts={shown} brands={brands} owners={owners} onOpen={show} />
+            {shown.length > 0 && <CardWallet key={kind} accounts={shown} brands={brands} label={familyName} onOpen={show} />}
           </div>
         </div>
       )}
