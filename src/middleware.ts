@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/masuk", "/daftar", "/auth"];
+const PUBLIC_PATHS = ["/masuk", "/daftar", "/auth", "/privasi"];
 
 function setupErrorPage() {
   const html = `<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Konfigurasi belum lengkap</title>
@@ -17,7 +17,8 @@ function setupErrorPage() {
 export async function middleware(request: NextRequest) {
   // Webhook WhatsApp dipanggil server Meta tanpa sesi login; keasliannya dicek lewat tanda tangan di rute itu.
   // Penerima notifikasi dipanggil HP tanpa sesi login; rute itu memeriksa kunci pribadi anggota.
-  if (request.nextUrl.pathname === "/api/whatsapp" || request.nextUrl.pathname === "/api/notifikasi") return NextResponse.next();
+  // Pengingat harian dipanggil Vercel Cron, juga tanpa sesi.
+  if (["/api/whatsapp", "/api/pengingat", "/api/notifikasi"].includes(request.nextUrl.pathname)) return NextResponse.next();
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return setupErrorPage();
   let response = NextResponse.next({ request });
   const supabase = createServerClient(
@@ -53,5 +54,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };

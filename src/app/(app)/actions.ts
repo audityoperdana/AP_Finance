@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
-import { formatDate, rupiah } from "@/lib/format";
+import { formatDate, rupiah, todayJakarta } from "@/lib/format";
+import { isPushEndpoint, pushKeys } from "@/lib/push";
 
 export type ActionResult = {
   ok?: boolean;
@@ -185,6 +186,18 @@ const accountSchema = z.object({
   owner_user_id: optUuid,
 });
 
+const optSlug = z.preprocess((v) => (v === "" || v == null ? null : v), z.string().regex(/^[a-z0-9-]{1,60}$/, "Logo tidak valid").nullable());
+/** Tampilan kartu. Hanya 4 digit terakhir yang diterima, nomor lengkap tidak pernah disimpan. */
+const cardSchema = z.object({
+  brand: optSlug,
+  last4: z.preprocess((v) => (v === "" || v == null ? null : v), z.string().regex(/^\d{4}$/, "Isi tepat 4 digit terakhir nomor kartu atau rekening").nullable()),
+  card_network: z.preprocess((v) => (v === "" || v == null ? null : v), z.enum(["visa", "mastercard", "gpn", "jcb"]).nullable()),
+  card_theme: z.preprocess((v) => (v === "" || v == null ? null : v), z.string().regex(/^[a-z]{1,20}$/).nullable()),
+});
+const MIGRATION_HINT = "Fitur ini belum aktif. Jalankan file migrasi 20261231000000_cards_subscriptions.sql di Supabase SQL Editor, lalu coba lagi.";
+/** Kolom/tabel belum ada = migrasi terbaru belum dijalankan. */
+const dbError = (e: { code?: string; message: string }) => (["42703", "42P01", "PGRST204", "PGRST205"].includes(e.code ?? "") ? MIGRATION_HINT : e.message);
+
 export async function saveAccount(_: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await getSession();
   if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengelola akun." };
@@ -193,6 +206,8 @@ export async function saveAccount(_: ActionResult, formData: FormData): Promise<
     opening_balance: String(formData.get("opening_balance") ?? "0").replace(/[^\d]/g, "") || "0",
   });
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const card = cardSchema.safeParse(Object.fromEntries(formData.entries()));
+  if (!card.success) return { error: card.error.issues[0].message };
   const v = parsed.data;
   const isLiability = v.kind === "credit_card" || v.kind === "loan";
   const row = {
@@ -203,15 +218,30 @@ export async function saveAccount(_: ActionResult, formData: FormData): Promise<
     opening_date: v.opening_date,
     credit_limit: v.kind === "credit_card" ? v.credit_limit : null,
     owner_user_id: v.owner_user_id,
+    ...Object.fromEntries(Object.entries(card.data).filter(([, x]) => x !== null)),
   };
   const supabase = await createClient();
   const id = formData.get("id");
   const { error } = id
     ? await supabase.from("accounts").update(row).eq("id", String(id))
     : await supabase.from("accounts").insert({ ...row, family_id: session.familyId });
-  if (error) return { error: error.code === "23505" ? "Nama akun sudah dipakai." : error.message };
+  if (error) return { error: error.code === "23505" ? "Nama akun sudah dipakai." : dbError(error) };
   revalidateAll();
   return { ok: true };
+}
+
+/** Ubah nama dan tampilan kartu. Jenis akun dan saldo tidak tersentuh. */
+export async function saveCard(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah kartu." };
+  const parsed = cardSchema.extend({ id: z.string().uuid(), name: z.string().trim().min(1, "Nama akun wajib diisi").max(60) }).safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id, ...row } = parsed.data;
+  const supabase = await createClient();
+  const { error } = await supabase.from("accounts").update(row).eq("id", id).eq("family_id", session.familyId);
+  if (error) return { error: error.code === "23505" ? "Nama akun sudah dipakai." : dbError(error) };
+  revalidateAll();
+  return { ok: true, message: `${row.name} diperbarui.` };
 }
 
 export async function setAccountArchived(_: ActionResult, formData: FormData): Promise<ActionResult> {
@@ -501,6 +531,115 @@ export async function unpayBill(_: ActionResult, formData: FormData): Promise<Ac
   if (error) return { error: error.message };
   revalidateAll();
   return { ok: true, message: "Tanda lunas dibatalkan dan transaksinya dibatalkan." };
+}
+
+// ---------------------------------------------------------------- Langganan
+const subscriptionSchema = z.object({
+  id: optUuid,
+  name: z.string().trim().min(1, "Nama langganan wajib diisi").max(80),
+  brand: optSlug,
+  amount: z.preprocess((v) => String(v ?? "").replace(/[^\d]/g, ""), amountSchema),
+  frequency: z.enum(["monthly", "yearly"]),
+  next_date: dateSchema,
+  category_id: z.string().uuid("Pilih kategori pengeluaran"),
+  pay_from_account_id: optUuid,
+  notes: optText(280),
+});
+
+export async function saveSubscription(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengatur langganan." };
+  const parsed = subscriptionSchema.safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const { id, next_date, ...row } = parsed.data;
+  // Jadwal hanya berubah bila tanggal atau frekuensinya diubah, supaya tagihan bulan lalu yang belum dibayar tidak hilang.
+  const sameDate = !!id && formData.get("initial_date") === next_date;
+  const sameSchedule = sameDate && formData.get("initial_frequency") === row.frequency;
+  const schedule = sameSchedule ? {} : { start_month: `${next_date.slice(0, 7)}-01`, ...(sameDate ? {} : { due_day: Number(next_date.slice(8, 10)) }) };
+  const supabase = await createClient();
+  const { error } = id
+    ? await supabase.from("bills").update({ ...row, ...schedule }).eq("id", id).eq("family_id", session.familyId).eq("kind", "subscription")
+    : await supabase.from("bills").insert({ ...row, ...schedule, kind: "subscription", family_id: session.familyId });
+  if (error) return { error: dbError(error) };
+  revalidateAll();
+  return { ok: true, message: id ? `${row.name} diperbarui.` : `${row.name} ditambahkan.` };
+}
+
+export async function setSubscriptionPaused(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat menjeda langganan." };
+  const id = z.string().uuid().safeParse(formData.get("id"));
+  if (!id.success) return { error: "Data tidak valid" };
+  const pause = formData.get("pause") === "1";
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("bills")
+    .update(pause ? { paused_at: new Date().toISOString() } : { paused_at: null, active_from: todayJakarta() })
+    .eq("id", id.data).eq("family_id", session.familyId).eq("kind", "subscription").select("name");
+  if (error) return { error: dbError(error) };
+  if (!data?.length) return { error: "Langganan tidak ditemukan." };
+  revalidateAll();
+  return { ok: true, message: pause ? `${data[0].name} dijeda. Tidak ada tagihan dan pengingat sampai dilanjutkan.` : `${data[0].name} aktif lagi.` };
+}
+
+// ---------------------------------------------------------------- Pustaka logo
+const logoSchema = z.preprocess(
+  (v) => (v === "" || v == null ? null : v),
+  z.string().max(90_000, "Gambar terlalu besar").regex(/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/, "Gambar tidak valid").nullable(),
+);
+
+/** Tambah bank/aplikasi sendiri, atau ganti logo bawaan (bila slug-nya diisi). savedId = slug. */
+export async function saveBrand(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengatur logo." };
+  const parsed = z
+    .object({ slug: optSlug, name: z.string().trim().min(1, "Nama wajib diisi").max(60), kind: z.enum(["bank", "wallet", "app"]), logo: logoSchema })
+    .safeParse(Object.fromEntries(formData.entries()));
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const v = parsed.data;
+  const base = v.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 50) || "logo";
+  const slug = v.slug ?? `${base}-${crypto.randomUUID().slice(0, 6)}`;
+  const supabase = await createClient();
+  const { error } = await supabase.from("brands").upsert({ ...v, slug, family_id: session.familyId }, { onConflict: "family_id,slug" });
+  if (error) return { error: dbError(error) };
+  revalidateAll();
+  return { ok: true, savedId: slug, message: `Logo ${v.name} disimpan.` };
+}
+
+export async function deleteBrand(_: ActionResult, formData: FormData): Promise<ActionResult> {
+  const session = await getSession();
+  if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengatur logo." };
+  const slug = optSlug.safeParse(formData.get("slug"));
+  if (!slug.success || !slug.data) return { error: "Data tidak valid" };
+  const supabase = await createClient();
+  const { error } = await supabase.from("brands").delete().eq("slug", slug.data).eq("family_id", session.familyId);
+  if (error) return { error: dbError(error) };
+  revalidateAll();
+  return { ok: true, message: "Logo milik keluarga dihapus." };
+}
+
+// ---------------------------------------------------------------- Notifikasi
+/** Kunci publik untuk berlangganan notifikasi. null = kunci server Supabase atau migrasinya belum ada. */
+export async function getPushPublicKey(): Promise<string | null> {
+  await getSession();
+  return (await pushKeys())?.publicKey ?? null;
+}
+
+export async function savePushSubscription(input: unknown): Promise<ActionResult> {
+  await getSession();
+  const parsed = z
+    .object({ endpoint: z.string().max(1000).refine(isPushEndpoint, "Layanan notifikasi peramban ini tidak dikenal."), keys: z.object({ p256dh: z.string().min(1).max(200), auth: z.string().min(1).max(100) }) })
+    .safeParse(input);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  const { error } = await supabase.from("push_subscriptions").insert({ endpoint: parsed.data.endpoint, ...parsed.data.keys });
+  return error ? { error: dbError(error) } : { ok: true };
+}
+
+export async function deletePushSubscription(endpoint: string): Promise<ActionResult> {
+  await getSession();
+  const supabase = await createClient();
+  const { error } = await supabase.from("push_subscriptions").delete().eq("endpoint", String(endpoint));
+  return error ? { error: error.message } : { ok: true };
 }
 
 // ---------------------------------------------------------------- Wishlist

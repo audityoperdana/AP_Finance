@@ -3,7 +3,8 @@
 import { MONTHS, MONTHS_SHORT } from "../format";
 
 export interface NamedCategory { id: string; kind: "income" | "expense"; name: string }
-export interface NamedAccount { id: string; name: string }
+export type AccountKindName = "cash" | "bank" | "e_wallet" | "savings" | "credit_card" | "loan";
+export interface NamedAccount { id: string; name: string; kind: AccountKindName; owner_user_id: string | null }
 
 export interface Draft {
   type: "income" | "expense";
@@ -13,7 +14,11 @@ export interface Draft {
   category_id: string | null;
   account_id: string | null;
 }
-export type LineResult = { ok: true; draft: Draft } | { ok: false; reason: "no_amount" | "many_amounts" | "transfer" | "bad_date"; text: string };
+export type LineResult =
+  | { ok: true; draft: Draft }
+  | { ok: false; reason: "no_amount" | "many_amounts" | "transfer" | "bad_date"; text: string }
+  | { ok: false; reason: "no_account"; text: string; asked: string }
+  | { ok: false; reason: "many_accounts"; text: string; asked: string; options: NamedAccount[] };
 
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const hasPhrase = (text: string, phrase: string) => !!phrase && ` ${text} `.includes(` ${phrase} `);
@@ -137,16 +142,115 @@ export function matchCategory(text: string, categories: NamedCategory[]): NamedC
   return tie ? null : best;
 }
 
-/** Nama akun lengkap ("bca ayah") atau satu katanya ("bca"), asal hanya menunjuk satu akun. */
-export function matchAccount(text: string, accounts: NamedAccount[]): { account: NamedAccount; phrase: string } | null {
+// ------------------------------------------------------------------ Akun ("bayar pakai apa")
+// Nama bank/e-wallet dan sebutan lainnya. Sebutan `loose` juga kata sehari-hari ("dana darurat", "belajar mandiri"),
+// jadi hanya dianggap akun setelah "pakai/dari/via" dan sejenisnya, atau di akhir pesan bila akunnya memang ada.
+const PROVIDERS: { name: string; words: string[]; loose?: string[] }[] = [
+  { name: "BCA", words: ["bca", "mybca", "klikbca"] },
+  { name: "blu", words: ["blu bca"], loose: ["blu"] },
+  { name: "Mandiri", words: ["livin", "bank mandiri"], loose: ["mandiri"] },
+  { name: "BNI", words: ["bni", "wondr"] },
+  { name: "BRI", words: ["bri", "brimo"] },
+  { name: "BSI", words: ["bsi", "byond"] },
+  { name: "BTN", words: ["btn"] },
+  { name: "Sinar Mas", words: ["sinarmas", "sinar mas", "simobi"] },
+  { name: "CIMB Niaga", words: ["cimb", "cimb niaga", "octo"] },
+  { name: "Permata", words: ["permatabank", "bank permata"], loose: ["permata"] },
+  { name: "Danamon", words: ["danamon"] },
+  { name: "OCBC", words: ["ocbc", "nyala"] },
+  { name: "Maybank", words: ["maybank"] },
+  { name: "Panin", words: ["panin"] },
+  { name: "Jago", words: ["bank jago"], loose: ["jago"] },
+  { name: "SeaBank", words: ["seabank", "sea bank"] },
+  { name: "Jenius", words: ["btpn"], loose: ["jenius"] },
+  { name: "Neobank", words: ["neobank", "bank neo"], loose: ["neo"] },
+  { name: "GoPay", words: ["gopay", "go pay"] },
+  { name: "GoPay Later", words: ["gopay later", "gopaylater"] },
+  { name: "OVO", words: ["ovo"] },
+  { name: "DANA", words: [], loose: ["dana"] },
+  { name: "ShopeePay", words: ["shopeepay", "shopee pay", "spay"] },
+  { name: "SPayLater", words: ["spaylater", "shopee paylater", "shopeepay later"] },
+  { name: "LinkAja", words: ["linkaja", "link aja"] },
+  { name: "Kredivo", words: ["kredivo"] },
+  { name: "Akulaku", words: ["akulaku"] },
+];
+const PREP = "pakai|pake|pk|via|lewat|dgn|dengan|dari";
+const FILLER = "rekening|rek|bank|saldo|atm|qris|debit|debet|kartu|kredit|credit|card|cc|kk";
+const CREDIT_RE = new RegExp(`\\b(?:kartu kredit|credit card|cc)\\b|\\b(?:${PREP}) kk\\b`);
+const CASH_RE = /\b(?:tunai|cash|kontan)\b/;
+
+export type AccountMatch =
+  | { kind: "one"; account: NamedAccount; phrase: string }
+  | { kind: "none"; asked: string }
+  | { kind: "many"; asked: string; options: NamedAccount[] };
+
+const providerOf = (name: string): string | null => {
+  const t = norm(name);
+  let best: { name: string; length: number } | null = null;
+  for (const p of PROVIDERS) for (const w of [...p.words, ...(p.loose ?? [])]) {
+    if (hasPhrase(t, w) && w.length > (best?.length ?? 0)) best = { name: p.name, length: w.length };
+  }
+  return best?.name ?? null;
+};
+
+/** Akun yang disebut di pesan. null = tidak menyebut akun, jadi pakai akun bawaan. */
+export function matchAccount(text: string, accounts: NamedAccount[], userId?: string): AccountMatch | null {
   const t = norm(text);
-  const full = accounts.filter((a) => hasPhrase(t, norm(a.name))).sort((a, b) => b.name.length - a.name.length)[0];
-  if (full) return { account: full, phrase: norm(full.name) };
-  // Satu kata hanya sah setelah "pakai/dari/via", supaya "kopi ayah" tidak dianggap akun "BCA Ayah".
-  const m = t.match(/\b(?:pakai|pake|pk|dari|via|lewat|dgn|dengan|ke) (\w+)/);
+  const credit = CREDIT_RE.test(t);
+  const pick = (hits: NamedAccount[], asked: string, phrase: string): AccountMatch => {
+    // Suami dan istri bisa sama-sama punya BCA: dahulukan milik pengirim pesan.
+    const mine = hits.filter((a) => userId && a.owner_user_id === userId);
+    const left = mine.length ? mine : hits;
+    if (left.length === 1) return { kind: "one", account: left[0], phrase };
+    return left.length ? { kind: "many", asked, options: left } : { kind: "none", asked };
+  };
+
+  const pool = credit ? accounts.filter((a) => a.kind === "credit_card") : accounts;
+  // Akun bernama "DANA" ikut aturan `loose`, supaya "dana darurat" tidak terbaca sebagai akun.
+  const loose = (a: NamedAccount) => PROVIDERS.some((p) => p.loose?.includes(norm(a.name)));
+  const full = pool.filter((a) => !loose(a) && hasPhrase(t, norm(a.name))).sort((a, b) => norm(b.name).length - norm(a.name).length);
+  if (full.length) {
+    const phrase = norm(full[0].name);
+    return pick(full.filter((a) => norm(a.name) === phrase), full[0].name, phrase);
+  }
+
+  // Bank/e-wallet: yang didahului "pakai/via/dari" menang, lalu sebutan terpanjang ("gopay later" di atas "gopay").
+  const tail = ` ${norm(findAmounts(text).reduce((rest, a) => rest.replace(a.match, " "), text))}`; // "kopi mandiri 20rb"
+  let found: { name: string; word: string; explicit: boolean; loose: boolean } | null = null;
+  for (const p of PROVIDERS) for (const [words, loose] of [[p.words, false], [p.loose ?? [], true]] as const) for (const word of words) {
+    if (!hasPhrase(t, word)) continue;
+    const prefixed = new RegExp(`\\b(?:${PREP}) (?:(?:${FILLER}) )*${word}\\b`).test(t);
+    const last = tail.endsWith(` ${word}`);
+    if (loose && !prefixed && !last) continue;
+    const explicit = prefixed || (last && !loose);
+    if (!found || Number(explicit) > Number(found.explicit) || (explicit === found.explicit && word.length > found.word.length)) found = { name: p.name, word, explicit, loose };
+  }
+  if (found) {
+    const { name, word, explicit } = found;
+    const hits = pool.filter((a) => providerOf(a.name) === name);
+    // "pakai bca" berarti rekening BCA; kartu kreditnya disebut "kartu kredit bca".
+    const plain = credit ? hits : hits.filter((a) => a.kind !== "credit_card");
+    if (hits.length || explicit || credit) return pick(plain.length ? plain : hits, credit ? `kartu kredit ${name}` : name, word);
+  } else if (credit) return pick(pool, "kartu kredit", "");
+  else if (CASH_RE.test(t)) return pick(accounts.filter((a) => a.kind === "cash"), "tunai", t.match(CASH_RE)![0]);
+
+  // Satu kata dari nama akun hanya sah setelah "pakai/dari/via", supaya "kopi ayah" tidak dianggap akun "BCA Ayah".
+  const m = t.match(new RegExp(`\\b(${PREP}|ke) (?:(?:${FILLER}) )*(\\w+)`));
   if (!m) return null;
-  const hits = accounts.filter((a) => norm(a.name).split(" ").includes(m[1]));
-  return hits.length === 1 ? { account: hits[0], phrase: m[1] } : null;
+  const hits = accounts.filter((a) => norm(a.name).split(" ").includes(m[2]));
+  if (!hits.length) return null;
+  const match = pick(hits, m[2], m[2]);
+  // "uang dari ayah" biasanya orangnya, bukan akunnya.
+  return match.kind === "many" && /^(dari|ke|dengan|dgn)$/.test(m[1]) ? null : match;
+}
+
+/** Buang "pakai BCA" dari keterangan; akunnya sudah tercatat sendiri. */
+function dropAccount(text: string, phrase: string): string {
+  const words = phrase.split(" ").filter(Boolean).join("[\\s.-]*");
+  const re = words
+    ? new RegExp(`\\b(?:${PREP})\\s+(?:(?:${FILLER})\\s+)*${words}\\b`, "i")
+    : new RegExp(`\\b(?:${PREP})\\s+(?:kartu kredit|credit card|cc|kk)\\b`, "i");
+  return text.replace(re, " ");
 }
 
 // ------------------------------------------------------------------ Satu baris pesan
@@ -155,11 +259,18 @@ const EXPENSE_RE = /\b(bayar|beli|belanja|buat|untuk|pengeluaran|keluar)\b/i;
 // Pindah uang antar akun dan bayar kartu kredit bukan pengeluaran; kalau dicatat di sini jadi terhitung dua kali.
 const TRANSFER_RE = /\b(tarik tunai|ambil atm|setor tunai|top ?up|isi saldo|pindah(?:in|kan)? (?:uang|dana|saldo)|nabung|bayar (?:tagihan )?(?:kartu kredit|cc|paylater))\b/i;
 
-export function parseLine(line: string, ctx: { today: string; categories: NamedCategory[]; accounts: NamedAccount[] }): LineResult {
+export function parseLine(line: string, ctx: { today: string; categories: NamedCategory[]; accounts: NamedAccount[]; userId?: string }): LineResult {
   const text = line.replace(/\s+/g, " ").trim();
   if (TRANSFER_RE.test(text)) return { ok: false, reason: "transfer", text };
-  const acc = matchAccount(text, ctx.accounts);
-  if (acc && /\b(transfer|trf|tf)\b/i.test(text) && hasPhrase(norm(text), `ke ${acc.phrase}`)) return { ok: false, reason: "transfer", text };
+  let source = text;
+  if (/\b(transfer|trf|tf)\b/i.test(text)) {
+    const to = text.match(/\bke\s+.*?(?=\s+(?:pakai|pake|pk|via|lewat|dari)\s|$)/i)?.[0];
+    if (to) {
+      if (matchAccount(to, ctx.accounts)?.kind === "one") return { ok: false, reason: "transfer", text };
+      source = text.replace(to, " "); // "transfer ke bni ibu": BNI itu tujuan, bukan asal uangnya
+    }
+  }
+  const acc = matchAccount(takeDate(source, ctx.today)?.rest ?? source, ctx.accounts, ctx.userId);
 
   const dated = takeDate(text, ctx.today);
   if (!dated) return { ok: false, reason: "bad_date", text };
@@ -169,7 +280,11 @@ export function parseLine(line: string, ctx: { today: string; categories: NamedC
   const { value, match } = amounts[0];
   if (value > 999_999_999_999) return { ok: false, reason: "no_amount", text };
 
-  const words = dated.rest.replace(match, " ").replace(/\s+/g, " ").trim();
+  if (acc?.kind === "none") return { ok: false, reason: "no_account", text, asked: acc.asked };
+  if (acc?.kind === "many") return { ok: false, reason: "many_accounts", text, asked: acc.asked, options: acc.options };
+
+  const spoken = dated.rest.replace(match, " ").replace(/\s+/g, " ");
+  const words = (acc ? dropAccount(spoken, acc.phrase) : spoken).replace(/\s+/g, " ").trim();
   const expenseCats = ctx.categories.filter((c) => c.kind === "expense");
   const incomeCats = ctx.categories.filter((c) => c.kind === "income");
   const income = matchCategory(words, incomeCats);

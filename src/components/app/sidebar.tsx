@@ -4,15 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
 import { LogOut, Wallet } from "lucide-react";
-import { NAV_GROUPS, NAV_ITEMS, isActive } from "./nav-items";
+import { NAV_GROUPS, NAV_HUE, NAV_ITEMS, isActive } from "./nav-items";
 import { signOut } from "@/app/(auth)/actions";
 
 export function Sidebar({ familyName, displayName, role }: { familyName: string; displayName: string; role: string }) {
   const pathname = usePathname();
   return (
-    <aside className="sticky top-3 hidden w-64 shrink-0 flex-col glass-dark m-3 h-[calc(100dvh-1.5rem)] rounded-[1.75rem] lg:flex">
+    <aside className="sticky top-3 hidden w-64 shrink-0 flex-col glass-dark glass-side m-3 h-[calc(100dvh-1.5rem)] rounded-[1.75rem] lg:flex">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <span className="grid size-9 place-items-center rounded-xl bg-white text-brand" aria-hidden><Wallet size={18} /></span>
+        <span className="grid size-9 place-items-center rounded-xl hue-fill" aria-hidden><Wallet size={18} /></span>
         <div className="min-w-0">
           <p className="font-display truncate text-[15px] font-bold">{familyName}</p>
           <p className="truncate text-xs text-white/85">{displayName} · {role === "admin" ? "Administrator" : "Anggota"}</p>
@@ -32,10 +32,10 @@ export function Sidebar({ familyName, displayName, role }: { familyName: string;
                       aria-current={active ? "page" : undefined}
                       className={clsx(
                         "relative flex min-h-10 items-center gap-3 rounded-xl px-3 text-sm font-medium",
-                        active ? "bg-white font-semibold text-brand shadow-sm" : "text-white/90 hover:bg-white/10 hover:text-white",
+                        active ? "bg-white/15 font-semibold text-white" : "text-white/90 hover:bg-white/10 hover:text-white",
                       )}
                     >
-                      <Icon size={18} aria-hidden />
+                      <span data-hue={NAV_HUE[href]} className="hue-fill grid size-[26px] shrink-0 place-items-center rounded-[8px]" aria-hidden><Icon size={15} /></span>
                       {label}
                     </Link>
                   </li>

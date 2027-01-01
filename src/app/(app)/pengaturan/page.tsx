@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { ThemePicker } from "@/components/app/theme";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { getAccounts, getCategories, getMembers } from "@/lib/queries";
+import { getAccounts, getBrands, getCategories, getMembers } from "@/lib/queries";
 import { Alert, PageHeader } from "@/components/ui";
 import { ListGroup, ListSection, RowContent } from "@/components/ios";
 import { BellTile } from "@/components/app/notif-tiles";
@@ -17,10 +18,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
   const sp = await searchParams;
   const session = await getSession();
   const supabase = await createClient();
-  const [accounts, categories, members, usageRes, waRes] = await Promise.all([
+  const [accounts, categories, members, brands, usageRes, waRes] = await Promise.all([
     getAccounts(),
     getCategories(),
     getMembers(),
+    getBrands(),
     supabase.from("category_usage").select("category_id, txn_count"),
     supabase.from("whatsapp_links").select("wa_id, linked_at, default_account_id").eq("user_id", session.userId).maybeSingle(),
   ]);
@@ -47,11 +49,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
           footer={isAdmin ? "Geser akun ke kiri untuk mengarsipkan. Akun yang diarsipkan tetap menyimpan riwayatnya." : "Hanya Administrator yang dapat menambah atau mengarsipkan akun."}
         >
           <div id="akun" className="scroll-mt-20" />
-          <AccountList accounts={accounts} members={members} isAdmin={isAdmin} ownerNames={ownerNames} />
+          <AccountList accounts={accounts} brands={brands} members={members} isAdmin={isAdmin} ownerNames={ownerNames} />
         </ListSection>
 
         <section id="kategori" className="scroll-mt-20">
-          <h2 className="mb-2 px-4 font-display text-lg font-semibold text-white">Kategori</h2>
+          <h2 className="mb-2 px-4 font-display text-lg font-semibold text-on-canvas">Kategori</h2>
           <CategoryManager categories={categories} usage={usage} isAdmin={isAdmin} />
         </section>
 
@@ -82,6 +84,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
 
         <ListSection onNavy title="Profil" footer={`${session.email} · ${isAdmin ? "Administrator" : "Anggota"}`}>
           <ProfileForm displayName={session.displayName} />
+        </ListSection>
+
+        <ListSection onNavy title="Tampilan">
+          <div className="space-y-3">
+            <ThemePicker />
+            <ListGroup>
+              <li><Link href="/pengaturan/logo" className="block hover:bg-brand-soft"><RowContent title="Pustaka logo" subtitle="Bank, dompet digital, dan aplikasi" chevron /></Link></li>
+            </ListGroup>
+          </div>
         </ListSection>
 
         <ListSection onNavy title="Wilayah">

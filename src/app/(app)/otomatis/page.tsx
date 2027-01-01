@@ -58,7 +58,7 @@ export default async function Page() {
               {pending.length > 0 && (
                 <div>
                   <InboxList items={pending} accounts={active} categories={usable} />
-                  <p className="mt-1.5 px-4 text-xs leading-relaxed text-white/85">Belum dihitung di saldo sampai Anda memilih.</p>
+                  <p className="mt-1.5 px-4 text-xs leading-relaxed text-on-canvas-2">Belum dihitung di saldo sampai Anda memilih.</p>
                 </div>
               )}
               {looseCount.size > 0 && (

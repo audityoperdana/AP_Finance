@@ -1,36 +1,103 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(html.dark, html.dark *));
 
-/* Token desain: semua warna teks lolos WCAG AA (>= 4.5:1) pada putih dan #F6F7F9 */
+/* ------------------------------------------------------------------
+   Warna. Latar netral (hitam di mode gelap, abu sangat muda di mode terang), lalu tiap bagian
+   punya warna sendiri lewat atribut data-hue. Nilainya hanya ditulis sekali, di blok "Rona" di bawah.
+   Semua teks diuji >= 4.5:1.
+   ------------------------------------------------------------------ */
 @theme {
-  /* Tema: gradasi navy + kartu kaca putih. Warna teks di dalam kartu lolos AA (>= 4.5:1) pada kaca terburuk (#A8B2C4). */
-  --color-canvas: #eef2f8;
+  --color-page: #f2f2f6;
+  --color-canvas: #ececf1;
   --color-surface: #ffffff;
-  --color-line: rgba(15, 27, 51, 0.12);
-  --color-ink: #0f1b33;
-  --color-ink-2: #334155;
-  --color-ink-3: #334155;
-  --color-brand: #16305a;
-  --color-brand-hover: #0f2445;
-  --color-brand-soft: rgba(22, 48, 90, 0.10);
-  --color-pos: #14532d;
-  --color-pos-soft: #dcf2e3;
-  --color-neg: #8e0a16;
-  --color-neg-soft: #fbe3e0;
-  --color-warn: #6b2c00;
-  --color-warn-soft: #ffecd6;
-  --color-hero: #16305a;
-  --color-on-navy: #ffffff;
-  --color-on-navy-2: #ffffff;
+  --color-sheet: #f2f2f6;
+  --color-danger: #c22a1f;
+  --color-line: rgba(16, 16, 20, 0.12);
+  --color-ink: #121216;
+  --color-ink-2: #50505a;
+  --color-ink-3: #50505a;
+  --color-brand: #2f54eb;
+  --color-brand-hover: #2445c9;
+  --color-brand-soft: rgba(47, 84, 235, 0.1);
+  --color-pos: #076b39;
+  --color-pos-soft: #d8f6e4;
+  --color-neg: #b3122a;
+  --color-neg-soft: #ffe1e3;
+  --color-warn: #8a4100;
+  --color-warn-soft: #ffeccc;
+  --color-on-canvas: #121216;
+  --color-on-canvas-2: #50505a;
 
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 1.5rem;
+  --radius-card: 2rem;
 }
+
+/* Palet grafik (urutan tetap), lolos uji buta warna di kedua mode. */
+:root {
+  color-scheme: light;
+  --chart-1: #257de0; --chart-2: #f47230; --chart-3: #00b894; --chart-4: #f2a600; --chart-5: #ee7fac; --chart-6: #008a17; --chart-7: #6a4ce2;
+  --chart-pos: #0b9a55; --chart-neg: #e5484d; --chart-muted: #85858f; --chart-grid: rgba(16, 16, 20, 0.1);
+}
+html.dark {
+  color-scheme: dark;
+  --color-page: #000000;
+  --color-canvas: #2a2a30;
+  --color-surface: #1a1a1e;
+  --color-sheet: #17171b;
+  --color-line: rgba(255, 255, 255, 0.14);
+  --color-ink: #f7f7fa;
+  --color-ink-2: #b9b9c4;
+  --color-ink-3: #b9b9c4;
+  --color-pos: #5fe39a;
+  --color-pos-soft: #0d3a23;
+  --color-neg: #ff9a9d;
+  --color-neg-soft: #4c1319;
+  --color-warn: #ffc56b;
+  --color-warn-soft: #452a05;
+  --color-danger: #ff9a9d;
+  --color-on-canvas: #ffffff;
+  --color-on-canvas-2: #b9b9c4;
+  --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef;
+  --chart-pos: #1fb869; --chart-neg: #f0666a; --chart-muted: #8b8b96; --chart-grid: rgba(255, 255, 255, 0.12);
+}
+
+/* Rona. deep = dasar ubin, mid = warna utama, glow = cahaya di sudut, fill = isi tombol (teks putih), text = teks di latar gelap. */
+:root, [data-hue="blue"] { --h-deep: #1330c2; --h-mid: #3a5cff; --h-glow: #ffb38f; --h-fill: #2f54eb; --h-text: #a5b8ff; }
+[data-hue="sky"] { --h-deep: #0546ab; --h-mid: #0a84ff; --h-glow: #a8ecff; --h-fill: #0a66d0; --h-text: #8cc4ff; }
+[data-hue="cyan"] { --h-deep: #04587a; --h-mid: #0799c4; --h-glow: #a4fbff; --h-fill: #08769a; --h-text: #74dcf7; }
+[data-hue="teal"] { --h-deep: #06625a; --h-mid: #0aa593; --h-glow: #c4ffd8; --h-fill: #0a7a6d; --h-text: #66e4d2; }
+[data-hue="green"] { --h-deep: #06642f; --h-mid: #10a856; --h-glow: #d0ff7a; --h-fill: #0b7d42; --h-text: #6fe6a2; }
+[data-hue="amber"] { --h-deep: #7d4400; --h-mid: #d98a00; --h-glow: #fff08a; --h-fill: #9a5b00; --h-text: #ffd069; }
+[data-hue="orange"] { --h-deep: #932f04; --h-mid: #f0600e; --h-glow: #ffd76b; --h-fill: #c2410c; --h-text: #ffb27a; }
+[data-hue="red"] { --h-deep: #960f24; --h-mid: #ea3547; --h-glow: #ffb27d; --h-fill: #cf2339; --h-text: #ff9fa6; }
+[data-hue="pink"] { --h-deep: #930c67; --h-mid: #ec2f97; --h-glow: #ffc08f; --h-fill: #c91f7c; --h-text: #ff9ccf; }
+[data-hue="violet"] { --h-deep: #4b1fc4; --h-mid: #8447ff; --h-glow: #ffa6ea; --h-fill: #7338ea; --h-text: #c5aaff; }
+[data-hue="slate"] { --h-deep: #2c3147; --h-mid: #5b6690; --h-glow: #cfd8ff; --h-fill: #545d7e; --h-text: #c0c9e8; }
+
+:root, [data-hue] {
+  --color-brand: var(--h-fill);
+  --color-brand-hover: color-mix(in srgb, var(--h-fill) 86%, #000);
+  --color-brand-soft: color-mix(in srgb, var(--h-mid) 13%, transparent);
+}
+html.dark, html.dark [data-hue] {
+  --color-brand-hover: color-mix(in srgb, var(--h-fill) 88%, #fff);
+  --color-brand-soft: color-mix(in srgb, var(--h-mid) 30%, transparent);
+}
+/* Warna bagian dipakai sebagai isi tombol dan sebagai teks: di latar gelap teksnya perlu versi muda. */
+html.dark .text-brand, html.dark .aria-pressed\:text-brand[aria-pressed="true"] { color: var(--h-text); }
+html.dark .ring-brand, html.dark .aria-pressed\:ring-brand { --tw-ring-color: var(--h-text); }
+html.dark .bg-white { background-color: #26262c; }
+html.dark .bg-white\/70, html.dark .bg-white\/85 { background-color: rgba(38, 38, 44, 0.85); }
+html.dark .bg-white\/40 { background-color: rgba(255, 255, 255, 0.05); }
+html.dark .bg-pos { background-color: #0f8a49; }
+html.dark [role="tab"].bg-surface, html.dark button[aria-pressed="true"].bg-white { background-color: #4a4a54; }
 
 html {
   -webkit-text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
+  background: var(--color-page);
 }
 
 /* iPhone: Safari memperbesar layar bila teks isian < 16px. */
@@ -41,42 +108,168 @@ html {
 }
 
 body {
-  background: #0e2244;
-  color: var(--color-on-navy);
+  background: var(--color-page);
+  color: var(--color-on-canvas);
   font-family: var(--font-sans);
 }
 
-/* Latar gradasi tetap (pseudo-elemen agar juga jalan di iOS) */
-body::before {
+/* Cahaya warna bagian di puncak halaman, ikut bergulir */
+.shell { position: relative; isolation: isolate; }
+.shell::before {
   content: "";
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 520px;
   z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(75% 100% at 78% 0%, color-mix(in srgb, var(--h-mid) 26%, transparent), transparent 72%);
+}
+html.dark .shell::before { background: radial-gradient(75% 100% at 78% 0%, color-mix(in srgb, var(--h-mid) 42%, transparent), transparent 72%); }
+
+/* ------------------------------------------------------------------
+   Ubin berwarna: dasar pekat di kiri atas (tempat teks), warna utama mengisi ke bawah,
+   cahaya di sudut kanan bawah, dan garis tepi tipis. Di dalamnya semua teks putih.
+   ------------------------------------------------------------------ */
+.tile {
+  overflow: hidden;
+  isolation: isolate;
   background:
-    radial-gradient(110% 45% at 100% 0%, rgba(124, 156, 230, 0.5) 0%, rgba(124, 156, 230, 0) 60%),
-    radial-gradient(90% 40% at 0% 55%, rgba(74, 114, 194, 0.6) 0%, rgba(74, 114, 194, 0) 65%),
-    radial-gradient(80% 35% at 100% 95%, rgba(90, 127, 207, 0.5) 0%, rgba(90, 127, 207, 0) 60%),
-    linear-gradient(165deg, #2b4c7e 0%, #1a3563 50%, #0e2244 100%);
-}
-
-/* Kartu kaca putih transparan */
-.glass {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.6));
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
-  backdrop-filter: blur(22px) saturate(160%);
-  box-shadow: 0 16px 40px rgba(6, 16, 40, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.7);
-  color: var(--color-ink);
-}
-
-/* Kaca gelap untuk kontrol di atas navy (teks putih) */
-.glass-dark {
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  -webkit-backdrop-filter: blur(18px);
-  backdrop-filter: blur(18px);
+    radial-gradient(78% 70% at 106% 112%, var(--h-glow) 0%, color-mix(in srgb, var(--h-glow) 58%, var(--h-mid)) 34%, transparent 76%),
+    radial-gradient(120% 95% at 88% 118%, var(--h-mid) 0%, color-mix(in srgb, var(--h-mid) 62%, var(--h-deep)) 48%, transparent 100%),
+    var(--h-deep);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--h-glow) 34%, transparent), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.45), 0 18px 40px -18px color-mix(in srgb, var(--h-mid) 70%, transparent);
   color: #ffffff;
 }
+/* Cahaya dari atas: untuk ubin yang angkanya di bawah */
+.tile-top {
+  background:
+    radial-gradient(46% 78% at 104% -14%, var(--h-glow) 0%, color-mix(in srgb, var(--h-glow) 58%, var(--h-mid)) 34%, color-mix(in srgb, var(--h-mid) 70%, transparent) 62%, transparent 100%),
+    radial-gradient(130% 100% at 80% -10%, var(--h-fill) 0%, color-mix(in srgb, var(--h-fill) 60%, var(--h-deep)) 50%, transparent 100%),
+    var(--h-deep);
+}
+html .tile.tile {
+  --color-ink: #ffffff; --color-ink-2: #f1f1f6; --color-ink-3: #f1f1f6; --color-line: rgba(255, 255, 255, 0.2);
+  --color-brand: #ffffff; --color-brand-soft: rgba(255, 255, 255, 0.18); --color-canvas: rgba(0, 0, 0, 0.28);
+  --color-pos: #c9ffde; --color-pos-soft: rgba(0, 0, 0, 0.42); --color-neg: #ffdcdc; --color-neg-soft: rgba(0, 0, 0, 0.42); --color-warn: #ffe9b8; --color-warn-soft: rgba(0, 0, 0, 0.42);
+}
+html .tile .text-brand { color: #ffffff; }
+/* Tombol bulat kaca di sudut ubin */
+.orb { display: grid; place-items: center; border-radius: 9999px; color: #ffffff; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.5); }
+.hue-fill { background: linear-gradient(150deg, color-mix(in srgb, var(--h-fill) 82%, var(--h-mid)), var(--h-fill)); color: #ffffff; }
+
+/* ------------------------------------------------------------------
+   Permukaan netral. .glass = konten, .glass-dark = kontrol di atas latar, .glass-bar = melayang di atas konten.
+   ------------------------------------------------------------------ */
+:root {
+  --glass-fill: #ffffff;
+  --glass-bar-fill: rgba(255, 255, 255, 0.86);
+  --glass-sheet-fill: rgba(242, 242, 246, 0.94);
+  --glass-edge: rgba(16, 16, 20, 0.07);
+  --glass-rim: inset 0 1px 0 #ffffff;
+  --glass-drop: 0 1px 2px rgba(16, 16, 30, 0.05), 0 14px 34px -14px rgba(16, 16, 40, 0.18);
+}
+html.dark {
+  --glass-fill: linear-gradient(165deg, #1f1f24, #141417 60%);
+  --glass-bar-fill: rgba(34, 34, 40, 0.82);
+  --glass-sheet-fill: rgba(22, 22, 26, 0.94);
+  --glass-edge: rgba(255, 255, 255, 0.1);
+  --glass-rim: inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.22);
+  --glass-drop: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+}
+.glass, .glass-bar {
+  background: var(--glass-fill);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+  color: var(--color-ink);
+}
+.glass-bar {
+  background: var(--glass-bar-fill);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  backdrop-filter: blur(28px) saturate(180%);
+}
+.glass-dark {
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--glass-rim), 0 6px 16px -8px rgba(16, 16, 40, 0.2);
+  color: var(--color-on-canvas);
+}
+html.dark .glass-dark { background: linear-gradient(160deg, rgba(255, 255, 255, 0.17), rgba(255, 255, 255, 0.08)); }
+/* Bilah samping desktop: hitam di kedua mode */
+.glass-side.glass-side { background: linear-gradient(170deg, #1d1d22, #101013); border-color: rgba(255, 255, 255, 0.1); box-shadow: inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.22); color: #ffffff; }
+
+/* Lembar melayang */
+.sheet-glass {
+  background: var(--glass-sheet-fill);
+  border: 1px solid var(--glass-edge);
+  -webkit-backdrop-filter: blur(36px) saturate(180%);
+  backdrop-filter: blur(36px) saturate(180%);
+  box-shadow: var(--glass-rim), 0 30px 80px rgba(0, 0, 0, 0.5);
+  color: var(--color-ink);
+}
+.sheet-bar::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -14px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--color-sheet) 60%, transparent);
+  -webkit-mask-image: linear-gradient(#000 70%, transparent);
+  mask-image: linear-gradient(#000 70%, transparent);
+}
+html.dark .sheet-glass .bg-white { background-color: rgba(255, 255, 255, 0.08); }
+dialog[open] { animation: sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
+dialog[open]::backdrop { animation: fade-in 0.25s ease-out; }
+@keyframes sheet-in { from { transform: translateY(48px) scale(0.98); opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* Kepala halaman: konten memudar di bawahnya, tanpa pita berwarna */
+.edge-fade::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -18px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--color-page) 90%, transparent) 62%, transparent);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  -webkit-mask-image: linear-gradient(#000 65%, transparent);
+  mask-image: linear-gradient(#000 65%, transparent);
+  opacity: 0;
+  animation: edge-in linear both;
+  animation-timeline: scroll(root);
+  animation-range: 0 90px;
+}
+@keyframes edge-in { to { opacity: 1; } }
+@supports not (animation-timeline: scroll()) { .edge-fade::before { opacity: 1; animation: none; } }
+
+/* Tombol berwarna, mengecil sedikit saat ditekan */
+:is(button, a).bg-brand { box-shadow: inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.5), 0 10px 22px -10px color-mix(in srgb, var(--h-mid) 80%, transparent); }
+.press { transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.15s, filter 0.15s; }
+.press:active:not(:disabled) { transform: scale(0.96); }
+
+/* Lensa kecil: penanda pilihan aktif di bilah navigasi dan kontrol segmen */
+.lens { background: #ffffff; box-shadow: 0 1px 1px rgba(16, 16, 20, 0.08), 0 4px 12px -2px rgba(16, 16, 20, 0.2); }
+html.dark .lens { background: linear-gradient(180deg, #55555f, #44444d); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 4px 12px -2px rgba(0, 0, 0, 0.5); }
+
+/* Animasi ubin: titik dan batang tumbuh sekali saat tampil */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes grow-y { from { transform: scaleY(0.05); } }
+@keyframes pop { from { opacity: 0; transform: scale(0.2); } }
+@keyframes draw { from { stroke-dashoffset: 1; } }
+@keyframes drift-a { to { transform: translate(28%, 18%) scale(1.25); } }
+@keyframes drift-b { to { transform: translate(-30%, -16%) scale(0.85); } }
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  :root { --glass-bar-fill: #ffffff; --glass-sheet-fill: #f2f2f6; }
+  html.dark { --glass-bar-fill: #26262c; --glass-sheet-fill: #17171b; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root { --glass-bar-fill: #ffffff; --glass-sheet-fill: #f2f2f6; }
+  html.dark { --glass-bar-fill: #26262c; --glass-sheet-fill: #17171b; }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
 
 .num {
   font-variant-numeric: tabular-nums;
@@ -106,8 +299,8 @@ html.hide-amounts .recharts-yAxis .recharts-cartesian-axis-tick-value {
 
 /* ------------------------------------------------------------------
    Kolom isian bersama: pil lembut (neumorfik), tinggi 48px untuk semua
-   input, select, dan tanggal. Teks #0F1B33 di atas #E8EAEF = 15.0:1,
-   placeholder #5B6578 = 5.1:1 (AA).
+   input, select, dan tanggal. Teks #121216 di atas #ECECF1 = 15.8:1,
+   placeholder #5C5C68 = 5.6:1 (AA).
    ------------------------------------------------------------------ */
 .field {
   display: block;
@@ -115,37 +308,46 @@ html.hide-amounts .recharts-yAxis .recharts-cartesian-axis-tick-value {
   height: 48px;
   padding: 0 20px;
   border-radius: 9999px;
-  border: 1px solid rgba(15, 27, 51, 0.1);
-  background: #e8eaef;
-  color: #0f1b33;
+  border: 1px solid rgba(16, 16, 20, 0.1);
+  background: #ececf1;
+  color: #121216;
   font: inherit;
   font-size: 16px;
   line-height: 46px;
   box-shadow:
-    5px 5px 12px rgba(15, 27, 51, 0.14),
-    -4px -4px 10px rgba(255, 255, 255, 0.75),
     inset 0 1px 0 rgba(255, 255, 255, 0.6);
   transition: box-shadow 0.15s ease, background-color 0.15s ease;
   -webkit-appearance: none;
   appearance: none;
 }
-.field::placeholder { color: #5b6578; opacity: 1; }
+.field::placeholder { color: #5c5c68; opacity: 1; }
 .field:focus { outline: none; }
 .field:focus-visible {
-  background: #eef0f4;
+  background: #ffffff;
   box-shadow:
-    inset 2px 2px 5px rgba(15, 27, 51, 0.12),
+    inset 2px 2px 5px rgba(16, 16, 20, 0.12),
     inset -2px -2px 5px rgba(255, 255, 255, 0.8),
-    0 0 0 3px #16305a;
+    0 0 0 3px var(--h-fill);
   outline: none;
 }
 .field:disabled { opacity: 0.6; cursor: not-allowed; }
-.field[aria-invalid="true"] { box-shadow: 0 0 0 2px #8e0a16; }
+.field[aria-invalid="true"] { box-shadow: 0 0 0 2px #b3122a; }
+
+html.dark .field {
+  background-color: #2a2a31;
+  color: #f7f7fa;
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+html.dark .field::placeholder { color: #b0b0bc; }
+html.dark .field:focus-visible { background-color: #34343c; box-shadow: 0 0 0 3px var(--h-text); }
+html.dark .field-icon > svg { color: #c9c9d2; }
+html.dark select.field { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23c9c9d2' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); }
 
 /* Select: panah sendiri agar sama di semua peramban */
 select.field {
   padding-right: 44px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23334155' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%2350505a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 18px center;
   text-overflow: ellipsis;
@@ -176,7 +378,7 @@ textarea.field {
 
 /* Ikon di kiri kolom */
 .field-icon { position: relative; }
-.field-icon > svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #334155; pointer-events: none; }
+.field-icon > svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); color: #50505a; pointer-events: none; }
 .field-icon > .field { padding-left: 48px; }
 
 /* Tanggal di baris daftar iOS: nilai rata kanan & sejajar tengah dengan label (Safari iOS menaruhnya di atas). */

@@ -2,8 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
-
-const KEY = "kk:hide-amounts";
+import { PRIVACY_KEY as KEY } from "@/lib/boot-scripts";
 
 export function PrivacyToggle() {
   const [hidden, setHidden] = useState(false);
@@ -21,5 +20,3 @@ export function PrivacyToggle() {
   );
 }
 
-/** Dijalankan sebelum tampilan pertama agar tidak berkedip */
-export const PRIVACY_BOOT_SCRIPT = `try{if(localStorage.getItem("${KEY}")==="1")document.documentElement.classList.add("hide-amounts")}catch(e){}`;

@@ -84,7 +84,7 @@ export function CategoryManager({ categories, usage, isAdmin }: { categories: Ca
           </button>
         </li>
       </ListGroup>
-      {isAdmin && <p className="px-4 text-xs text-white/85">Geser kategori ke kiri untuk mengubah atau menghapus. Kategori yang sudah dipakai transaksi hanya bisa diarsipkan supaya riwayat tetap utuh.</p>}
+      {isAdmin && <p className="px-4 text-xs text-on-canvas">Geser kategori ke kiri untuk mengubah atau menghapus. Kategori yang sudah dipakai transaksi hanya bisa diarsipkan supaya riwayat tetap utuh.</p>}
 
       <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === "new" ? "Kategori baru" : "Ubah kategori"}>
         {editing !== null && (

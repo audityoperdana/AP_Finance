@@ -54,7 +54,7 @@ export function WhatsappLink({ botNumber, linked, accountId, accounts }: {
       {error && <Alert tone="neg">{error}</Alert>}
       <ListGroup>
         <li>
-          <RowContent icon={<IconTile icon={MessageCircle} fg="#14532d" bg="#dcf2e3" />} title={linked ? "Terhubung" : "Belum terhubung"} subtitle={linked?.label ?? "Catat transaksi dengan mengirim chat"} />
+          <RowContent icon={<IconTile icon={MessageCircle} fg="#ffffff" bg="#0b8a4b" />} title={linked ? "Terhubung" : "Belum terhubung"} subtitle={linked?.label ?? "Catat transaksi dengan mengirim chat"} />
         </li>
         <InlineField id="wa-account" label="Akun bawaan">
           <select id="wa-account" value={account} disabled={pending} onChange={(e) => changeAccount(e.target.value)} className={inlineInputCls}>

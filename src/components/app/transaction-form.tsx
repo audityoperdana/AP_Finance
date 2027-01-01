@@ -116,14 +116,14 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
 
       <fieldset>
         <legend className="sr-only">Jenis transaksi</legend>
-        <div className="grid grid-cols-3 gap-0.5 rounded-[10px] bg-ink/[0.08] p-0.5">
+        <div className="grid grid-cols-3 rounded-full bg-ink/[0.08] p-[3px]">
           {(["expense", "income", "transfer"] as TxnType[]).map((t) => (
             <button
               key={t}
               type="button"
               aria-pressed={type === t}
               onClick={() => { setType(t); setCategoryId(""); setConfirmDup(false); }}
-              className={clsx("min-h-9 rounded-[8px] text-[13px] font-semibold", type === t ? (t === "expense" ? "bg-white text-neg shadow-[0_2px_6px_rgba(15,27,51,.15)]" : t === "income" ? "bg-white text-pos shadow-[0_2px_6px_rgba(15,27,51,.15)]" : "bg-white text-brand shadow-[0_2px_6px_rgba(15,27,51,.15)]") : "text-ink-2")}
+              className={clsx("press min-h-10 rounded-full text-[13px] font-semibold", type === t ? (t === "expense" ? "lens text-neg" : t === "income" ? "lens text-pos" : "lens text-brand") : "text-ink-2")}
             >
               {TXN_TYPE_LABEL[t]}
             </button>
