@@ -62,7 +62,7 @@ export function ReminderToggle({ title = "Pengingat tagihan", description = "Not
     <div>
       <ListGroup>
         <li className="flex min-h-[64px] items-center gap-3.5 px-4 py-2.5">
-          <span className="grid size-[36px] shrink-0 place-items-center rounded-[9px] bg-[#9a4a00] text-white" aria-hidden><BellRing size={19} /></span>
+          <span className="lit size-[38px]" data-hue="orange" aria-hidden><BellRing size={19} /></span>
           <span className="min-w-0 flex-1">
             <span id="rem-title" className="block text-[15px] font-medium text-ink">{title}</span>
             <span id="rem-desc" className="block text-xs text-ink-2">

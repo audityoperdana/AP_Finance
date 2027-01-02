@@ -6,14 +6,14 @@ import { createCipheriv, createDecipheriv, createHmac, hkdfSync, randomBytes, ti
  */
 const derive = (secret: string, use: "nomor" | "cookie") => Buffer.from(hkdfSync("sha256", secret, "kartu-keluarga", use, 32));
 
-export interface CardNumber { number: string; expiry: string | null }
+export interface CardNumber { number: string; expiry: string | null; /** Opsional, atas permintaan pemilik. Hanya ada di dalam isi terenkripsi, tidak pernah di kolom lain atau catatan server. */ cvv?: string | null }
 
 /** accountId ikut dikunci (AAD), jadi isi satu kartu tidak bisa dipindah ke kartu lain. */
 export function sealCard(secret: string, accountId: string, card: CardNumber): string {
   const iv = randomBytes(12);
   const c = createCipheriv("aes-256-gcm", derive(secret, "nomor"), iv);
   c.setAAD(Buffer.from(accountId));
-  const body = Buffer.concat([c.update(JSON.stringify([card.number, card.expiry]), "utf8"), c.final()]);
+  const body = Buffer.concat([c.update(JSON.stringify([card.number, card.expiry, card.cvv ?? null]), "utf8"), c.final()]);
   return ["v1", ...[iv, body, c.getAuthTag()].map((b) => b.toString("base64url"))].join(".");
 }
 
@@ -25,8 +25,8 @@ export function openCard(secret: string, accountId: string, payload: string): Ca
     const d = createDecipheriv("aes-256-gcm", derive(secret, "nomor"), Buffer.from(iv, "base64url"), { authTagLength: 16 });
     d.setAAD(Buffer.from(accountId));
     d.setAuthTag(Buffer.from(tag, "base64url"));
-    const [number, expiry] = JSON.parse(Buffer.concat([d.update(Buffer.from(body, "base64url")), d.final()]).toString("utf8"));
-    return { number, expiry };
+    const [number, expiry, cvv = null] = JSON.parse(Buffer.concat([d.update(Buffer.from(body, "base64url")), d.final()]).toString("utf8"));
+    return { number, expiry, cvv };
   } catch {
     return null;
   }

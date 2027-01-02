@@ -3,16 +3,16 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import clsx from "clsx";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, Landmark, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, Landmark, Pencil, Plus } from "lucide-react";
 import { BankCard } from "@/components/cards/bank-card";
 import { IconTile, ListGroup, RowContent, Sheet } from "@/components/ios";
 import { Alert, Button, EmptyState } from "@/components/ui";
 import { AccountForm } from "@/app/(app)/pengaturan/forms";
 import type { Brand } from "@/lib/brands";
 import type { CardDetail } from "@/lib/card-details";
-import { formatDate, rupiah } from "@/lib/format";
+import { rupiah } from "@/lib/format";
 import type { Account, Member } from "@/lib/types";
-import { CardSheet } from "./card-sheet";
+import { CardDetails, CardEditor } from "./card-sheet";
 import css from "./home-deck.module.css";
 
 export interface HeroNumbers { available: number; income: number; expense: number; budget: number; remaining: number; savings: number; debt: number; alerts: { name: string; pct: number }[] }
@@ -130,6 +130,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
 
   const spentPct = hero.income > 0 ? Math.min(100, (hero.expense / hero.income) * 100) : hero.expense > 0 ? 100 : 0;
   const height = size.w ? size.hero + (size.cards - size.hero) * Math.min(1, Math.abs(p)) : undefined;
+  const ownerOf = (a: Account) => members.find((m) => m.user_id === a.owner_user_id)?.display_name ?? "Bersama";
   const sheetCard = cards.find((c) => c.id === sheetId) ?? null;
 
   return (
@@ -143,11 +144,8 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
         onClickCapture={(e) => { if (noClick.current) { e.preventDefault(); e.stopPropagation(); } }}
         onDragStart={(e) => e.preventDefault()}
       >
-        {/* Cahaya warna di bawah kartu saldo */}
-        <div aria-hidden className="absolute inset-x-6 h-16 rounded-[50%] bg-[#7a12e6] blur-2xl" style={{ top: size.hero ? size.hero - 46 : "auto", opacity: size.hero ? 0.55 * (1 - faded) : 0, transition: ease ?? "opacity .5s" }} />
-
         {/* Kartu saldo */}
-        <div ref={heroRef} inert={open} className={clsx("relative z-10 overflow-hidden rounded-[18px]", css.hero, !touched && css.enter)} style={size.w && touched ? { clipPath: wipe(p, size.w, size.hero), transition: ease ?? "clip-path .75s cubic-bezier(.5,0,.15,1)" } : { visibility: open && !size.w ? "hidden" : undefined }}>
+        <div ref={heroRef} inert={open} className={clsx("relative z-10 overflow-hidden rounded-[18px] rim", css.hero, !touched && css.enter)} style={size.w && touched ? { clipPath: wipe(p, size.w, size.hero), transition: ease ?? "clip-path .75s cubic-bezier(.5,0,.15,1)" } : { visibility: open && !size.w ? "hidden" : undefined }}>
           <div className={clsx("p-5", !touched && css.enterText)} style={touched ? { opacity: 1 - faded, transform: `translateX(${-p * 46}px)`, transition: ease ?? `opacity .35s ${open ? "0s" : ".3s"}, transform .6s cubic-bezier(.2,.8,.2,1)` } : undefined}>
             <p className="text-sm">Saldo tersedia</p>
             <p className="num font-display mt-1 whitespace-nowrap text-[clamp(1.9rem,9.4vw,2.6rem)] font-semibold leading-none tracking-tight lg:text-[2.5rem]">{rupiah(hero.available)}</p>
@@ -179,6 +177,11 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
                       <button type="button" tabIndex={single && i !== sel ? -1 : 0} onClick={() => pick(single ? null : a.id)} className="block w-full rounded-[20px] text-left" aria-label={single ? `Tutup ${a.name}, kembali ke semua kartu` : `Buka ${a.name}, ${a.is_liability ? "utang" : "saldo"} ${rupiah(balance)}`}>
                         <BankCard account={a} brand={brands.find((b) => b.slug === a.brand)} aside={single ? undefined : `${a.is_liability ? "Utang " : ""}${rupiah(balance)}`} />
                       </button>
+                      {isAdmin && open && i === sel && (
+                        <button type="button" onClick={() => setSheetId(a.id)} aria-label={`Edit ${a.name}`} className={clsx("absolute bottom-[calc(5.5%-4px)] flex h-11 items-center", css.edit, a.card_network ? "right-[calc(5.5%+68px)]" : "right-[5.5%]")}>
+                          <span className="flex h-[30px] items-center gap-1.5 rounded-[7px] border border-[rgba(255,255,255,.4)] bg-[rgba(0,0,0,.62)] px-2.5 text-[13px] font-semibold text-[#fff]"><Pencil size={13} aria-hidden /> Edit</span>
+                        </button>
+                      )}
                     </li>
                   );
                 })}
@@ -186,7 +189,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
             ) : dropped && <EmptyState title="Belum ada kartu" body={isAdmin ? "Tambahkan rekening bank, kartu, atau dompet digital." : "Administrator dapat menambahkannya."} action={isAdmin && <Button onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Tambah kartu</Button>} />}
           </div>
 
-          {card && dropped && <CardPanel key={card.id} card={card} detail={details[card.id]} onMore={() => setSheetId(card.id)} onClose={() => pick(null)} />}
+          {card && dropped && <CardPanel key={card.id} card={card} detail={details[card.id]} brands={brands} owner={ownerOf(card)} hasNumber={numbered?.includes(card.id) ?? null} onClose={() => pick(null)} />}
 
           {!single && others.length > 0 && dropped && (
             <div className={clsx("pt-5", css.rise)} style={{ animationDelay: "220ms" }}>
@@ -216,8 +219,8 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
         {isAdmin && <button type="button" onClick={() => setAdding(true)} aria-label="Tambah kartu atau rekening" tabIndex={open ? 0 : -1} aria-hidden={!open} className={clsx("press glass-dark absolute right-0 grid size-9 place-items-center rounded-[9px] transition-opacity duration-300", !open && "pointer-events-none opacity-0")}><Plus size={19} aria-hidden /></button>}
       </div>
 
-      <Sheet open={sheetCard !== null} onClose={() => setSheetId(null)} title={sheetCard?.name ?? ""}>
-        {sheetCard && <CardSheet key={sheetCard.id} account={sheetCard} detail={details[sheetCard.id]} brands={brands} owner={members.find((m) => m.user_id === sheetCard.owner_user_id)?.display_name ?? "Bersama"} hasNumber={numbered?.includes(sheetCard.id) ?? null} isAdmin={isAdmin} />}
+      <Sheet open={sheetCard !== null} onClose={() => setSheetId(null)} title="Edit kartu">
+        {sheetCard && <CardEditor key={sheetCard.id} account={sheetCard} brands={brands} hasNumber={numbered?.includes(sheetCard.id) ?? null} onDone={(message) => { setSheetId(null); setNotice(message ?? null); }} />}
       </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Tambah kartu atau rekening">
         {adding && <div className="pt-2"><AccountForm members={members} brands={brands} onSaved={(message) => { setAdding(false); setNotice(message ?? "Akun ditambahkan."); }} /></div>}
@@ -226,7 +229,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
   );
 }
 
-function CardPanel({ card, detail, onMore, onClose }: { card: Account; detail?: CardDetail; onMore: () => void; onClose: () => void }) {
+function CardPanel({ card, detail, brands, owner, hasNumber, onClose }: { card: Account; detail?: CardDetail; brands: Brand[]; owner: string; hasNumber: boolean | null; onClose: () => void }) {
   const used = card.credit_limit ? (Math.max(0, -card.balance) / card.credit_limit) * 100 : 0;
   return (
     <div className={clsx("pt-5", css.rise)} style={{ animationDelay: "160ms" }}>
@@ -243,18 +246,7 @@ function CardPanel({ card, detail, onMore, onClose }: { card: Account; detail?: 
             : <>Bulan ini masuk <span className="num font-medium text-pos">{rupiah(detail.flow.in)}</span>, keluar <span className="num font-medium text-on-canvas">{rupiah(detail.flow.out)}</span></>}
         </p>
       )}
-      <div className="mt-4">
-        <ListGroup className="[&>li+li]:before:!left-4">
-          {detail?.recent.map((t) => (
-            <li key={t.id}>
-              <Link href={`/transaksi/${t.id}`} className="block hover:bg-ink/5">
-                <RowContent title={t.label} subtitle={formatDate(t.date)} value={<span className={t.incoming ? "font-semibold text-pos" : "font-semibold text-ink"}>{t.incoming ? "+" : "−"}{rupiah(t.amount)}</span>} />
-              </Link>
-            </li>
-          ))}
-          <li><button type="button" onClick={onMore} className="flex min-h-[52px] w-full items-center justify-between px-4 text-[15px] font-semibold text-ink">Lihat detail <ChevronRight size={18} className="text-ink-2" aria-hidden /></button></li>
-        </ListGroup>
-      </div>
+      <CardDetails account={card} detail={detail} brands={brands} owner={owner} hasNumber={hasNumber} />
     </div>
   );
 }

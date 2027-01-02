@@ -3,11 +3,12 @@ import { test } from "node:test";
 import { openCard, readTicket, sealCard, signTicket } from "../src/lib/card-crypto";
 
 test("nomor kartu hanya terbuka dengan rahasia dan kartu yang sama", () => {
-  const card = { number: "4111111111111111", expiry: "08/29" };
+  const card = { number: "4111111111111111", expiry: "08/29", cvv: "321" };
   const sealed = sealCard("rahasia-a", "akun-1", card);
   assert.ok(!sealed.includes("4111") && sealed.length < 400);
   assert.notEqual(sealed, sealCard("rahasia-a", "akun-1", card));
   assert.deepEqual(openCard("rahasia-a", "akun-1", sealed), card);
+  assert.deepEqual(openCard("rahasia-a", "akun-1", sealCard("rahasia-a", "akun-1", { number: "4111", expiry: null })), { number: "4111", expiry: null, cvv: null });
   assert.equal(openCard("rahasia-b", "akun-1", sealed), null);
   assert.equal(openCard("rahasia-a", "akun-2", sealed), null);
   const [v, iv, body, tag] = sealed.split(".");

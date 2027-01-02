@@ -45,7 +45,7 @@ export function NotifDeck({ items, accounts, categories }: { items: InboxItem[];
         <div className="glass overflow-hidden rounded-[18px]">
           <SwipeRow as="div" key={item.id} label={`${item.description ?? item.source} ${rupiah(item.amount)}`} commit={{ label: item.reason === "confirm" ? "Catat" : "Periksa", tone: "done", disabled: pending, onCommit: () => record(item) }} onLeft={waiting.length > 1 ? () => setIndex((at + 1) % waiting.length) : undefined}>
             <button type="button" onClick={() => setOpenId(item.id)} className="flex w-full items-center gap-3.5 px-4 py-3.5 text-left">
-              {item.type === "income" ? <IconTile className="!size-10 !rounded-[10px]" icon={ArrowDownLeft} fg="#14532d" bg="#dcf2e3" /> : <IconTile className="!size-10 !rounded-[10px]" icon={ArrowUpRight} fg="#8e0a16" bg="#fbe3e0" />}
+              {item.type === "income" ? <IconTile className="!size-10" icon={ArrowDownLeft} fg="#14532d" bg="#dcf2e3" /> : <IconTile className="!size-10" icon={ArrowUpRight} fg="#8e0a16" bg="#fbe3e0" />}
               <span className="min-w-0 flex-1">
                 <span className="block text-xs text-ink-2">{item.source}</span>
                 <span className="block truncate text-[15px] font-semibold text-ink">{item.description ?? (item.type === "income" ? "Uang masuk" : "Uang keluar")}</span>

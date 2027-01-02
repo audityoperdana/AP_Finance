@@ -12,7 +12,7 @@ export function Sidebar({ familyName, displayName, role }: { familyName: string;
   return (
     <aside className="sticky top-3 hidden w-64 shrink-0 flex-col glass-dark glass-side m-3 h-[calc(100dvh-1.5rem)] rounded-[18px] lg:flex">
       <div className="flex items-center gap-2.5 px-5 py-5">
-        <span className="grid size-9 place-items-center rounded-xl hue-fill" aria-hidden><Wallet size={18} /></span>
+        <span className="lit size-9" aria-hidden><Wallet size={18} /></span>
         <div className="min-w-0">
           <p className="font-display truncate text-[15px] font-bold">{familyName}</p>
           <p className="truncate text-xs text-white/85">{displayName} · {role === "admin" ? "Administrator" : "Anggota"}</p>
@@ -35,7 +35,7 @@ export function Sidebar({ familyName, displayName, role }: { familyName: string;
                         active ? "bg-white/15 font-semibold text-white" : "text-white/90 hover:bg-white/10 hover:text-white",
                       )}
                     >
-                      <span data-hue={NAV_HUE[href]} className="hue-fill grid size-[26px] shrink-0 place-items-center rounded-[8px]" aria-hidden><Icon size={15} /></span>
+                      <span data-hue={NAV_HUE[href]} className="lit size-7" aria-hidden><Icon size={15} /></span>
                       {label}
                     </Link>
                   </li>

@@ -26,7 +26,7 @@
   --color-warn: #8a4100;
   --color-warn-soft: #ffeccc;
   --color-on-canvas: #121216;
-  --color-on-canvas-2: #50505a;
+  --color-on-canvas-2: #44444e;
 
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Poppins", ui-sans-serif, system-ui, sans-serif;
@@ -42,7 +42,7 @@
 }
 html.dark {
   color-scheme: dark;
-  --color-page: #000000;
+  --color-page: #0b0d0e;
   --color-canvas: #2a2a30;
   --color-surface: #1a1a1e;
   --color-sheet: #17171b;
@@ -58,23 +58,23 @@ html.dark {
   --color-warn-soft: #452a05;
   --color-danger: #ff9a9d;
   --color-on-canvas: #ffffff;
-  --color-on-canvas-2: #b9b9c4;
+  --color-on-canvas-2: #dbe2e3;
   --chart-1: #338ced; --chart-2: #e76624; --chart-3: #00a888; --chart-4: #d28e05; --chart-5: #e24d8b; --chart-6: #0aac23; --chart-7: #9887ef;
   --chart-pos: #1fb869; --chart-neg: #f0666a; --chart-muted: #8b8b96; --chart-grid: rgba(255, 255, 255, 0.12);
 }
 
-/* Rona. deep = dasar ubin, mid = warna utama, glow = cahaya di sudut, fill = isi tombol (teks putih), text = teks di latar gelap. */
-:root, [data-hue="blue"] { --h-deep: #1330c2; --h-mid: #3a5cff; --h-glow: #ffb38f; --h-fill: #2f54eb; --h-text: #a5b8ff; }
-[data-hue="sky"] { --h-deep: #0546ab; --h-mid: #0a84ff; --h-glow: #a8ecff; --h-fill: #0a66d0; --h-text: #8cc4ff; }
-[data-hue="cyan"] { --h-deep: #04587a; --h-mid: #0799c4; --h-glow: #a4fbff; --h-fill: #08769a; --h-text: #74dcf7; }
-[data-hue="teal"] { --h-deep: #06625a; --h-mid: #0aa593; --h-glow: #c4ffd8; --h-fill: #0a7a6d; --h-text: #66e4d2; }
-[data-hue="green"] { --h-deep: #06642f; --h-mid: #10a856; --h-glow: #d0ff7a; --h-fill: #0b7d42; --h-text: #6fe6a2; }
-[data-hue="amber"] { --h-deep: #7d4400; --h-mid: #d98a00; --h-glow: #fff08a; --h-fill: #9a5b00; --h-text: #ffd069; }
-[data-hue="orange"] { --h-deep: #932f04; --h-mid: #f0600e; --h-glow: #ffd76b; --h-fill: #c2410c; --h-text: #ffb27a; }
-[data-hue="red"] { --h-deep: #960f24; --h-mid: #ea3547; --h-glow: #ffb27d; --h-fill: #cf2339; --h-text: #ff9fa6; }
-[data-hue="pink"] { --h-deep: #930c67; --h-mid: #ec2f97; --h-glow: #ffc08f; --h-fill: #c91f7c; --h-text: #ff9ccf; }
-[data-hue="violet"] { --h-deep: #4b1fc4; --h-mid: #8447ff; --h-glow: #ffa6ea; --h-fill: #7338ea; --h-text: #c5aaff; }
-[data-hue="slate"] { --h-deep: #2c3147; --h-mid: #5b6690; --h-glow: #cfd8ff; --h-fill: #545d7e; --h-text: #c0c9e8; }
+/* Rona. deep = dasar ubin, mid = warna utama, glow = cahaya di sudut, lit = ikon bulat menyala (gambar di dalamnya hitam), fill = isi tombol (teks putih), text = teks di latar gelap. */
+:root, [data-hue="blue"] { --h-lit: #5b82ff; --h-deep: #1330c2; --h-mid: #3a5cff; --h-glow: #ffb38f; --h-fill: #2f54eb; --h-text: #a5b8ff; }
+[data-hue="sky"] { --h-lit: #35a5ff; --h-deep: #0546ab; --h-mid: #0a84ff; --h-glow: #a8ecff; --h-fill: #0a66d0; --h-text: #8cc4ff; }
+[data-hue="cyan"] { --h-lit: #22c3e6; --h-deep: #04587a; --h-mid: #0799c4; --h-glow: #a4fbff; --h-fill: #08769a; --h-text: #74dcf7; }
+[data-hue="teal"] { --h-lit: #1fd1b5; --h-deep: #06625a; --h-mid: #0aa593; --h-glow: #c4ffd8; --h-fill: #0a7a6d; --h-text: #66e4d2; }
+[data-hue="green"] { --h-lit: #35d463; --h-deep: #06642f; --h-mid: #10a856; --h-glow: #d0ff7a; --h-fill: #0b7d42; --h-text: #6fe6a2; }
+[data-hue="amber"] { --h-lit: #ffb020; --h-deep: #7d4400; --h-mid: #d98a00; --h-glow: #fff08a; --h-fill: #9a5b00; --h-text: #ffd069; }
+[data-hue="orange"] { --h-lit: #ff9114; --h-deep: #932f04; --h-mid: #f0600e; --h-glow: #ffd76b; --h-fill: #c2410c; --h-text: #ffb27a; }
+[data-hue="red"] { --h-lit: #ff6169; --h-deep: #960f24; --h-mid: #ea3547; --h-glow: #ffb27d; --h-fill: #cf2339; --h-text: #ff9fa6; }
+[data-hue="pink"] { --h-lit: #ff66b2; --h-deep: #930c67; --h-mid: #ec2f97; --h-glow: #ffc08f; --h-fill: #c91f7c; --h-text: #ff9ccf; }
+[data-hue="violet"] { --h-lit: #ab7bff; --h-deep: #4b1fc4; --h-mid: #8447ff; --h-glow: #ffa6ea; --h-fill: #7338ea; --h-text: #c5aaff; }
+[data-hue="slate"] { --h-lit: #a9b4cf; --h-deep: #2c3147; --h-mid: #5b6690; --h-glow: #cfd8ff; --h-fill: #545d7e; --h-text: #c0c9e8; }
 
 :root, [data-hue] {
   --color-brand: var(--h-fill);
@@ -113,18 +113,21 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Cahaya warna bagian di puncak halaman, ikut bergulir */
+/* Latar: gunung berkabut di puncak halaman yang larut ke hampir hitam, dengan cahaya bara di kiri dan di dasar.
+   Ikut bergulir (bukan fixed) supaya iPhone tidak menggambar ulang, dan tulisan di bawahnya selalu di bagian gelap. */
+:root { --scene: url("./latar-terang.webp"); --ember: rgba(255, 150, 70, 0.2); --ember-low: rgba(255, 150, 70, 0.14); }
+html.dark { --scene: url("./latar-gelap.webp"); --ember: rgba(226, 116, 40, 0.42); --ember-low: rgba(226, 104, 34, 0.3); }
 .shell { position: relative; isolation: isolate; }
+.shell::before, .shell::after { content: ""; position: absolute; left: 0; right: 0; z-index: -1; pointer-events: none; }
 .shell::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 520px;
-  z-index: -1;
-  pointer-events: none;
-  background: radial-gradient(75% 100% at 78% 0%, color-mix(in srgb, var(--h-mid) 26%, transparent), transparent 72%);
+  top: 0;
+  height: 900px;
+  background:
+    radial-gradient(58% 250px at 0% 430px, var(--ember), transparent),
+    linear-gradient(transparent 380px, var(--color-page) 640px),
+    var(--scene) 72% 0 / max(100%, 760px) auto no-repeat;
 }
-html.dark .shell::before { background: radial-gradient(75% 100% at 78% 0%, color-mix(in srgb, var(--h-mid) 42%, transparent), transparent 72%); }
+.shell::after { bottom: 0; height: min(420px, 50%); background: radial-gradient(85% 100% at 88% 100%, var(--ember-low), transparent); }
 
 /* ------------------------------------------------------------------
    Ubin berwarna: satu gradasi dua warna sesuai bagian. Di dalamnya semua teks putih (>= 4.5:1).
@@ -137,6 +140,24 @@ html.dark .shell::before { background: radial-gradient(75% 100% at 78% 0%, color
   box-shadow: 0 18px 32px -20px var(--h-mid);
   color: #ffffff;
 }
+html.dark .tile {
+  background: linear-gradient(165deg, color-mix(in srgb, var(--h-fill) 58%, transparent), color-mix(in srgb, var(--h-deep) 34%, rgba(10, 12, 13, 0.7)) 78%);
+  box-shadow: none;
+}
+/* Garis tepi tipis yang terang di atas dan memudar ke bawah */
+.tile, .rim { position: relative; }
+.tile::after, .rim::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.14) 45%, rgba(255, 255, 255, 0.03));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
 html .tile.tile {
   --color-ink: #ffffff; --color-ink-2: #f1f1f6; --color-ink-3: #f1f1f6; --color-line: rgba(255, 255, 255, 0.2);
   --color-brand: #ffffff; --color-brand-soft: rgba(255, 255, 255, 0.18); --color-canvas: rgba(0, 0, 0, 0.28);
@@ -146,6 +167,18 @@ html .tile .text-brand { color: #ffffff; }
 /* Tombol bulat kaca di sudut ubin */
 .orb { display: grid; place-items: center; border-radius: 10px; color: #ffffff; background: rgba(0, 0, 0, 0.3); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2), inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.5); }
 .hue-fill { background: var(--h-fill); color: #ffffff; }
+/* Ikon bulat yang menyala. Warnanya dari data-hue, atau --h-lit langsung. */
+.lit {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: 50%;
+  color: #0b0d0e;
+  background: radial-gradient(circle at 50% 22%, color-mix(in srgb, var(--h-lit) 78%, #fff), var(--h-lit) 62%);
+  box-shadow: 0 2px 10px -2px color-mix(in srgb, var(--h-lit) 55%, transparent);
+}
+html.dark .glass-side.glass-side { background: linear-gradient(175deg, rgba(20, 26, 28, 0.66), rgba(10, 12, 13, 0.78)); }
+html.dark .lit { box-shadow: 0 0 18px 0 color-mix(in srgb, var(--h-lit) 48%, transparent); }
 
 /* ------------------------------------------------------------------
    Permukaan netral. .glass = konten, .glass-dark = kontrol di atas latar, .glass-bar = melayang di atas konten.
@@ -159,18 +192,25 @@ html .tile .text-brand { color: #ffffff; }
   --glass-drop: 0 1px 2px rgba(16, 16, 30, 0.05), 0 14px 34px -14px rgba(16, 16, 40, 0.18);
 }
 html.dark {
-  --glass-fill: linear-gradient(165deg, #1f1f24, #141417 60%);
+  --glass-fill: linear-gradient(175deg, #1e2224, #121516 70%);
+  --glass-line: linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.11) 45%, rgba(255, 255, 255, 0.03));
   --glass-bar-fill: rgba(34, 34, 40, 0.82);
   --glass-sheet-fill: rgba(22, 22, 26, 0.94);
   --glass-edge: rgba(255, 255, 255, 0.1);
   --glass-rim: inset 0 1.5px 1px -0.5px rgba(255, 255, 255, 0.22);
-  --glass-drop: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+  --glass-drop: 0 18px 40px -20px rgba(0, 0, 0, 0.7);
 }
 .glass, .glass-bar {
   background: var(--glass-fill);
   border: 1px solid var(--glass-edge);
   box-shadow: var(--glass-rim), var(--glass-drop);
   color: var(--color-ink);
+}
+/* Kotak isi di mode gelap: garis tepinya memudar ke bawah. Isinya tidak tembus, jadi cukup satu lapis tanpa blur. */
+html.dark .glass {
+  border-color: transparent;
+  background: var(--glass-fill) padding-box, var(--glass-line) border-box;
+  box-shadow: var(--glass-drop);
 }
 .glass-bar {
   background: var(--glass-bar-fill);
@@ -286,6 +326,8 @@ html.dark .lens { background: linear-gradient(180deg, #55555f, #44444d); box-sha
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+  /* Pudar kepala halaman mengikuti gulir, bukan gerakan: tanpa ini isi halaman menabrak tulisan kepala */
+  .edge-fade::before { animation-duration: auto !important; }
 }
 
 /* Sembunyikan nominal (mode privasi) */

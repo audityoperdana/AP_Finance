@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { litStyle } from "@/lib/lit";
 import { createClient } from "@/lib/supabase/server";
 import { getCategories } from "@/lib/queries";
 import { addMonths, currentMonthKey, monthStart, rupiah } from "@/lib/format";
@@ -29,7 +30,7 @@ export async function CategoryBreakdown({ type, hrefOf }: { type: "income" | "ex
         const diff = v.cur - v.prev;
         const body = (
           <>
-            <span className="grid size-9 shrink-0 place-items-center rounded-[9px]" style={{ background: tone.bg, color: tone.fg }} aria-hidden><Icon size={17} /></span>
+            <span className="lit size-9" style={litStyle(tone.fg, tone.bg)} aria-hidden><Icon size={17} /></span>
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline justify-between gap-3"><span className="truncate text-sm font-medium text-ink">{name}</span><span className="num shrink-0 text-sm font-semibold text-ink">{rupiah(v.cur)}</span></span>
               <span className="mt-1.5 flex items-center gap-3">

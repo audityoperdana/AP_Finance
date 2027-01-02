@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { litStyle } from "@/lib/lit";
 import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import clsx from "clsx";
 import { Amount, Badge } from "@/components/ui";
@@ -57,7 +58,7 @@ export function TransactionList({ items, accounts, categories, members, showDate
         return (
           <li key={t.id}>
             <Link href={`/transaksi/${t.id}`} className="flex items-center gap-3 rounded-xl px-1 py-3 hover:bg-canvas">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl" style={{ background: tone.bg, color: tone.fg }} aria-hidden>
+              <span className="lit size-10" style={litStyle(tone.fg, tone.bg)} aria-hidden>
                 <Icon size={18} />
               </span>
               <span className="min-w-0 flex-1">

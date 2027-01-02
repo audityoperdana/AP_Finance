@@ -1,5 +1,6 @@
 "use client";
 
+import { litStyle } from "@/lib/lit";
 import { useActionState, useEffect, useMemo, useState } from "react";
 import clsx from "clsx";
 import { ChevronDown } from "lucide-react";
@@ -95,7 +96,7 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
           big ? (on ? "bg-brand-soft text-brand" : "text-ink") : on ? "bg-brand text-white" : "bg-white text-ink ring-1 ring-ink/10",
         )}
       >
-        <span className={clsx("grid shrink-0 place-items-center", big ? "size-11 rounded-[10px]" : "size-6 rounded-[6px]", big && on && "bg-brand text-white ring-2 ring-brand ring-offset-2")} style={on && big ? undefined : on ? undefined : { background: tone.bg, color: tone.fg }} aria-hidden>
+        <span className={clsx("lit", big ? "size-11" : "size-6", on && "outline-2 outline-offset-2 outline-current")} style={litStyle(tone.fg, tone.bg)} aria-hidden>
           <Icon size={big ? 20 : 13} />
         </span>
         <span className={clsx(big && "line-clamp-2 w-full")}>{c.name}</span>
