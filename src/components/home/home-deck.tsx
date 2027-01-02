@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import clsx from "clsx";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, Landmark, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, Landmark, Pencil, Plus } from "lucide-react";
 import { BankCard } from "@/components/cards/bank-card";
 import { IconTile, ListGroup, RowContent, Sheet } from "@/components/ios";
 import { Alert, Button, EmptyState } from "@/components/ui";
@@ -49,6 +49,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
   const [size, setSize] = useState({ w: 0, hero: 0, cards: 0 });
   const [touched, setTouched] = useState(Boolean(initial)); // sudah disentuh: animasi pembuka tidak diulang
   const [sheetId, setSheetId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false); // lembar kartu langsung ke edit
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null), heroRef = useRef<HTMLDivElement>(null), cardsRef = useRef<HTMLDivElement>(null);
@@ -186,7 +187,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
             ) : dropped && <EmptyState title="Belum ada kartu" body={isAdmin ? "Tambahkan rekening bank, kartu, atau dompet digital." : "Administrator dapat menambahkannya."} action={isAdmin && <Button onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Tambah kartu</Button>} />}
           </div>
 
-          {card && dropped && <CardPanel key={card.id} card={card} detail={details[card.id]} onMore={() => setSheetId(card.id)} onClose={() => pick(null)} />}
+          {card && dropped && <CardPanel key={card.id} card={card} detail={details[card.id]} onMore={() => { setEditing(false); setSheetId(card.id); }} onEdit={isAdmin ? () => { setEditing(true); setSheetId(card.id); } : undefined} onClose={() => pick(null)} />}
 
           {!single && others.length > 0 && dropped && (
             <div className={clsx("pt-5", css.rise)} style={{ animationDelay: "220ms" }}>
@@ -216,8 +217,8 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
         {isAdmin && <button type="button" onClick={() => setAdding(true)} aria-label="Tambah kartu atau rekening" tabIndex={open ? 0 : -1} aria-hidden={!open} className={clsx("press glass-dark absolute right-0 grid size-9 place-items-center rounded-[9px] transition-opacity duration-300", !open && "pointer-events-none opacity-0")}><Plus size={19} aria-hidden /></button>}
       </div>
 
-      <Sheet open={sheetCard !== null} onClose={() => setSheetId(null)} title={sheetCard?.name ?? ""}>
-        {sheetCard && <CardSheet key={sheetCard.id} account={sheetCard} detail={details[sheetCard.id]} brands={brands} owner={members.find((m) => m.user_id === sheetCard.owner_user_id)?.display_name ?? "Bersama"} hasNumber={numbered?.includes(sheetCard.id) ?? null} isAdmin={isAdmin} />}
+      <Sheet open={sheetCard !== null} onClose={() => setSheetId(null)} title={editing ? "Edit kartu" : sheetCard?.name ?? ""}>
+        {sheetCard && <CardSheet key={sheetCard.id} account={sheetCard} detail={details[sheetCard.id]} brands={brands} owner={members.find((m) => m.user_id === sheetCard.owner_user_id)?.display_name ?? "Bersama"} hasNumber={numbered?.includes(sheetCard.id) ?? null} isAdmin={isAdmin} editing={editing} onSaved={(message) => { setSheetId(null); setNotice(message ?? null); }} />}
       </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Tambah kartu atau rekening">
         {adding && <div className="pt-2"><AccountForm members={members} brands={brands} onSaved={(message) => { setAdding(false); setNotice(message ?? "Akun ditambahkan."); }} /></div>}
@@ -226,7 +227,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
   );
 }
 
-function CardPanel({ card, detail, onMore, onClose }: { card: Account; detail?: CardDetail; onMore: () => void; onClose: () => void }) {
+function CardPanel({ card, detail, onMore, onEdit, onClose }: { card: Account; detail?: CardDetail; onMore: () => void; onEdit?: () => void; onClose: () => void }) {
   const used = card.credit_limit ? (Math.max(0, -card.balance) / card.credit_limit) * 100 : 0;
   return (
     <div className={clsx("pt-5", css.rise)} style={{ animationDelay: "160ms" }}>
@@ -243,18 +244,21 @@ function CardPanel({ card, detail, onMore, onClose }: { card: Account; detail?: 
             : <>Bulan ini masuk <span className="num font-medium text-pos">{rupiah(detail.flow.in)}</span>, keluar <span className="num font-medium text-on-canvas">{rupiah(detail.flow.out)}</span></>}
         </p>
       )}
-      <div className="mt-4">
+      <div className="mt-4 flex gap-2 [&>button]:min-h-11 [&>button]:flex-1">
+        {onEdit && <button type="button" onClick={onEdit} className="press glass-dark inline-flex items-center justify-center gap-2 rounded-[10px] text-sm font-semibold"><Pencil size={16} aria-hidden /> Edit kartu</button>}
+        <button type="button" onClick={onMore} className="press glass-dark inline-flex items-center justify-center gap-1 rounded-[10px] text-sm font-semibold">Lihat detail <ChevronRight size={17} aria-hidden /></button>
+      </div>
+      {detail && detail.recent.length > 0 && <div className="mt-4">
         <ListGroup className="[&>li+li]:before:!left-4">
-          {detail?.recent.map((t) => (
+          {detail.recent.map((t) => (
             <li key={t.id}>
               <Link href={`/transaksi/${t.id}`} className="block hover:bg-ink/5">
                 <RowContent title={t.label} subtitle={formatDate(t.date)} value={<span className={t.incoming ? "font-semibold text-pos" : "font-semibold text-ink"}>{t.incoming ? "+" : "−"}{rupiah(t.amount)}</span>} />
               </Link>
             </li>
           ))}
-          <li><button type="button" onClick={onMore} className="flex min-h-[52px] w-full items-center justify-between px-4 text-[15px] font-semibold text-ink">Lihat detail <ChevronRight size={18} className="text-ink-2" aria-hidden /></button></li>
         </ListGroup>
-      </div>
+      </div>}
     </div>
   );
 }

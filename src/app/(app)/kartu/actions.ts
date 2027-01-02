@@ -133,10 +133,11 @@ export async function finishRegister(response: RegistrationResponseJSON): Promis
 const numberSchema = z.object({
   number: z.string().transform((v) => v.replace(/[\s-]/g, "")).pipe(z.string().regex(/^\d{8,19}$/, "Nomor berisi 8 sampai 19 angka")),
   expiry: z.string().trim().regex(/^(0[1-9]|1[0-2])\/\d{2}$/, "Masa berlaku ditulis BB/TT, mis. 08/29").nullable(),
+  cvv: z.string().regex(/^\d{3,4}$/, "CVV berisi 3 atau 4 angka").nullable(),
 });
 
 /** Simpan nomor terenkripsi. 4 digit terakhir di muka kartu ikut diperbarui. */
-export async function saveCardNumber(accountId: string, input: { number: string; expiry: string | null }): Promise<Result<object>> {
+export async function saveCardNumber(accountId: string, input: { number: string; expiry: string | null; cvv: string | null }): Promise<Result<object>> {
   const session = await getSession();
   if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah kartu." };
   if (!process.env.SUPABASE_SECRET_KEY) return { error: NOT_READY };

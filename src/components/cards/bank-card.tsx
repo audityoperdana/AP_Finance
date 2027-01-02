@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element -- foto kartu sudah diperkecil di perangkat dan dijaga hak akses; next/image tidak menambah apa-apa */
-import clsx from "clsx";
 import { LogoPlate, NetworkPlate } from "@/components/brand/brand-logo";
 import { cardTheme, type Brand } from "@/lib/brands";
+import { groupDigits } from "@/lib/card-format";
+import type { CardNumber } from "@/lib/card-crypto";
 import type { Account, AccountKind } from "@/lib/types";
 
 export const CARD_TYPE: Partial<Record<AccountKind, string>> = { bank: "Debit", savings: "Tabungan", credit_card: "Kartu kredit", e_wallet: "Dompet digital", cash: "Uang tunai", loan: "Pinjaman" };
@@ -9,7 +10,7 @@ export const CARD_TYPE: Partial<Record<AccountKind, string>> = { bank: "Debit", 
 export type CardAccount = Pick<Account, "name" | "kind" | "brand" | "last4" | "card_network" | "card_theme"> & { photo?: string | null };
 
 /** Muka kartu: satu warna lembut dengan bidang miring tipis, nama di kiri atas, nomor di kiri bawah. Murni tampilan. */
-export function BankCard({ account, brand, aside }: { account: CardAccount; brand: Brand | undefined; aside?: string }) {
+export function BankCard({ account, brand, aside, full }: { account: CardAccount; brand: Brand | undefined; aside?: string; /** Nomor lengkap yang sedang dibuka atau diketik */ full?: CardNumber | null }) {
   const theme = cardTheme(brand, account.card_theme);
   const light = Boolean(account.photo) || theme.ink === "light";
   return (
@@ -43,10 +44,15 @@ export function BankCard({ account, brand, aside }: { account: CardAccount; bran
           {brand && <LogoPlate src={brand.logo} name={brand.name} height={30} maxWidth={78} />}
         </div>
         <div className="flex min-h-7 items-end justify-between gap-3">
-          <p className={clsx("num whitespace-nowrap text-[17px] font-medium tracking-[.06em]")}>
+          {full ? (
+            <div className="min-w-0">
+              <p className="num whitespace-nowrap text-[clamp(11px,5.1cqw,17px)] font-semibold tracking-[.04em]">{groupDigits(full.number) || "•••• •••• •••• ••••"}</p>
+              <p className="num mt-0.5 text-[12px] font-medium">Berlaku s.d. {full.expiry || "••/••"}{full.cvv && <span className="ml-3">CVV {full.cvv}</span>}</p>
+            </div>
+          ) : <p className="num whitespace-nowrap text-[17px] font-medium tracking-[.06em]">
             <span className="sr-only">{account.last4 ? `Nomor berakhiran ${account.last4}` : "Nomor belum diisi"}</span>
             {account.last4 && <span aria-hidden>•••• {account.last4}</span>}
-          </p>
+          </p>}
           {account.card_network && <NetworkPlate network={account.card_network} />}
         </div>
       </div>

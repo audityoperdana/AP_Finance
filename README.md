@@ -19,7 +19,7 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 | Dashboard: available balance, net worth, income, expense, savings, debt, budget remaining, 4 charts | ✅ |
 | Real-time sync between both users | ✅ |
 | 12-month summary + CSV export | ✅ |
-| Bank cards on the home screen: swipe the balance card to see them, official logos, colour or own photo, encrypted number and expiry behind Face ID (never the CVV) | ✅ |
+| Bank cards on the home screen: swipe the balance card to see them, official logos, colour or own photo, encrypted number, expiry and optional CVV behind Face ID | ✅ |
 | Subscriptions: any billing cycle (weeks, months, years), swipe to pay or undo, monthly calendar, countdown, monthly/yearly spending charts, linked card, pause, reminders 7/3/1 days before | ✅ |
 | Light and dark mode (follows the device, or choose in Pengaturan) | ✅ |
 | Savings goals, bills & reminders, debt details, recurring transactions | Phase 2 |
@@ -138,7 +138,7 @@ The files come unmodified from [`idn-finlogos`](https://www.npmjs.com/package/id
 - No `DELETE` policy on transactions: corrections are edits or cancellations, all written to `audit_log` by a trigger users cannot bypass.
 - Three server routes use the Supabase secret key because they have no login session: the WhatsApp webhook, the daily reminder and the notification endpoint. The reminder only reads subscriptions, sends to the devices each member registered, and returns no family data. The webhook checks Meta's signature on every request, links a phone only through a one-time code made by the signed-in member, and writes only through functions that act as that member.
 - For the notification endpoint, each member has their own random key, stored only as a SHA-256 hash, which can send notifications but never read data. The notification text is kept only while it waits for an answer.
-- Cards show only the last 4 digits. The full number and expiry are optional and stored encrypted (AES-256-GCM) in `card_secrets`, a table that only the server can read. They open with a passkey (Face ID) or the account password, and hide again after 30 seconds. The CVV is never asked for or stored.
+- Cards show only the last 4 digits. The full number, expiry and CVV are optional (the CVV at the owner's request) and stored encrypted (AES-256-GCM) in `card_secrets`, a table that only the server can read. They open with a passkey (Face ID) or the account password, and hide again after 30 seconds. The PIN is never asked for.
 - The encryption key comes from `SUPABASE_SECRET_KEY`, or from `CARD_SECRET_KEY` if you set it. Changing that key makes saved card numbers unreadable, so they must be typed in again.
 - Only the public anon key reaches the browser. The AI key (Phase 3) will live only in server env.
 - CSV export escapes formula-like cells to prevent spreadsheet injection.

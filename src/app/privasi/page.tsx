@@ -9,7 +9,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: [
       "Nama dan email akun untuk masuk ke aplikasi.",
       "Catatan keuangan yang Anda isi: transaksi, akun, kategori, anggaran, tujuan, dan utang.",
-      "Jika Anda mengisinya: nomor dan masa berlaku kartu, disimpan terenkripsi dan hanya terbuka dengan Face ID atau kata sandi. CVV dan PIN tidak pernah diminta. Foto wajah atau sidik jari tetap di HP Anda.",
+      "Jika Anda mengisinya: nomor, masa berlaku, dan CVV kartu, disimpan terenkripsi dan hanya terbuka dengan Face ID atau kata sandi. PIN tidak pernah diminta. Foto wajah atau sidik jari tetap di HP Anda.",
       "Foto yang Anda pilih untuk tampilan kartu.",
       "Jika Anda menghubungkan WhatsApp: nomor atau ID WhatsApp Anda, dan transaksi yang dibaca dari pesan Anda ke nomor bot.",
     ],
