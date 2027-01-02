@@ -26,6 +26,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Supabase menyimpan data, dan Vercel menjalankan aplikasi.",
       "Meta (WhatsApp) mengirimkan pesan antara Anda dan bot.",
       "Google Gemini membaca foto struk, hanya jika Anda memakai fitur pindai. Aplikasi ini tidak menyimpan fotonya.",
+      "Google Gemini mengubah rekaman suara menjadi teks, hanya jika Anda memakai tombol mikrofon di aplikasi. Aplikasi ini tidak menyimpan rekamannya. Pada paket gratis, Google dapat memakai kiriman untuk meningkatkan produknya.",
     ],
   },
   {

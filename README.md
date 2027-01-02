@@ -26,6 +26,7 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 | AI receipt scanner, split expense, Excel/PDF reports, health score | Phase 3 |
 | Record by WhatsApp chat (text) | ✅ optional, see [WhatsApp](#whatsapp-optional) |
 | Automatic recording from bank and e-wallet notifications (iPhone with iOS 27, Android) | ✅ optional, see [Automatic recording](#automatic-recording-optional) |
+| Record by voice in Indonesian, with a check screen before saving; iPhone shortcut for the Action button or Siri | ✅ see [Voice](#voice) |
 | English, offline use | Phase 4 |
 
 ## Calculation rules (enforced in the database)
@@ -77,6 +78,14 @@ It uses Meta's official WhatsApp Cloud API. The bot needs its own number: either
 6. **App → Pengaturan → WhatsApp**: choose the default account, tap *Hubungkan WhatsApp* and send the prefilled message. Each spouse does this from their own login.
 
 If messages get no reply, look for lines starting with `whatsapp:` in the Vercel logs, and check that the Meta app is published if Meta asks for it.
+
+### Voice
+
+Tap **Catat dengan suara** on Beranda, or the **Suara** tab after **+**, and say `beli bensin 50 ribu pakai BCA, terus makan siang 30 ribu`. Nothing is saved until you have checked the result.
+
+- The microphone uses the same `GEMINI_API_KEY` as the receipt scanner. Gemini only turns the recording into text; amounts, dates, categories and accounts are read by fixed rules in `src/lib/suara/parse.ts`. The recording is not stored by the app, but on the free tier Google may use it to improve its products. Without the key, use the text box with the keyboard's own dictation.
+- Anything unclear (no amount, two amounts, unknown account or category) is marked and must be completed. A transaction that looks already recorded asks for a second confirmation. Moving money between own accounts is sent to the Transfer form.
+- **iPhone shortcut**: steps are in the app at `/suara`. Siri does not understand Indonesian, so it only starts the shortcut; iPhone Dictation does the listening. The text travels in the part of the address after `#`, which browsers never send to the server as part of the address.
 
 ### Automatic recording (optional)
 

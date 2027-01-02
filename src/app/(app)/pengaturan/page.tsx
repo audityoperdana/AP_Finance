@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getAccounts, getBrands, getCategories, getMembers } from "@/lib/queries";
 import { Alert, PageHeader } from "@/components/ui";
 import { ListGroup, ListSection, RowContent } from "@/components/ios";
-import { BellTile } from "@/components/app/notif-tiles";
+import { BellTile, MicTile } from "@/components/app/notif-tiles";
 import { ProfileForm } from "./forms";
 import { AccountList } from "./account-list";
 import { CategoryManager } from "./category-manager";
@@ -57,11 +57,16 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ b
           <CategoryManager categories={categories} usage={usage} isAdmin={isAdmin} />
         </section>
 
-        <ListSection onNavy title="Pencatatan otomatis">
+        <ListSection onNavy title="Cara mencatat">
           <ListGroup>
             <li>
               <Link href="/otomatis" className="block hover:bg-ink/5">
                 <RowContent icon={<BellTile />} title="Dari notifikasi bank" subtitle="Transaksi tercatat sendiri saat notifikasi masuk" chevron />
+              </Link>
+            </li>
+            <li>
+              <Link href="/suara" className="block hover:bg-ink/5">
+                <RowContent icon={<MicTile />} title="Dengan suara" subtitle="Ucapkan, cek, simpan. Bisa lewat tombol Aksi atau Siri" chevron />
               </Link>
             </li>
           </ListGroup>

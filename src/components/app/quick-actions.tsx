@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Camera, Plus, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Camera, Mic, Plus, type LucideIcon } from "lucide-react";
 import { openQuickAdd } from "@/lib/quick-add";
 import type { Hue } from "./nav-items";
 
@@ -15,11 +15,20 @@ function Action({ hue, icon: Icon, label, onClick }: { hue: Hue; icon: LucideIco
 
 export function QuickActions({ scanEnabled = true }: { scanEnabled?: boolean }) {
   return (
+    <div className="space-y-3">
     <div className={scanEnabled ? "grid grid-cols-4 gap-2.5" : "grid grid-cols-3 gap-2.5"} role="group" aria-label="Aksi cepat">
       <Action hue="red" icon={ArrowUpRight} label="Pengeluaran" onClick={() => openQuickAdd("expense")} />
       <Action hue="green" icon={ArrowDownLeft} label="Pemasukan" onClick={() => openQuickAdd("income")} />
       <Action hue="violet" icon={ArrowLeftRight} label="Transfer" onClick={() => openQuickAdd("transfer")} />
       {scanEnabled && <Action hue="orange" icon={Camera} label="Pindai" onClick={() => openQuickAdd("expense", "scan")} />}
+    </div>
+    <button type="button" onClick={() => openQuickAdd("expense", "voice")} className="press glass flex min-h-16 w-full items-center gap-3.5 rounded-[20px] px-4 py-2.5 text-left">
+      <span data-hue="violet" className="hue-fill grid size-11 shrink-0 place-items-center rounded-full" aria-hidden><Mic size={20} /></span>
+      <span className="min-w-0 leading-tight">
+        <span className="block text-[15px] font-semibold text-ink">Catat dengan suara</span>
+        <span className="mt-0.5 block text-[13px] text-ink-2">“Beli bensin 50 ribu pakai BCA”</span>
+      </span>
+    </button>
     </div>
   );
 }
