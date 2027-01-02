@@ -68,7 +68,7 @@ export function BudgetEditor({ month, prevMonth, prevName, rows }: { month: stri
             </ListSection>
           );
         })}
-        <div className="glass sticky bottom-[calc(env(safe-area-inset-bottom)+6.25rem)] z-10 flex items-center justify-between gap-3 rounded-[20px] py-2.5 pl-4 pr-2.5 lg:bottom-4">
+        <div className="glass sticky bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-10 flex items-center justify-between gap-3 rounded-[20px] py-2.5 pl-4 pr-2.5 lg:bottom-4">
           <div className="min-w-0">
             <p className="text-xs text-ink-2">Total anggaran</p>
             <p className="num truncate text-[17px] font-semibold text-ink">{rupiah(total)}</p>

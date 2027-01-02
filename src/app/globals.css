@@ -209,6 +209,9 @@ html.dark .glass-dark { background: linear-gradient(160deg, rgba(255, 255, 255, 
 html.dark .sheet-glass .bg-white { background-color: rgba(255, 255, 255, 0.08); }
 dialog[open] { animation: sheet-in 0.42s cubic-bezier(0.22, 1, 0.36, 1); }
 dialog[open]::backdrop { animation: fade-in 0.25s ease-out; }
+/* Menu membuka dari logo di kiri atas */
+.menu-drop[open] { transform-origin: 20px -24px; animation: menu-in 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes menu-in { from { transform: scale(0.82); opacity: 0; } }
 @keyframes sheet-in { from { transform: translateY(48px) scale(0.98); opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
 
