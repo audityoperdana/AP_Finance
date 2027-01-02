@@ -7,9 +7,9 @@ import { IncomeIcon, SpendIcon, TransferIcon, VoiceIcon } from "./quick-icons";
 
 function Action({ hue, icon: Icon, label, hint, onClick }: { hue: Hue; icon: ComponentType; label: string; hint?: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={hint} className="press group flex min-w-0 flex-col items-center gap-2 rounded-[15px] pb-1 text-xs font-medium text-on-canvas">
-      <span data-hue={hue} className="hue-fill grid h-16 w-full place-items-center rounded-[15px] group-hover:brightness-110" aria-hidden><Icon /></span>
-      <span className="max-w-full whitespace-nowrap text-[clamp(10px,3.05vw,12px)]">{label}</span>
+    <button type="button" onClick={onClick} aria-label={hint} data-hue={hue} className="press glass flex min-w-0 flex-col items-center gap-2 rounded-[18px] px-1 pb-2.5 pt-3 font-medium">
+      <span className="lit size-11" aria-hidden><Icon /></span>
+      <span className="max-w-full whitespace-nowrap text-[clamp(9.5px,2.8vw,12px)] text-ink">{label}</span>
     </button>
   );
 }

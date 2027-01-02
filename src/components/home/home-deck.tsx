@@ -144,11 +144,8 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
         onClickCapture={(e) => { if (noClick.current) { e.preventDefault(); e.stopPropagation(); } }}
         onDragStart={(e) => e.preventDefault()}
       >
-        {/* Cahaya warna di bawah kartu saldo */}
-        <div aria-hidden className="absolute inset-x-6 h-16 rounded-[50%] bg-[#7a12e6] blur-2xl" style={{ top: size.hero ? size.hero - 46 : "auto", opacity: size.hero ? 0.55 * (1 - faded) : 0, transition: ease ?? "opacity .5s" }} />
-
         {/* Kartu saldo */}
-        <div ref={heroRef} inert={open} className={clsx("relative z-10 overflow-hidden rounded-[18px]", css.hero, !touched && css.enter)} style={size.w && touched ? { clipPath: wipe(p, size.w, size.hero), transition: ease ?? "clip-path .75s cubic-bezier(.5,0,.15,1)" } : { visibility: open && !size.w ? "hidden" : undefined }}>
+        <div ref={heroRef} inert={open} className={clsx("relative z-10 overflow-hidden rounded-[18px] rim", css.hero, !touched && css.enter)} style={size.w && touched ? { clipPath: wipe(p, size.w, size.hero), transition: ease ?? "clip-path .75s cubic-bezier(.5,0,.15,1)" } : { visibility: open && !size.w ? "hidden" : undefined }}>
           <div className={clsx("p-5", !touched && css.enterText)} style={touched ? { opacity: 1 - faded, transform: `translateX(${-p * 46}px)`, transition: ease ?? `opacity .35s ${open ? "0s" : ".3s"}, transform .6s cubic-bezier(.2,.8,.2,1)` } : undefined}>
             <p className="text-sm">Saldo tersedia</p>
             <p className="num font-display mt-1 whitespace-nowrap text-[clamp(1.9rem,9.4vw,2.6rem)] font-semibold leading-none tracking-tight lg:text-[2.5rem]">{rupiah(hero.available)}</p>

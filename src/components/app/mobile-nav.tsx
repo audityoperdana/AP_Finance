@@ -55,7 +55,7 @@ export function MobileMenu({ familyName, displayName }: { familyName: string; di
                     return (
                       <li key={href}>
                         <Link href={href} onClick={active ? close : undefined} aria-current={active ? "page" : undefined} className={clsx("press flex min-h-[46px] items-center gap-3 rounded-[11px] px-2 text-[15px] text-ink", active ? "bg-ink/[.14] font-semibold" : "font-medium")}>
-                          <span className="hue-fill grid size-8 shrink-0 place-items-center rounded-[8px]" data-hue={NAV_HUE[href]} aria-hidden><Icon size={17} /></span>
+                          <span className="lit size-[34px]" data-hue={NAV_HUE[href]} aria-hidden><Icon size={17} /></span>
                           {label}
                         </Link>
                       </li>

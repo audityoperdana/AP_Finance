@@ -64,7 +64,7 @@ export function PayList({ rows, accounts, brands, onOpen, actions, footer }: { r
         {rows.map((r) => (
           <SwipeRow key={r.key} label={r.name} commit={pay.commit(r)} actions={actions?.(r)}>
             <button type="button" onClick={() => (onOpen ? onOpen(r) : r.paymentId ? undefined : pay.openForm(r))} className="block w-full">
-              <PayRowBody row={r} busy={pay.busy === r.key} icon={r.brand ? <BrandLogo brand={brands.find((b) => b.slug === r.brand)} name={r.name} size={36} /> : <IconTile icon={ReceiptText} fg="#ffffff" bg="#545d7e" className="!size-9 !rounded-[9px]" />} />
+              <PayRowBody row={r} busy={pay.busy === r.key} icon={r.brand ? <BrandLogo brand={brands.find((b) => b.slug === r.brand)} name={r.name} size={36} /> : <IconTile icon={ReceiptText} fg="#ffffff" bg="#545d7e" className="!size-9" />} />
             </button>
           </SwipeRow>
         ))}

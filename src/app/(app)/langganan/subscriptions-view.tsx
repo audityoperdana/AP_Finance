@@ -113,7 +113,7 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
             <ListGroup>
               {rows.map((r) => payRow(r, editActions(bills.find((b) => b.id === r.billId)!)))}
               {!rows.length && <li className="px-4 py-4 text-sm text-ink-2">Semua langganan sedang dijeda.</li>}
-              {isAdmin && active.length > 0 && <li><button type="button" onClick={() => setReviewing(true)} className="block w-full"><RowContent icon={<IconTile icon={Layers} fg="#ffffff" bg="#c91f7c" className="!size-[38px] !rounded-[9px]" />} title="Tinjau langganan" subtitle="Lihat satu per satu, lalu jeda yang tidak perlu" chevron /></button></li>}
+              {isAdmin && active.length > 0 && <li><button type="button" onClick={() => setReviewing(true)} className="block w-full"><RowContent icon={<IconTile icon={Layers} fg="#ffffff" bg="#c91f7c" className="!size-[38px]" />} title="Tinjau langganan" subtitle="Lihat satu per satu, lalu jeda yang tidak perlu" chevron /></button></li>}
             </ListGroup>
             <p className="mt-1.5 px-1 text-xs text-on-canvas-2">Geser ke kanan kalau sudah dibayar. Geser lagi untuk membatalkan.</p>
           </section>

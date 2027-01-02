@@ -1,8 +1,9 @@
-/* Kartu saldo: gradasi biru ke magenta. Putih di atasnya >= 4,7:1 di semua titik. */
+/* Kartu saldo: kaca gelap di kedua mode, jadi latar gunungnya terlihat dan tulisan putih tetap >= 4,5:1. */
 .hero {
-  background: linear-gradient(112deg, #2413d6 4%, #5b14e0 42%, #8f12c9 70%, #b8118f);
+  background: linear-gradient(170deg, rgba(20, 27, 29, 0.84), rgba(10, 13, 14, 0.92));
   color: #fff;
 }
+:global(html.dark) .hero { background: linear-gradient(170deg, rgba(14, 20, 22, 0.42), rgba(8, 10, 11, 0.66)); }
 /* Pertama dibuka: warnanya masuk dari kanan sebagai tepi lingkaran besar, lalu tulisannya menyusul. */
 .enter { animation: wipe 0.85s cubic-bezier(0.5, 0, 0.15, 1) both; }
 .enterText { animation: text-in 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }

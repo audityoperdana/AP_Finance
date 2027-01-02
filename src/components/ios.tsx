@@ -13,6 +13,7 @@
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import clsx from "clsx";
 import { Check, ChevronRight, ChevronsRight, MoreHorizontal, RotateCcw, X, type LucideIcon } from "lucide-react";
+import { litStyle } from "@/lib/lit";
 
 /* ------------------------------------------------------------ Daftar */
 
@@ -36,11 +37,18 @@ export function ListGroup({ children, className, glass = true }: { children: Rea
   );
 }
 
-/** Kotak ikon berwarna 30pt seperti di Pengaturan iOS. */
-export function IconTile({ icon: Icon, fg, bg, className }: { icon: LucideIcon; fg: string; bg: string; className?: string }) {
+/** Ikon bulat yang menyala. percent = lingkaran kemajuan di sekelilingnya, hanya untuk angka sungguhan. */
+export function IconTile({ icon: Icon, fg, bg, className, percent }: { icon: LucideIcon; fg: string; bg: string; className?: string; percent?: number }) {
+  const lit = litStyle(fg, bg);
+  const dot = <span className={clsx("lit", percent === undefined ? ["size-[34px]", className] : "size-[30px]")} style={lit} aria-hidden><Icon size={percent === undefined ? 18 : 16} strokeWidth={2.4} /></span>;
+  if (percent === undefined) return dot;
   return (
-    <span className={clsx("grid size-[30px] shrink-0 place-items-center rounded-[8px]", className)} style={{ background: bg, color: fg }} aria-hidden>
-      <Icon size={17} strokeWidth={2.2} />
+    <span className={clsx("relative grid size-[42px] shrink-0 place-items-center", className)} style={lit} aria-hidden>
+      <svg viewBox="0 0 42 42" className="absolute inset-0 -rotate-90" fill="none" stroke="var(--h-lit)" strokeWidth="3">
+        <circle cx="21" cy="21" r="19" opacity=".22" />
+        {percent > 0 && <circle cx="21" cy="21" r="19" pathLength="100" strokeLinecap="round" strokeDasharray={`${Math.min(100, percent)} 100`} />}
+      </svg>
+      {dot}
     </span>
   );
 }

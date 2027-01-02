@@ -45,7 +45,7 @@ export function BudgetView({ lines, month, monthKey, monthName, isAdmin }: { lin
             const left = l.budget - l.spent;
             const content = (
               <div className="flex gap-3.5 py-3 pl-4 pr-3">
-                <IconTile icon={categoryIcon(l.name, l.group)} fg={tone.fg} bg={tone.bg} className="mt-0.5" />
+                <IconTile icon={categoryIcon(l.name, l.group)} fg={tone.fg} bg={tone.bg} percent={p} />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">
                     <span className="flex min-w-0 items-center gap-1.5 text-[15px] font-medium text-ink">
