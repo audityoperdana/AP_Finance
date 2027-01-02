@@ -1,13 +1,31 @@
 "use client";
 
+import { useRef, useState } from "react";
+import { ImagePlus } from "lucide-react";
 import { inlineInputCls } from "@/components/ios";
 import { BrandPicker } from "@/components/brand/brand-picker";
-import { CARD_NETWORKS, CARD_THEMES, cardTheme, type Brand, type BrandKind, type CardNetwork } from "@/lib/brands";
+import { CARD_NETWORKS, CARD_THEMES, PHOTO_THEME, cardTheme, type Brand, type BrandKind, type CardNetwork } from "@/lib/brands";
 import type { AccountKind } from "@/lib/types";
 import { BankCard } from "./bank-card";
 
-export interface CardDraft { brand: string | null; last4: string; card_network: CardNetwork | ""; card_theme: string }
+export interface CardDraft { brand: string | null; last4: string; card_network: CardNetwork | ""; card_theme: string; /** Alamat foto lama, atau data URL foto yang baru dipilih */ photo?: string | null }
 export const emptyCard: CardDraft = { brand: null, last4: "", card_network: "", card_theme: "" };
+
+/** Potong ke rasio kartu dan perkecil di perangkat, jadi foto aslinya tidak pernah dikirim (data lokasi ikut hilang). */
+async function shrink(file: File): Promise<string> {
+  const img = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const w = 760, h = 479;
+  const k = Math.max(w / img.width, h / img.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  canvas.getContext("2d")!.drawImage(img, (w - img.width * k) / 2, (h - img.height * k) / 2, img.width * k, img.height * k);
+  img.close();
+  for (const q of [0.84, 0.7, 0.5]) {
+    const url = canvas.toDataURL("image/jpeg", q);
+    if (url.length < 380_000) return url;
+  }
+  throw new Error("terlalu besar");
+}
 
 const WALLET_FIRST: BrandKind[] = ["wallet", "bank"];
 const BANK_FIRST: BrandKind[] = ["bank", "wallet"];
@@ -17,10 +35,13 @@ export function CardFields({ brands, kind, name, value, onChange, onBrandName }:
   const set = (patch: Partial<CardDraft>) => onChange({ ...value, ...patch });
   const brand = brands.find((b) => b.slug === value.brand);
   const own = cardTheme(brand, null);
+  const picker = useRef<HTMLInputElement>(null);
+  const [photoError, setPhotoError] = useState(false);
+  const isPhoto = value.card_theme === PHOTO_THEME;
   return (
     <div className="space-y-4">
       <div className="mx-auto max-w-[300px]">
-        <BankCard account={{ name: name || "Nama akun", kind, brand: value.brand, last4: value.last4.length === 4 ? value.last4 : null, card_network: value.card_network || null, card_theme: value.card_theme || null }} brand={brand} />
+        <BankCard account={{ name: name || "Nama akun", kind, brand: value.brand, last4: value.last4.length === 4 ? value.last4 : null, card_network: value.card_network || null, card_theme: value.card_theme || null, photo: isPhoto ? value.photo : null }} brand={brand} />
       </div>
       <ul className="overflow-hidden rounded-[14px] bg-white [&>li+li]:border-t [&>li+li]:border-ink/10 [&>li]:px-4">
         <li>
@@ -40,20 +61,32 @@ export function CardFields({ brands, kind, name, value, onChange, onBrandName }:
           </li>
         )}
         <li className="py-3">
-          <fieldset>
-            <legend className="mb-2 text-[15px]">Warna kartu</legend>
+          <fieldset className="min-w-0">
+            <legend className="mb-2 text-[15px]">Warna atau foto</legend>
             <input type="hidden" name="card_theme" value={value.card_theme} />
-            <div className="flex flex-wrap gap-1">
+            {isPhoto && value.photo?.startsWith("data:") && <input type="hidden" name="photo" value={value.photo} />}
+            <input
+              ref={picker} type="file" accept="image/*" className="hidden" aria-label="Pilih foto kartu"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try { set({ card_theme: PHOTO_THEME, photo: await shrink(file) }); setPhotoError(false); } catch { setPhotoError(true); }
+              }}
+            />
+            <div className="-mx-1 flex flex-wrap gap-1">
+              <button type="button" aria-pressed={isPhoto} onClick={() => (value.photo && !isPhoto ? set({ card_theme: PHOTO_THEME }) : picker.current?.click())} className="flex h-11 items-center gap-2 rounded-[10px] bg-ink/[.07] px-3 text-sm font-semibold aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-brand"><ImagePlus size={18} aria-hidden />{isPhoto ? "Ganti foto" : "Foto sendiri"}</button>
               {[["", { ...own, label: "Warna bank" }] as const, ...Object.entries(CARD_THEMES)].map(([key, th]) => (
-                <button key={key || "bank"} type="button" aria-pressed={value.card_theme === key} aria-label={th.label} title={th.label} onClick={() => set({ card_theme: key })} className="grid size-11 place-items-center rounded-full aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-brand">
-                  <span className="size-8 rounded-full ring-1 ring-black/15" style={{ background: `linear-gradient(135deg, ${th.from}, ${th.to})` }} />
+                <button key={key} type="button" aria-pressed={value.card_theme === key} aria-label={th.label} title={th.label} onClick={() => set({ card_theme: key })} className="grid size-11 place-items-center rounded-[10px] aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-brand">
+                  <span className="size-8 rounded-[7px] ring-1 ring-black/15" style={{ background: `linear-gradient(135deg, ${th.from}, ${th.to})` }} />
                 </button>
               ))}
             </div>
+            {photoError && <p role="alert" className="mt-2 text-sm text-neg">Foto ini tidak bisa dibaca. Coba foto lain.</p>}
           </fieldset>
         </li>
       </ul>
-      <p className="px-4 text-xs text-ink-2">Cukup 4 digit terakhir. Jangan pernah memasukkan nomor lengkap, PIN, atau CVV.</p>
+      <p className="px-4 text-xs text-ink-2">Di sini cukup 4 digit terakhir. Nomor lengkap diisi terpisah di Lihat detail dan disimpan terkunci. Jangan pernah memasukkan PIN atau CVV.</p>
     </div>
   );
 }

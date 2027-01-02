@@ -4,7 +4,6 @@ import { useRef } from "react";
 import clsx from "clsx";
 import { AlertTriangle, Bell, Check, ChevronLeft, ChevronRight, Clock, type LucideIcon } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { Card } from "@/components/ui";
 import type { Brand } from "@/lib/brands";
 import { addMonths, daysInMonth, monthLabel } from "@/lib/format";
 import type { Occurrence, OccurrenceStatus } from "@/lib/subscriptions";
@@ -42,14 +41,14 @@ export function Calendar({ month, selected, today, occurrences, brands, onMonth,
   };
 
   return (
-    <Card aria-label="Kalender langganan" className="!px-3 sm:!px-5">
+    <section aria-label="Kalender langganan">
       <div className="mb-2 flex items-center justify-between">
-        <button type="button" aria-label="Bulan sebelumnya" onClick={() => onMonth(addMonths(month, -1))} className="grid size-11 place-items-center rounded-full text-brand hover:bg-brand-soft"><ChevronLeft size={22} aria-hidden /></button>
+        <button type="button" aria-label="Bulan sebelumnya" onClick={() => onMonth(addMonths(month, -1))} className="grid size-11 place-items-center rounded-[10px] text-brand hover:bg-brand-soft"><ChevronLeft size={22} aria-hidden /></button>
         <div className="text-center">
           <h2 className="font-display text-[17px] font-bold" aria-live="polite">{monthLabel(month)}</h2>
           {month !== today.slice(0, 7) && <button type="button" onClick={() => { onMonth(today.slice(0, 7)); onSelect(today); }} className="min-h-6 px-2 text-xs font-semibold text-brand underline underline-offset-2">Ke hari ini</button>}
         </div>
-        <button type="button" aria-label="Bulan berikutnya" onClick={() => onMonth(addMonths(month, 1))} className="grid size-11 place-items-center rounded-full text-brand hover:bg-brand-soft"><ChevronRight size={22} aria-hidden /></button>
+        <button type="button" aria-label="Bulan berikutnya" onClick={() => onMonth(addMonths(month, 1))} className="grid size-11 place-items-center rounded-[10px] text-brand hover:bg-brand-soft"><ChevronRight size={22} aria-hidden /></button>
       </div>
       <div className="grid grid-cols-7 text-center text-xs font-medium text-ink-2" aria-hidden>{WEEKDAYS.map((d) => <span key={d} className="py-1">{d}</span>)}</div>
       <div ref={grid} className="grid grid-cols-7 gap-0.5">
@@ -71,7 +70,7 @@ export function Calendar({ month, selected, today, occurrences, brands, onMonth,
                 <span className="relative">
                   <BrandLogo brand={brands.find((b) => b.slug === list[0].bill.brand)} name={list[0].bill.name} size={28} />
                   <span className="absolute -bottom-1.5 -right-2 rounded-full ring-2 ring-white"><StatusDot status={worst} size={15} /></span>
-                  {list.length > 1 && <span className="num absolute -left-2.5 -top-1.5 rounded-full bg-[#121216] px-1 text-[10px] font-bold leading-4 text-white ring-1 ring-white">{list.length}</span>}
+                  {list.length > 1 && <span className="num absolute -left-2.5 -top-1.5 rounded-[6px] bg-[#121216] px-1 text-[10px] font-bold leading-4 text-white ring-1 ring-white">{list.length}</span>}
                 </span>
               )}
             </button>
@@ -81,6 +80,6 @@ export function Calendar({ month, selected, today, occurrences, brands, onMonth,
       <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 px-1 text-xs text-ink-2" aria-label="Keterangan tanda">
         {(["upcoming", "today", "paid", "overdue"] as const).map((s) => <li key={s} className="flex items-center gap-1.5"><StatusDot status={s} size={15} />{s === "today" ? "Hari ini" : STATUS[s].label}</li>)}
       </ul>
-    </Card>
+    </section>
   );
 }

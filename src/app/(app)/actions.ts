@@ -5,6 +5,9 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { formatDate, rupiah, todayJakarta } from "@/lib/format";
+import { getAccounts, getCategories } from "@/lib/queries";
+import { PHOTO_THEME } from "@/lib/brands";
+import { readSpoken, type SpokenEntry } from "@/lib/suara/parse";
 import { isPushEndpoint, pushKeys, sendPush } from "@/lib/push";
 
 export type ActionResult = {
@@ -147,6 +150,56 @@ export async function createTransactionsBatch(_: ActionResult, formData: FormDat
   return { ok: true, message: `${data?.length ?? entries.length} transaksi tersimpan.` };
 }
 
+// ------------------------------------------------------------------ Catat dengan suara
+
+/** Baca teks ucapan menjadi daftar transaksi untuk dicek. Belum menyimpan apa pun. */
+export async function readSpokenText(text: string): Promise<{ entries?: SpokenEntry[]; error?: string }> {
+  const session = await getSession();
+  const parsed = z.string().trim().min(1).max(2000).safeParse(text);
+  if (!parsed.success) return { error: "Ucapkan atau tulis transaksinya dulu, maksimal 2.000 huruf." };
+  const [accounts, categories] = await Promise.all([getAccounts(), getCategories()]);
+  const usable = categories.filter((c) => !c.archived_at);
+  const entries = readSpoken(parsed.data, { today: todayJakarta(), userId: session.userId, categories: usable, accounts: accounts.filter((a) => !a.archived_at) });
+  const supabase = await createClient();
+  // Keterangan yang sama pernah dicatat? Pakai kategori terakhirnya.
+  await Promise.all(entries.filter((e) => !e.category_id).map(async (e) => {
+    const { data } = await supabase.from("transactions").select("category_id").eq("family_id", session.familyId).eq("status", "confirmed").eq("type", e.type)
+      .ilike("description", e.description.replace(/[\\%_]/g, "\\$&")).order("created_at", { ascending: false }).limit(1);
+    const id = data?.[0]?.category_id as string | undefined;
+    if (id && usable.some((c) => c.id === id && c.kind === e.type)) e.category_id = id;
+  }));
+  return { entries };
+}
+
+const spokenSchema = z.array(z.object({
+  client_request_id: z.string().uuid(),
+  type: z.enum(["income", "expense"]),
+  amount: amountSchema,
+  occurred_on: dateSchema.refine((d) => d <= todayJakarta(), "Tanggal tidak boleh di masa depan"),
+  account_id: z.string().uuid("Pilih akun"),
+  category_id: z.string().uuid("Pilih kategori untuk setiap transaksi"),
+  description: optText(280),
+})).min(1, "Belum ada yang bisa disimpan").max(20, "Maksimal 20 transaksi sekaligus");
+
+/** Simpan hasil ucapan yang sudah dicek. twins = id baris yang mirip transaksi lama; kirim lagi dengan allowTwins untuk tetap menyimpan. */
+export async function saveSpoken(entries: unknown, allowTwins: boolean): Promise<{ saved?: number; twins?: string[]; error?: string }> {
+  const session = await getSession();
+  const parsed = spokenSchema.safeParse(entries);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  if (allowTwins !== true) {
+    const same = await Promise.all(parsed.data.map((e) => supabase.from("transactions").select("id").eq("family_id", session.familyId).eq("status", "confirmed")
+      .eq("type", e.type).eq("account_id", e.account_id).eq("amount", e.amount).eq("occurred_on", e.occurred_on).neq("client_request_id", e.client_request_id).limit(1)));
+    const twins = parsed.data.filter((_, i) => same[i].data?.length).map((e) => e.client_request_id);
+    if (twins.length) return { twins };
+  }
+  const rows = parsed.data.map((e) => ({ ...e, to_account_id: null, family_id: session.familyId, paid_by: session.userId }));
+  const { error } = await supabase.from("transactions").upsert(rows, { onConflict: "family_id,client_request_id", ignoreDuplicates: true });
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { saved: rows.length };
+}
+
 export async function updateTransaction(_: ActionResult, formData: FormData): Promise<ActionResult> {
   await getSession();
   const id = z.string().uuid().safeParse(formData.get("id"));
@@ -187,7 +240,7 @@ const accountSchema = z.object({
 });
 
 const optSlug = z.preprocess((v) => (v === "" || v == null ? null : v), z.string().regex(/^[a-z0-9-]{1,60}$/, "Logo tidak valid").nullable());
-/** Tampilan kartu. Hanya 4 digit terakhir yang diterima, nomor lengkap tidak pernah disimpan. */
+/** Tampilan kartu. Nomor lengkap tidak lewat sini: lihat kartu/actions.ts, disimpan terenkripsi. */
 const cardSchema = z.object({
   brand: optSlug,
   last4: z.preprocess((v) => (v === "" || v == null ? null : v), z.string().regex(/^\d{4}$/, "Isi tepat 4 digit terakhir nomor kartu atau rekening").nullable()),
@@ -196,7 +249,24 @@ const cardSchema = z.object({
 });
 const MIGRATION_HINT = "Fitur ini belum aktif. Jalankan file migrasi 20261231000000_cards_subscriptions.sql di Supabase SQL Editor, lalu coba lagi.";
 /** Kolom/tabel belum ada = migrasi terbaru belum dijalankan. */
-const dbError = (e: { code?: string; message: string }) => (["42703", "42P01", "PGRST204", "PGRST205"].includes(e.code ?? "") ? MIGRATION_HINT : e.message);
+const missing = (e: { code?: string } | null) => ["42703", "42P01", "PGRST204", "PGRST205", "PGRST202"].includes(e?.code ?? "");
+const dbError = (e: { code?: string; message: string }, hint = MIGRATION_HINT) => (missing(e) ? hint : e.message);
+const CYCLE_HINT = "Fitur ini belum aktif. Jalankan file migrasi 20270102000000_siklus_kartu.sql di Supabase SQL Editor, lalu coba lagi.";
+
+const photoSchema = z.preprocess(
+  (v) => (v === "" || v == null ? null : v),
+  z.string().max(400_000, "Foto terlalu besar. Coba foto lain.").regex(/^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/, "Foto tidak valid").nullable(),
+);
+/** Simpan foto kartu. Tema lain = foto lama dihapus supaya tidak tertinggal. */
+async function storePhoto(supabase: Awaited<ReturnType<typeof createClient>>, familyId: string, accountId: string, theme: string | null, photo: string | null): Promise<string | null> {
+  if (theme !== PHOTO_THEME) {
+    const { error } = await supabase.from("card_images").delete().eq("account_id", accountId);
+    return error && !missing(error) ? error.message : null;
+  }
+  if (!photo) return null; // foto lama dipakai terus
+  const { error } = await supabase.from("card_images").upsert({ account_id: accountId, family_id: familyId, image: photo, updated_at: new Date().toISOString() });
+  return error ? dbError(error, CYCLE_HINT) : null;
+}
 
 export async function saveAccount(_: ActionResult, formData: FormData): Promise<ActionResult> {
   const session = await getSession();
@@ -208,6 +278,8 @@ export async function saveAccount(_: ActionResult, formData: FormData): Promise<
   if (!parsed.success) return { error: parsed.error.issues[0].message };
   const card = cardSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!card.success) return { error: card.error.issues[0].message };
+  const photo = photoSchema.safeParse(formData.get("photo"));
+  if (!photo.success) return { error: photo.error.issues[0].message };
   const v = parsed.data;
   const isLiability = v.kind === "credit_card" || v.kind === "loan";
   const row = {
@@ -222,12 +294,13 @@ export async function saveAccount(_: ActionResult, formData: FormData): Promise<
   };
   const supabase = await createClient();
   const id = formData.get("id");
-  const { error } = id
-    ? await supabase.from("accounts").update(row).eq("id", String(id))
-    : await supabase.from("accounts").insert({ ...row, family_id: session.familyId });
+  const { data, error } = id
+    ? await supabase.from("accounts").update(row).eq("id", String(id)).eq("family_id", session.familyId).select("id").single()
+    : await supabase.from("accounts").insert({ ...row, family_id: session.familyId }).select("id").single();
   if (error) return { error: error.code === "23505" ? "Nama akun sudah dipakai." : dbError(error) };
+  const photoError = photo.data ? await storePhoto(supabase, session.familyId, data.id, card.data.card_theme, photo.data) : null;
   revalidateAll();
-  return { ok: true };
+  return { ok: true, savedId: data.id, message: photoError ? `Akun tersimpan, tetapi fotonya belum. ${photoError}` : undefined };
 }
 
 /** Ubah nama dan tampilan kartu. Jenis akun dan saldo tidak tersentuh. */
@@ -236,8 +309,12 @@ export async function saveCard(_: ActionResult, formData: FormData): Promise<Act
   if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengubah kartu." };
   const parsed = cardSchema.extend({ id: z.string().uuid(), name: z.string().trim().min(1, "Nama akun wajib diisi").max(60) }).safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const photo = photoSchema.safeParse(formData.get("photo"));
+  if (!photo.success) return { error: photo.error.issues[0].message };
   const { id, ...row } = parsed.data;
   const supabase = await createClient();
+  const photoError = await storePhoto(supabase, session.familyId, id, row.card_theme, photo.data);
+  if (photoError) return { error: photoError };
   const { error } = await supabase.from("accounts").update(row).eq("id", id).eq("family_id", session.familyId);
   if (error) return { error: error.code === "23505" ? "Nama akun sudah dipakai." : dbError(error) };
   revalidateAll();
@@ -482,7 +559,7 @@ export async function payBill(_: ActionResult, formData: FormData): Promise<Acti
   const parsed = z
     .object({
       bill_id: z.string().uuid(),
-      period: z.string().regex(/^\d{4}-\d{2}-01$/),
+      period: dateSchema, // tanggal 1 untuk siklus bulanan, tanggal tagihannya sendiri untuk siklus mingguan
       amount: z.preprocess((v) => String(v ?? "").replace(/[^\d]/g, ""), amountSchema),
       account_id: z.string().uuid("Pilih akun pembayar"),
       paid_on: dateSchema,
@@ -510,7 +587,15 @@ export async function payBill(_: ActionResult, formData: FormData): Promise<Acti
     .single();
   if (tErr) return { error: tErr.message };
   const { error } = await supabase.from("bill_payments").insert({ family_id: session.familyId, bill_id: bill.id, period: v.period, amount: v.amount, paid_on: v.paid_on, transaction_id: t.id });
-  if (error && error.code !== "23505") return { error: error.message };
+  if (error) {
+    // Sudah lunas: kiriman ulang yang sama dianggap berhasil, selain itu (mis. pasangan membayar lebih dulu) transaksi ini dibatalkan supaya tidak dobel.
+    const { data: twin } = error.code === "23505" ? await supabase.from("bill_payments").select("transaction_id").eq("bill_id", bill.id).eq("period", v.period).maybeSingle() : { data: null };
+    if (twin?.transaction_id !== t.id) {
+      await supabase.from("transactions").update({ status: "cancelled", cancel_reason: "Pembayaran tagihan gagal dicatat" }).eq("id", t.id);
+      revalidateAll();
+      return { error: twin ? `${bill.name} sudah ditandai lunas sebelumnya.` : error.code === "23514" ? CYCLE_HINT : error.message };
+    }
+  }
   revalidateAll();
   return { ok: true, message: `${bill.name} lunas. Transaksinya sudah tercatat.` };
 }
@@ -539,7 +624,8 @@ const subscriptionSchema = z.object({
   name: z.string().trim().min(1, "Nama langganan wajib diisi").max(80),
   brand: optSlug,
   amount: z.preprocess((v) => String(v ?? "").replace(/[^\d]/g, ""), amountSchema),
-  frequency: z.enum(["monthly", "yearly"]),
+  cycle_unit: z.enum(["week", "month"]),
+  cycle_count: z.coerce.number().int().min(1, "Siklus minimal 1").max(60, "Siklus maksimal 60"),
   next_date: dateSchema,
   category_id: z.string().uuid("Pilih kategori pengeluaran"),
   pay_from_account_id: optUuid,
@@ -551,15 +637,23 @@ export async function saveSubscription(_: ActionResult, formData: FormData): Pro
   if (session.role !== "admin") return { error: "Hanya Administrator yang dapat mengatur langganan." };
   const parsed = subscriptionSchema.safeParse(Object.fromEntries(formData.entries()));
   if (!parsed.success) return { error: parsed.error.issues[0].message };
-  const { id, next_date, ...row } = parsed.data;
-  // Jadwal hanya berubah bila tanggal atau frekuensinya diubah, supaya tagihan bulan lalu yang belum dibayar tidak hilang.
+  const { id, next_date, cycle_unit, cycle_count, ...rest } = parsed.data;
+  const yearly = cycle_unit === "month" && cycle_count === 12;
+  const row = { ...rest, frequency: yearly ? "yearly" : "monthly" };
+  // Jadwal hanya berubah bila tanggal atau siklusnya diubah, supaya tagihan lama yang belum dibayar tidak hilang.
   const sameDate = !!id && formData.get("initial_date") === next_date;
-  const sameSchedule = sameDate && formData.get("initial_frequency") === row.frequency;
-  const schedule = sameSchedule ? {} : { start_month: `${next_date.slice(0, 7)}-01`, ...(sameDate ? {} : { due_day: Number(next_date.slice(8, 10)) }) };
+  const sameSchedule = sameDate && formData.get("initial_cycle") === `${cycle_unit}:${cycle_count}`;
+  const schedule = sameSchedule ? {} : { start_month: `${next_date.slice(0, 7)}-01`, ...(sameDate && cycle_unit === "month" ? {} : { due_day: Number(next_date.slice(8, 10)) }) };
+  const cycle = sameSchedule ? {} : { cycle_unit, cycle_count, cycle_anchor: next_date };
   const supabase = await createClient();
-  const { error } = id
-    ? await supabase.from("bills").update({ ...row, ...schedule }).eq("id", id).eq("family_id", session.familyId).eq("kind", "subscription")
-    : await supabase.from("bills").insert({ ...row, ...schedule, kind: "subscription", family_id: session.familyId });
+  const save = (extra: object) => id
+    ? supabase.from("bills").update({ ...row, ...schedule, ...extra }).eq("id", id).eq("family_id", session.familyId).eq("kind", "subscription")
+    : supabase.from("bills").insert({ ...row, ...schedule, ...extra, kind: "subscription", family_id: session.familyId });
+  let { error } = await save(cycle);
+  if (missing(error)) { // migrasi siklus belum dijalankan: bulanan dan tahunan tetap bisa
+    if (!yearly && !(cycle_unit === "month" && cycle_count === 1)) return { error: CYCLE_HINT };
+    ({ error } = await save({}));
+  }
   if (error) return { error: dbError(error) };
   revalidateAll();
   return { ok: true, message: id ? `${row.name} diperbarui.` : `${row.name} ditambahkan.` };
@@ -903,6 +997,17 @@ export async function dismissNotif(id: string): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.rpc("notif_dismiss", { p_id: id });
   if (error) return { error: error.message };
+  revalidateAll();
+  return { ok: true };
+}
+
+/** Batalkan notifikasi yang baru dicatat: transaksinya dibatalkan dan notifikasinya menunggu lagi. */
+export async function undoNotif(id: string): Promise<ActionResult> {
+  await getSession();
+  if (!z.string().uuid().safeParse(id).success) return { error: "Notifikasi tidak ditemukan." };
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("notif_undo", { p_id: id });
+  if (error) return { error: dbError(error, CYCLE_HINT) };
   revalidateAll();
   return { ok: true };
 }

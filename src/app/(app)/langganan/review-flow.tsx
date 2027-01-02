@@ -8,13 +8,13 @@ import { setSubscriptionPaused } from "@/app/(app)/actions";
 import type { Bill } from "@/lib/bills";
 import { brandTint, type Brand } from "@/lib/brands";
 import { formatDate, rupiah } from "@/lib/format";
-import { monthlyCost, reviewFacts, yearlyCost, type PaymentIndex, type ReviewFacts } from "@/lib/subscriptions";
+import { cycleLabel, cycleOf, monthlyCost, reviewFacts, yearlyCost, type PaymentIndex, type ReviewFacts } from "@/lib/subscriptions";
 
 type Phase = "cards" | "confirm" | "working" | "done";
 const STRIP = 68; // tinggi kepala kartu berikutnya yang mengintip di bawah
 const EASE = "cubic-bezier(.3,1.1,.4,1)";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const perMonth = (b: Bill) => `${rupiah(b.amount)}${b.frequency === "yearly" ? "/thn" : "/bln"}`;
+const perCycle = (b: Bill) => `${rupiah(b.amount)} per ${cycleLabel(cycleOf(b))}`;
 
 /**
  * Tinjau langganan satu per satu: kartu layar penuh berwarna merek, kartu berikutnya naik dari bawah,
@@ -70,7 +70,7 @@ export function ReviewFlow({ bills, paid, brands, today, onClose }: { bills: Bil
       onCancel={(e) => { e.preventDefault(); if (phase !== "working") finish(); }}
       className="m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-[#fff] backdrop:bg-black/85 sm:grid sm:place-items-center"
     >
-      <div ref={panel} className="relative h-full w-full overflow-hidden bg-[#000] sm:h-[min(860px,94dvh)] sm:max-w-[430px] sm:rounded-[44px]">
+      <div ref={panel} className="relative h-full w-full overflow-hidden bg-[#000] sm:h-[min(860px,94dvh)] sm:max-w-[430px] sm:rounded-[22px]">
         {items.map((x, i) => (
           <ReviewCard
             key={x.bill.id} item={x} index={i} count={items.length} ahead={i - step} hidden={phase !== "cards"}
@@ -87,7 +87,7 @@ export function ReviewFlow({ bills, paid, brands, today, onClose }: { bills: Bil
                   <Round label="Kembali ke kartu terakhir" onClick={() => setPhase("cards")}><ChevronLeft size={20} aria-hidden /></Round>
                   <Round label="Tutup" onClick={finish}><X size={20} aria-hidden /></Round>
                 </div>
-                <div className="relative mx-2 mb-2 mt-auto flex max-h-[80%] flex-col rounded-[36px] bg-[#17171b]/95 p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.3)]" style={{ animation: `rise .6s ${EASE} both` }}>
+                <div className="relative mx-2 mb-2 mt-auto flex max-h-[80%] flex-col rounded-[20px] bg-[#17171b]/95 p-5 pb-[calc(env(safe-area-inset-bottom)+1.25rem)] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.3)]" style={{ animation: `rise .6s ${EASE} both` }}>
                   <h2 data-focus tabIndex={-1} className="font-display text-2xl font-semibold leading-tight outline-none">Jeda {picked.length} langganan?</h2>
                   <p className="mt-1 text-sm text-[#c9c9d2]"><span className="num font-semibold text-[#fff]">{rupiah(saved(picked))}</span> lebih hemat setahun</p>
                   <ul className="my-4 min-h-0 flex-1 overflow-y-auto">
@@ -95,11 +95,11 @@ export function ReviewFlow({ bills, paid, brands, today, onClose }: { bills: Bil
                       <li key={x.bill.id} className="flex min-h-14 items-center gap-3 border-t border-white/10 first:border-0">
                         <BrandLogo brand={x.brand} name={x.bill.name} size={36} />
                         <span className="min-w-0 flex-1 truncate text-[15px] font-medium">{x.bill.name}</span>
-                        <span className="num text-sm">{perMonth(x.bill)}</span>
+                        <span className="num text-sm">{perCycle(x.bill)}</span>
                       </li>
                     ))}
                   </ul>
-                  <p className="mb-4 rounded-2xl bg-white/10 px-3.5 py-2.5 text-[13px] leading-snug">Ini menghentikan tagihan dan pengingat di aplikasi ini saja. Agar tidak ditagih lagi, batalkan juga di aplikasi penyedianya.</p>
+                  <p className="mb-4 rounded-[13px] bg-white/10 px-3.5 py-2.5 text-[13px] leading-snug">Ini menghentikan tagihan dan pengingat di aplikasi ini saja. Agar tidak ditagih lagi, batalkan juga di aplikasi penyedianya.</p>
                   <SlideToConfirm label={`Geser untuk menjeda ${picked.length}`} onConfirm={run} />
                 </div>
               </>
@@ -121,9 +121,9 @@ export function ReviewFlow({ bills, paid, brands, today, onClose }: { bills: Bil
                   <Row label="Sebelum ditinjau" value={`${rupiah(Math.round(total / 12))}/bln`} />
                   <Row label="Sekarang" value={`${rupiah(Math.round((total - saved(paused)) / 12))}/bln`} />
                 </dl>
-                {failed.length > 0 && <p role="alert" className="mt-3 rounded-2xl bg-black/45 px-3.5 py-2.5 text-sm">Gagal dijeda: {failed.join(", ")}. Coba lagi dari daftar langganan.</p>}
-                {paused.length > 0 && <p className="mt-3 rounded-2xl bg-black/45 px-3.5 py-2.5 text-[13px] leading-snug">Berikutnya, batalkan {paused.map((x) => x.bill.name).join(", ")} di aplikasi penyedianya agar benar-benar tidak ditagih.</p>}
-                <button type="button" onClick={finish} className="press mt-4 min-h-14 rounded-full bg-[#fff] text-base font-semibold text-[#121216]">Selesai</button>
+                {failed.length > 0 && <p role="alert" className="mt-3 rounded-[13px] bg-black/45 px-3.5 py-2.5 text-sm">Gagal dijeda: {failed.join(", ")}. Coba lagi dari daftar langganan.</p>}
+                {paused.length > 0 && <p className="mt-3 rounded-[13px] bg-black/45 px-3.5 py-2.5 text-[13px] leading-snug">Berikutnya, batalkan {paused.map((x) => x.bill.name).join(", ")} di aplikasi penyedianya agar benar-benar tidak ditagih.</p>}
+                <button type="button" onClick={finish} className="press mt-4 min-h-14 rounded-[13px] bg-[#fff] text-base font-semibold text-[#121216]">Selesai</button>
               </div>
             )}
           </div>
@@ -152,14 +152,14 @@ function ReviewCard({ item: { bill, brand, tint, facts }, index, count, ahead, h
   return (
     <article
       aria-label={`${bill.name}, ${index + 1} dari ${count}`} inert={!current || hidden}
-      className="absolute inset-0 flex flex-col rounded-t-[36px] shadow-[0_-14px_40px_rgba(0,0,0,.35),inset_0_1.5px_1px_-.5px_rgba(255,255,255,.4)] transition-transform duration-[650ms] sm:rounded-[44px]"
+      className="absolute inset-0 flex flex-col rounded-t-[36px] shadow-[0_-14px_40px_rgba(0,0,0,.35),inset_0_1.5px_1px_-.5px_rgba(255,255,255,.4)] transition-transform duration-[650ms] sm:rounded-[22px]"
       style={{ zIndex: index, transform: `translateY(${y})`, transitionTimingFunction: EASE, background: `radial-gradient(110% 60% at 50% 34%, color-mix(in srgb, ${tint} 96%, #fff), transparent 72%), linear-gradient(${tint}, color-mix(in srgb, ${tint} 62%, #000))` }}
     >
       <header className={clsx("flex items-center gap-3 px-4 transition-[padding] duration-500", current ? "pt-[calc(env(safe-area-inset-top)+1rem)]" : "pt-3")}>
         <BrandLogo brand={brand} name={bill.name} size={44} />
         <div className="min-w-0 flex-1 leading-tight">
           <h2 data-focus tabIndex={-1} className="truncate text-[17px] font-semibold outline-none">{bill.name}</h2>
-          <p className="num text-sm">{perMonth(bill)}</p>
+          <p className="num text-sm">{perCycle(bill)}</p>
         </div>
         {current && <>{onBack && <Round label="Kartu sebelumnya" onClick={onBack}><ChevronLeft size={20} aria-hidden /></Round>}<Round label="Tutup" onClick={onClose}><X size={20} aria-hidden /></Round></>}
       </header>
@@ -176,8 +176,8 @@ function ReviewCard({ item: { bill, brand, tint, facts }, index, count, ahead, h
         <div style={fade(3)}><Row label="Setahun" value={rupiah(facts.yearly)} /></div>
       </dl>
       <div className="mx-5 mb-4 mt-3 grid grid-cols-2 gap-2.5" style={fade(4)}>
-        <button type="button" onClick={() => onChoose(false)} className="press min-h-14 rounded-full bg-black/30 text-[15px] font-semibold shadow-[inset_0_0_0_1px_rgba(255,255,255,.22)]">Pertahankan</button>
-        <button type="button" onClick={() => onChoose(true)} className="press min-h-14 rounded-full bg-[#fff] text-[15px] font-semibold text-[#121216]">Jeda</button>
+        <button type="button" onClick={() => onChoose(false)} className="press min-h-14 rounded-[13px] bg-black/30 text-[15px] font-semibold shadow-[inset_0_0_0_1px_rgba(255,255,255,.22)]">Pertahankan</button>
+        <button type="button" onClick={() => onChoose(true)} className="press min-h-14 rounded-[13px] bg-[#fff] text-[15px] font-semibold text-[#121216]">Jeda</button>
       </div>
       <div className="shrink-0" style={{ height: `calc(${strips * STRIP}px + env(safe-area-inset-bottom))` }} aria-hidden />
     </article>
@@ -262,11 +262,11 @@ function SlideToConfirm({ label, onConfirm }: { label: string; onConfirm: () => 
   };
   const free = x === 0 || done;
   return (
-    <div ref={track} className="relative mx-auto h-16 overflow-hidden rounded-full bg-white/15 transition-[width] duration-500" style={{ width: done ? 64 : "100%", transitionTimingFunction: EASE }}>
+    <div ref={track} className="relative mx-auto h-16 overflow-hidden rounded-[15px] bg-white/15 transition-[width] duration-500" style={{ width: done ? 64 : "100%", transitionTimingFunction: EASE }}>
       <span aria-hidden className={clsx("absolute inset-0 grid place-items-center pl-14 pr-4 text-[15px] font-semibold", done && "hidden")} style={{ opacity: 1 - Math.min(1, x / 140) }}>{label}</span>
       <button
         type="button" aria-label={label.replace("Geser untuk menjeda", "Jeda") + " langganan"}
-        className={clsx("absolute left-1 top-1 grid size-14 touch-none cursor-grab place-items-center rounded-full bg-[#fff] text-[#121216] active:cursor-grabbing", free && "transition-transform duration-500")}
+        className={clsx("absolute left-1 top-1 grid size-14 touch-none cursor-grab place-items-center rounded-[13px] bg-[#fff] text-[#121216] active:cursor-grabbing", free && "transition-transform duration-500")}
         style={{ transform: `translateX(${done ? 0 : x}px)` }}
         onPointerDown={(e) => { start.current = e.clientX - x; e.currentTarget.setPointerCapture(e.pointerId); }}
         onPointerMove={(e) => { if (start.current !== null) setX(Math.max(0, Math.min(range(), e.clientX - start.current))); }}

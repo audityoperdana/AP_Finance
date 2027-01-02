@@ -1,10 +1,13 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
+import clsx from "clsx";
 import { createClient } from "@/lib/supabase/server";
 import { getAccounts, getCategories, getMembers } from "@/lib/queries";
-import { formatDate, rupiah } from "@/lib/format";
+import { addMonths, currentMonthKey, monthLabel, monthStart, rupiah } from "@/lib/format";
 import { ACCOUNT_KIND_LABEL, type Transaction, type TxnType } from "@/lib/types";
-import { Button, ButtonLink, Card, EmptyState, Input, Label, Select } from "@/components/ui";
+import { Card, EmptyState, Input, Label, Select } from "@/components/ui";
+import { FoldTabs } from "@/components/home/fold-tabs";
+import { CategoryBreakdown } from "./category-breakdown";
+import { TxnFilter } from "./txn-filter";
 import { TransactionList } from "./transaction-list";
 
 const PAGE_SIZE = 30;
@@ -83,105 +86,111 @@ export async function TransactionsView({ searchParams, fixedType, basePath }: { 
     return `${basePath}?${sp.toString()}`;
   };
 
-  return (
-    <div className="space-y-4">
-      <Card>
-        <form className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" role="search" aria-label="Cari dan saring transaksi">
-          <div className="sm:col-span-2">
-            <Label htmlFor="q">Cari</Label>
-            <div className="field-icon">
-              <Search size={18} aria-hidden />
-              <Input id="q" name="q" type="search" defaultValue={q} placeholder="Catatan, kategori, atau nominal" />
-            </div>
-          </div>
-          {!fixedType && (
-            <div>
-              <Label htmlFor="type">Jenis</Label>
-              <Select id="type" name="type" defaultValue={type}>
-                <option value="">Semua</option>
-                <option value="income">Pemasukan</option>
-                <option value="expense">Pengeluaran</option>
-                <option value="transfer">Transfer</option>
-              </Select>
-            </div>
-          )}
-          <div>
-            <Label htmlFor="kategori">Kategori</Label>
-            <Select id="kategori" name="kategori" defaultValue={category}>
-              <option value="">Semua</option>
-              {catOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.archived_at ? " (arsip)" : ""}</option>)}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="akun">Akun</Label>
-            <Select id="akun" name="akun" defaultValue={account}>
-              <option value="">Semua</option>
-              {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({ACCOUNT_KIND_LABEL[a.kind]})</option>)}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="oleh">Oleh</Label>
-            <Select id="oleh" name="oleh" defaultValue={member}>
-              <option value="">Semua anggota</option>
-              {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
-            </Select>
-          </div>
-          <div>
-            <Label htmlFor="dari">Dari tanggal</Label>
-            <Input id="dari" name="dari" type="date" defaultValue={from} />
-          </div>
-          <div>
-            <Label htmlFor="sampai">Sampai tanggal</Label>
-            <Input id="sampai" name="sampai" type="date" defaultValue={to} />
-          </div>
-          <div>
-            <Label htmlFor="status">Status</Label>
-            <Select id="status" name="status" defaultValue={status}>
-              <option value="confirmed">Terkonfirmasi</option>
-              <option value="cancelled">Dibatalkan</option>
-              <option value="all">Semua</option>
-            </Select>
-          </div>
-          <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-1">
-            <Button type="submit" className="flex-1">Terapkan</Button>
-            <ButtonLink href={basePath} variant="secondary">Reset</ButtonLink>
-          </div>
-        </form>
-      </Card>
+  const typeHref = (t: string) => {
+    const sp = new URLSearchParams();
+    for (const [k, v] of Object.entries(searchParams)) if (typeof v === "string" && v && !["hal", "type", "kategori"].includes(k)) sp.set(k, v);
+    if (t) sp.set("type", t);
+    return sp.size ? `${basePath}?${sp}` : basePath;
+  };
+  const used = [category, account, member, from, to, status !== "confirmed" ? status : ""].filter(Boolean).length;
+  const filtered = used > 0 || q !== "";
 
-      {totals && (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {type !== "expense" && (
-            <Card tile data-hue="green" className="!p-4"><p className="text-xs text-ink-2">Total pemasukan</p><p className="num font-display text-lg font-bold">{rupiah(totals.income)}</p></Card>
-          )}
-          {type !== "income" && (
-            <Card tile data-hue="red" className="!p-4"><p className="text-xs text-ink-2">Total pengeluaran</p><p className="num font-display text-lg font-bold">{rupiah(totals.expense)}</p></Card>
-          )}
-          {!type && (
-            <Card tile data-hue="blue" className="!p-4"><p className="text-xs text-ink-2">Selisih</p><p className="num font-display text-lg font-bold">{rupiah(totals.income - totals.expense)}</p></Card>
-          )}
-        </div>
+  const filter = (
+    <TxnFilter key={JSON.stringify(searchParams)} q={q} active={used} type={fixedType ? undefined : type || undefined} basePath={basePath}>
+      <div className="col-span-2 lg:col-span-1">
+        <Label htmlFor="kategori">Kategori</Label>
+        <Select id="kategori" name="kategori" defaultValue={category}>
+          <option value="">Semua</option>
+          {catOptions.map((c) => <option key={c.id} value={c.id}>{c.name}{c.archived_at ? " (arsip)" : ""}</option>)}
+        </Select>
+      </div>
+      <div className="col-span-2 lg:col-span-1">
+        <Label htmlFor="akun">Akun</Label>
+        <Select id="akun" name="akun" defaultValue={account}>
+          <option value="">Semua</option>
+          {accounts.map((a) => <option key={a.id} value={a.id}>{a.name} ({ACCOUNT_KIND_LABEL[a.kind]})</option>)}
+        </Select>
+      </div>
+      <div className="min-w-0"><Label htmlFor="dari">Dari</Label><Input id="dari" name="dari" type="date" defaultValue={from} className="!px-3" /></div>
+      <div className="min-w-0"><Label htmlFor="sampai">Sampai</Label><Input id="sampai" name="sampai" type="date" defaultValue={to} className="!px-3" /></div>
+      <div className="min-w-0">
+        <Label htmlFor="oleh">Oleh</Label>
+        <Select id="oleh" name="oleh" defaultValue={member}>
+          <option value="">Semua</option>
+          {members.map((m) => <option key={m.user_id} value={m.user_id}>{m.display_name}</option>)}
+        </Select>
+      </div>
+      <div className="min-w-0">
+        <Label htmlFor="status">Status</Label>
+        <Select id="status" name="status" defaultValue={status}>
+          <option value="confirmed">Tercatat</option>
+          <option value="cancelled">Dibatalkan</option>
+          <option value="all">Semua</option>
+        </Select>
+      </div>
+    </TxnFilter>
+  );
+
+  const list = (
+    <>
+      {(filtered || total > PAGE_SIZE) && <p className="mb-1 text-sm text-ink-2" aria-live="polite">{total} transaksi</p>}
+      {error ? (
+        <p className="text-sm text-neg">Gagal memuat: {error.message}</p>
+      ) : items.length ? (
+        <TransactionList items={items} accounts={accounts} categories={categories} members={members} groupByDay />
+      ) : (
+        <EmptyState title="Tidak ada transaksi" body={filtered ? "Ubah atau hapus saringannya." : "Catat yang pertama dengan tombol +."} />
       )}
+      {pages > 1 && (
+        <nav aria-label="Halaman" className="mt-3 flex items-center justify-between text-sm">
+          {page > 1 ? <Link className="flex min-h-11 items-center font-semibold text-brand hover:underline" href={qs(page - 1)}>Sebelumnya</Link> : <span />}
+          <span className="text-ink-2">Halaman {page} dari {pages}</span>
+          {page < pages ? <Link className="flex min-h-11 items-center font-semibold text-brand hover:underline" href={qs(page + 1)}>Berikutnya</Link> : <span />}
+        </nav>
+      )}
+    </>
+  );
 
-      <Card>
-        <p className="mb-1 text-sm text-ink-2" aria-live="polite">
-          {total} transaksi{isDate(from) || isDate(to) ? ` · ${isDate(from) ? formatDate(from) : "…"} s/d ${isDate(to) ? formatDate(to) : "…"}` : ""}
-        </p>
-        {error ? (
-          <p className="text-sm text-neg">Gagal memuat: {error.message}</p>
-        ) : items.length ? (
-          <TransactionList items={items} accounts={accounts} categories={categories} members={members} groupByDay />
-        ) : (
-          <EmptyState title="Tidak ada transaksi" body="Ubah filter atau catat transaksi baru dengan tombol +." />
-        )}
-        {pages > 1 && (
-          <nav aria-label="Halaman" className="mt-3 flex items-center justify-between text-sm">
-            {page > 1 ? <Link className="font-semibold text-brand hover:underline" href={qs(page - 1)}>← Sebelumnya</Link> : <span />}
-            <span className="text-ink-2">Halaman {page} dari {pages}</span>
-            {page < pages ? <Link className="font-semibold text-brand hover:underline" href={qs(page + 1)}>Berikutnya →</Link> : <span />}
-          </nav>
-        )}
-      </Card>
+  // Halaman Pengeluaran dan Pemasukan: total besar, pencarian, lalu dua tab.
+  if (fixedType === "expense" || fixedType === "income") {
+    const month = currentMonthKey();
+    const range = `dari=${monthStart(month)}`;
+    const months = await supabase.from("monthly_summary").select("month, income, expense").in("month", [monthStart(month), monthStart(addMonths(month, -1))]);
+    const of = (k: string) => Number(months.data?.find((m) => String(m.month).startsWith(k))?.[fixedType] ?? 0);
+    const now = of(month), before = of(addMonths(month, -1));
+    return (
+      <div className="mx-auto max-w-2xl space-y-3">
+        <Card tile className="!p-5">
+          <p className="text-sm">{monthLabel(month)}</p>
+          <p className="num font-display mt-0.5 whitespace-nowrap text-[clamp(1.8rem,9vw,2.4rem)] font-semibold leading-tight">{rupiah(now)}</p>
+          <p className="mt-1 text-sm">{before ? <><span className="num">{rupiah(Math.abs(now - before))}</span> {now > before ? "lebih banyak" : "lebih sedikit"} dari bulan lalu</> : "Belum ada catatan bulan lalu"}</p>
+        </Card>
+        {filter}
+        {filtered && totals && <p className="px-1 text-sm text-on-canvas-2">Total hasil saringan <span className="num font-semibold text-on-canvas">{rupiah(totals[fixedType])}</span></p>}
+        <FoldTabs key={filtered || page > 1 ? "daftar" : "kategori"} initial={filtered || page > 1 ? 1 : 0} label={fixedType === "expense" ? "Rincian pengeluaran" : "Rincian pemasukan"} tabs={[
+          { id: "kategori", label: "Per kategori", content: <CategoryBreakdown type={fixedType} hrefOf={(id) => `${basePath}?kategori=${id}&${range}`} /> },
+          { id: "transaksi", label: "Transaksi", content: list },
+        ]} />
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-3">
+      {filter}
+      <nav aria-label="Jenis transaksi" className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 min-[428px]:-mx-5 min-[428px]:px-5 sm:mx-0 sm:px-0">
+        {[["", "Semua"], ["expense", "Pengeluaran"], ["income", "Pemasukan"], ["transfer", "Transfer"]].map(([t, label]) => (
+          <Link key={t} href={typeHref(t)} aria-current={type === t ? "true" : undefined} className={clsx("press flex min-h-11 shrink-0 items-center rounded-[10px] px-4 text-sm font-semibold", type === t ? "hue-fill" : "glass-dark")}>{label}</Link>
+        ))}
+      </nav>
+      {totals && type !== "transfer" && (
+        <dl className="glass grid grid-flow-col auto-cols-fr gap-2 rounded-[14px] px-4 py-3 text-xs text-ink-2 [&_dd]:num [&_dd]:mt-0.5 [&_dd]:truncate [&_dd]:text-[clamp(12px,3.5vw,15px)] [&_dd]:font-semibold [&>div]:min-w-0">
+          {type !== "expense" && <div><dt>Masuk</dt><dd className="text-pos">{rupiah(totals.income)}</dd></div>}
+          {type !== "income" && <div><dt>Keluar</dt><dd className="text-neg">{rupiah(totals.expense)}</dd></div>}
+          {!type && <div><dt>Selisih</dt><dd className="text-ink">{rupiah(totals.income - totals.expense)}</dd></div>}
+        </dl>
+      )}
+      <Card>{list}</Card>
     </div>
   );
 }

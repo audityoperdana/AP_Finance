@@ -3,10 +3,10 @@ import clsx from "clsx";
 import type { ComponentProps, ReactNode } from "react";
 import { rupiah } from "@/lib/format";
 
-/** tile = ubin berwarna sesuai bagian (atau data-hue sendiri), untuk angka utama halaman. Cahayanya di kanan atas, atau di kanan bawah bila sudut itu kosong. */
-export function Card({ className, children, tile = false, ...rest }: ComponentProps<"section"> & { tile?: boolean | "bottom"; "data-hue"?: string }) {
+/** tile = ubin berwarna sesuai bagian (atau data-hue sendiri), untuk angka utama halaman. */
+export function Card({ className, children, tile = false, ...rest }: ComponentProps<"section"> & { tile?: boolean; "data-hue"?: string }) {
   return (
-    <section className={clsx(tile === "bottom" ? "tile" : tile ? "tile tile-top" : "glass", "rounded-[var(--radius-card)] p-4 sm:p-5", className)} {...rest}>
+    <section className={clsx(tile ? "tile" : "glass", "rounded-[var(--radius-card)] p-4 sm:p-5", className)} {...rest}>
       {children}
     </section>
   );
@@ -37,7 +37,7 @@ export function PageHeader({ title, description, action }: { title: string; desc
 }
 
 type BtnVariant = "primary" | "secondary" | "ghost" | "danger";
-const btnBase = "press inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60";
+const btnBase = "press inline-flex min-h-12 items-center justify-center gap-2 rounded-[11px] px-6 text-[15px] font-semibold disabled:cursor-not-allowed disabled:opacity-60";
 const btnVariants: Record<BtnVariant, string> = {
   primary: "bg-brand text-white hover:bg-brand-hover",
   secondary: "glass-bar hover:brightness-105",
@@ -90,7 +90,7 @@ const toneCls: Record<Tone, string> = {
 };
 
 export function Badge({ tone = "neutral", children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={clsx("inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold", toneCls[tone], className)}>{children}</span>;
+  return <span className={clsx("inline-flex items-center gap-1 rounded-[6px] border px-2 py-0.5 text-xs font-semibold", toneCls[tone], className)}>{children}</span>;
 }
 
 /** Progres sebagai deretan garis tegak. Statusnya selalu ditemani teks, tidak hanya warna. */

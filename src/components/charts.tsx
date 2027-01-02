@@ -7,12 +7,15 @@ import { rupiah, rupiahShort } from "@/lib/format";
 
 export const CATEGORY_COLORS = [1, 2, 3, 4, 5, 6, 7].map((i) => `var(--chart-${i})`);
 
+/** Teks keterangan memakai warna tulisan; warnanya sudah dibawa tandanya. */
+const legendText = (name: unknown) => <span className="text-ink">{String(name)}</span>;
+
 const axisProps = { tick: { fill: "var(--color-ink-2)", fontSize: 12 }, tickLine: false, axisLine: false } as const;
 
 function MoneyTooltip({ active, payload, label, labelPrefix = "" }: { active?: boolean; payload?: { name: string; value: number; color: string }[]; label?: string | number; labelPrefix?: string }) {
   if (!active || !payload?.length) return null;
   return (
-    <div className="rounded-2xl bg-[#1d1d22] px-3 py-2 text-sm text-white shadow-lg ring-1 ring-white/15">
+    <div className="rounded-[13px] bg-[#1d1d22] px-3 py-2 text-sm text-white shadow-lg ring-1 ring-white/15">
       {label !== undefined && label !== "" && <p className="mb-1 font-semibold">{labelPrefix}{label}</p>}
       {payload.map((p) => (
         <p key={p.name} className="num flex items-center gap-2">
@@ -44,7 +47,7 @@ export function IncomeExpenseChart({ data }: { data: { label: string; income: nu
             <XAxis dataKey="label" {...axisProps} />
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
             <Tooltip content={<MoneyTooltip />} cursor={{ fill: "var(--color-brand-soft)" }} />
-            <Legend iconType="circle" wrapperStyle={{ fontSize: 13, color: "var(--color-ink)" }} />
+            <Legend iconType="circle" wrapperStyle={{ fontSize: 13 }} formatter={legendText} />
             <Bar dataKey="income" name="Pemasukan" fill="var(--chart-pos)" radius={[6, 6, 0, 0]} maxBarSize={28} />
             <Bar dataKey="expense" name="Pengeluaran" fill="var(--chart-neg)" radius={[6, 6, 0, 0]} maxBarSize={28} />
           </BarChart>
@@ -65,7 +68,7 @@ export function SpendTrendChart({ data, currentLabel, previousLabel }: { data: {
             <XAxis dataKey="day" {...axisProps} interval="preserveStartEnd" />
             <YAxis tickFormatter={rupiahShort} width={56} {...axisProps} />
             <Tooltip content={<MoneyTooltip labelPrefix="Tanggal " />} />
-            <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} />
+            <Legend iconType="plainline" wrapperStyle={{ fontSize: 13 }} formatter={legendText} />
             <Line type="monotone" dataKey="previous" name={previousLabel} stroke="var(--chart-muted)" strokeDasharray="5 4" strokeWidth={2} dot={false} connectNulls />
             <Line type="monotone" dataKey="current" name={currentLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={false} connectNulls={false} />
           </LineChart>

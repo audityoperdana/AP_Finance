@@ -8,8 +8,7 @@
  */
 
 export type BrandKind = "bank" | "wallet" | "app";
-export type CardPattern = "waves" | "rings" | "facets" | "arcs";
-export interface CardTheme { from: string; to: string; ink: "light" | "dark"; pattern: CardPattern }
+export interface CardTheme { from: string; to: string; ink: "light" | "dark" }
 
 export interface Brand {
   slug: string;
@@ -31,7 +30,7 @@ export const BRAND_CATEGORIES = [
 ] as const;
 export type BrandCategory = (typeof BRAND_CATEGORIES)[number];
 
-const t = (from: string, to: string, pattern: CardPattern, ink: CardTheme["ink"] = "light"): CardTheme => ({ from, to, ink, pattern });
+const t = (from: string, to: string, ink: CardTheme["ink"] = "light"): CardTheme => ({ from, to, ink });
 type Extra = Partial<Pick<Brand, "keywords" | "fill" | "theme" | "logo">>;
 const make = (kind: BrandKind, category: BrandCategory) => (slug: string, name: string, extra: Extra = {}): Brand => ({ slug, name, kind, category, logo: `/logos/${slug}.svg`, ...extra });
 
@@ -65,51 +64,51 @@ export function brandTint(brand: Brand | undefined, name: string): string {
 
 /** Warna kartu mengikuti identitas tiap bank; teksnya diuji >= 4.5:1 di tests/brands.test.ts. */
 export const BUILTIN_BRANDS: Brand[] = [
-  bank("bca", "BCA", t("#0a5fb4", "#062f6b", "waves"), "bank central asia"),
-  bank("bri", "BRI", t("#0b57b8", "#04285c", "arcs"), "bank rakyat indonesia brimo"),
-  bank("mandiri", "Bank Mandiri", t("#0a4a8f", "#04203f", "waves"), "livin"),
-  bank("bni", "BNI", t("#00697a", "#003a47", "facets"), "bank negara indonesia wondr"),
-  bank("btn", "BTN", t("#1257c9", "#0a2a73", "arcs"), "bank tabungan negara"),
-  bank("cimb-niaga", "CIMB Niaga", t("#a50f1c", "#4d050c", "facets"), "octo"),
-  bank("danamon", "Danamon", t("#a34700", "#5a2500", "facets")),
-  bank("permata", "PermataBank", t("#1f5f9f", "#0d2f5c", "rings"), "permata bank"),
-  bank("maybank", "Maybank Indonesia", t("#ffcf33", "#f0b400", "arcs", "dark")),
-  bank("ocbc", "OCBC", t("#c4161c", "#6b0a0e", "rings"), "nisp"),
-  bank("panin", "Panin Bank", t("#0d5ea8", "#07305c", "facets")),
-  bank("mega", "Bank Mega", t("#4a4d55", "#1e2025", "facets")),
-  bank("bsi", "BSI", t("#00746f", "#003f3d", "rings"), "bank syariah indonesia byond"),
-  bank("jago", "Bank Jago", t("#ffb629", "#f59a00", "waves", "dark")),
-  bank("seabank", "SeaBank", t("#b84300", "#6a2400", "waves"), "sea bank"),
-  bank("allo", "Allo Bank", t("#ffc845", "#f2a900", "rings", "dark")),
-  bank("blu", "blu by BCA Digital", t("#007a88", "#00424c", "waves"), "bca digital"),
-  bank("neobank", "neobank", t("#ffd21f", "#f7b500", "facets", "dark"), "bnc bank neo commerce"),
-  bank("jenius", "Jenius", t("#00719f", "#003c5a", "rings"), "btpn smbc"),
-  bank("superbank", "Superbank", t("#14463c", "#04211d", "arcs")),
-  bank("krom", "Krom Bank", t("#5b2fc2", "#2c1169", "facets")),
-  bank("saqu", "Bank Saqu", t("#2a4fd0", "#142769", "arcs")),
-  bank("bank-jakarta", "Bank Jakarta", t("#b3261e", "#5c0f0b", "facets"), "bank dki jakone"),
-  bank("bjb", "bank bjb", t("#1c5680", "#0c2b43", "waves")),
-  bank("uob", "UOB Indonesia", t("#0b3a82", "#041a3e", "facets"), "tmrw"),
-  bank("hsbc", "HSBC", t("#4b4f54", "#1d1f22", "facets")),
-  bank("smbc", "SMBC Indonesia", t("#0f5a43", "#052c20", "arcs"), "btpn"),
-  bank("muamalat", "Bank Muamalat", t("#5b2a86", "#2b1143", "rings")),
-  bank("bca-syariah", "BCA Syariah", t("#00728a", "#003c4a", "waves")),
-  bank("raya", "Bank Raya", t("#0a4f9e", "#052650", "arcs")),
-  bank("aladin", "Bank Aladin Syariah", t("#1f2fb8", "#0d1560", "rings")),
-  bank("citibank", "Citi", t("#0a4c91", "#042447", "arcs"), "citibank"),
+  bank("bca", "BCA", t("#0a5fb4", "#062f6b"), "bank central asia"),
+  bank("bri", "BRI", t("#0b57b8", "#04285c"), "bank rakyat indonesia brimo"),
+  bank("mandiri", "Bank Mandiri", t("#0a4a8f", "#04203f"), "livin"),
+  bank("bni", "BNI", t("#00697a", "#003a47"), "bank negara indonesia wondr"),
+  bank("btn", "BTN", t("#1257c9", "#0a2a73"), "bank tabungan negara"),
+  bank("cimb-niaga", "CIMB Niaga", t("#a50f1c", "#4d050c"), "octo"),
+  bank("danamon", "Danamon", t("#a34700", "#5a2500")),
+  bank("permata", "PermataBank", t("#1f5f9f", "#0d2f5c"), "permata bank"),
+  bank("maybank", "Maybank Indonesia", t("#ffcf33", "#f0b400", "dark")),
+  bank("ocbc", "OCBC", t("#c4161c", "#6b0a0e"), "nisp"),
+  bank("panin", "Panin Bank", t("#0d5ea8", "#07305c")),
+  bank("mega", "Bank Mega", t("#4a4d55", "#1e2025")),
+  bank("bsi", "BSI", t("#00746f", "#003f3d"), "bank syariah indonesia byond"),
+  bank("jago", "Bank Jago", t("#ffb629", "#f59a00", "dark")),
+  bank("seabank", "SeaBank", t("#b84300", "#6a2400"), "sea bank"),
+  bank("allo", "Allo Bank", t("#ffc845", "#f2a900", "dark")),
+  bank("blu", "blu by BCA Digital", t("#007a88", "#00424c"), "bca digital"),
+  bank("neobank", "neobank", t("#ffd21f", "#f7b500", "dark"), "bnc bank neo commerce"),
+  bank("jenius", "Jenius", t("#00719f", "#003c5a"), "btpn smbc"),
+  bank("superbank", "Superbank", t("#14463c", "#04211d")),
+  bank("krom", "Krom Bank", t("#5b2fc2", "#2c1169")),
+  bank("saqu", "Bank Saqu", t("#2a4fd0", "#142769")),
+  bank("bank-jakarta", "Bank Jakarta", t("#b3261e", "#5c0f0b"), "bank dki jakone"),
+  bank("bjb", "bank bjb", t("#1c5680", "#0c2b43")),
+  bank("uob", "UOB Indonesia", t("#0b3a82", "#041a3e"), "tmrw"),
+  bank("hsbc", "HSBC", t("#4b4f54", "#1d1f22")),
+  bank("smbc", "SMBC Indonesia", t("#0f5a43", "#052c20"), "btpn"),
+  bank("muamalat", "Bank Muamalat", t("#5b2a86", "#2b1143")),
+  bank("bca-syariah", "BCA Syariah", t("#00728a", "#003c4a")),
+  bank("raya", "Bank Raya", t("#0a4f9e", "#052650")),
+  bank("aladin", "Bank Aladin Syariah", t("#1f2fb8", "#0d1560")),
+  bank("citibank", "Citi", t("#0a4c91", "#042447"), "citibank"),
 
-  wallet("gopay", "GoPay", t("#00718a", "#003b49", "rings"), "gojek"),
-  wallet("ovo", "OVO", t("#4c2a86", "#251142", "rings")),
-  wallet("dana", "DANA", t("#0b62c4", "#063472", "waves")),
-  wallet("shopeepay", "ShopeePay", t("#b93a1b", "#6b1b08", "arcs"), "spay shopee pay"),
-  wallet("linkaja", "LinkAja", t("#c01a22", "#680a0f", "arcs"), "link aja"),
-  wallet("qris", "QRIS", t("#3b4048", "#17191d", "facets")),
-  wallet("astrapay", "AstraPay", t("#0f3fa8", "#071f56", "facets")),
-  wallet("isaku", "i.saku", t("#0c5aa6", "#062c54", "rings"), "indomaret"),
-  wallet("doku", "DOKU", t("#b3161b", "#5e090c", "facets")),
-  wallet("paypal", "PayPal", t("#0b3b8c", "#051c45", "waves")),
-  wallet("kredivo", "Kredivo", t("#0b628c", "#053248", "facets"), "paylater"),
-  wallet("akulaku", "Akulaku", t("#bd1f1f", "#630c0c", "rings"), "paylater"),
+  wallet("gopay", "GoPay", t("#00718a", "#003b49"), "gojek"),
+  wallet("ovo", "OVO", t("#4c2a86", "#251142")),
+  wallet("dana", "DANA", t("#0b62c4", "#063472")),
+  wallet("shopeepay", "ShopeePay", t("#b93a1b", "#6b1b08"), "spay shopee pay"),
+  wallet("linkaja", "LinkAja", t("#c01a22", "#680a0f"), "link aja"),
+  wallet("qris", "QRIS", t("#3b4048", "#17191d")),
+  wallet("astrapay", "AstraPay", t("#0f3fa8", "#071f56")),
+  wallet("isaku", "i.saku", t("#0c5aa6", "#062c54"), "indomaret"),
+  wallet("doku", "DOKU", t("#b3161b", "#5e090c")),
+  wallet("paypal", "PayPal", t("#0b3b8c", "#051c45")),
+  wallet("kredivo", "Kredivo", t("#0b628c", "#053248"), "paylater"),
+  wallet("akulaku", "Akulaku", t("#bd1f1f", "#630c0c"), "paylater"),
 
   fun("netflix", "Netflix"),
   fun("spotify", "Spotify", { keywords: "musik" }),
@@ -193,13 +192,24 @@ export type CardNetwork = keyof typeof CARD_NETWORKS;
 
 /** Tema pilihan sendiri, menggantikan warna bank. */
 export const CARD_THEMES: Record<string, CardTheme & { label: string }> = {
-  navy: { label: "Navy", ...t("#28508f", "#0e2244", "waves") },
-  graphite: { label: "Grafit", ...t("#4a4d55", "#16181c", "facets") },
-  emerald: { label: "Zamrud", ...t("#0f6b4d", "#053324", "arcs") },
-  plum: { label: "Plum", ...t("#7a2a6b", "#3a0f33", "rings") },
-  copper: { label: "Tembaga", ...t("#9a4a1f", "#4a1f0a", "waves") },
-  sand: { label: "Pasir", ...t("#ead9b8", "#cfb27f", "arcs", "dark") },
+  rose: { label: "Merah muda", ...t("#ffb6c6", "#ff8fab", "dark") },
+  peach: { label: "Persik", ...t("#ffd0a8", "#ffab7a", "dark") },
+  lemon: { label: "Lemon", ...t("#ffe58a", "#ffcb3d", "dark") },
+  mint: { label: "Mint", ...t("#a9efd0", "#6fd9ae", "dark") },
+  ice: { label: "Biru muda", ...t("#b9dcff", "#86baff", "dark") },
+  lilac: { label: "Lila", ...t("#d9c8ff", "#b89bff", "dark") },
+  blue: { label: "Biru", ...t("#2f54eb", "#1a35b0") },
+  violet: { label: "Ungu", ...t("#7338ea", "#4b1fc4") },
+  magenta: { label: "Magenta", ...t("#c01f83", "#8a1068") },
+  navy: { label: "Navy", ...t("#28508f", "#0e2244") },
+  graphite: { label: "Grafit", ...t("#4a4d55", "#16181c") },
+  emerald: { label: "Zamrud", ...t("#0f6b4d", "#053324") },
+  plum: { label: "Plum", ...t("#7a2a6b", "#3a0f33") },
+  copper: { label: "Tembaga", ...t("#9a4a1f", "#4a1f0a") },
+  sand: { label: "Pasir", ...t("#ead9b8", "#cfb27f", "dark") },
 };
+/** Nilai card_theme untuk foto milik sendiri. Fotonya ada di tabel card_images. */
+export const PHOTO_THEME = "foto";
 
 /** Baris tabel public.brands: logo yang ditambahkan keluarga sendiri. */
 export interface CustomBrand { id: string; slug: string; name: string; kind: BrandKind; logo: string | null }

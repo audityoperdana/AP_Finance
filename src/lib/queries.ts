@@ -1,16 +1,20 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import type { Bill, BillPayment } from "@/lib/bills";
-import { mergeBrands, type Brand, type CustomBrand } from "@/lib/brands";
+import { PHOTO_THEME, mergeBrands, type Brand, type CustomBrand } from "@/lib/brands";
 import type { Account, Category, Member } from "@/lib/types";
 
 export const getAccounts = cache(async (): Promise<Account[]> => {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("account_balances").select("*").order("name");
+  const [{ data, error }, images] = await Promise.all([
+    supabase.from("account_balances").select("*").order("name"),
+    supabase.from("card_images").select("account_id, updated_at"), // kosong bila migrasi 20270102000000 belum dijalankan
+  ]);
   if (error) throw error;
+  const photo = new Map((images.data ?? []).map((i) => [i.account_id as string, `/api/kartu/${i.account_id}/gambar?v=${Date.parse(i.updated_at as string)}`]));
   // Kolom kartu belum ada sebelum migrasi 20261231000000 dijalankan.
   const card = { brand: null, last4: null, card_network: null, card_theme: null };
-  return (data ?? []).map((a) => ({ ...card, ...a, balance: Number(a.balance), opening_balance: Number(a.opening_balance) })) as Account[];
+  return (data ?? []).map((a) => ({ ...card, ...a, photo: a.card_theme === PHOTO_THEME ? photo.get(a.id) ?? null : null, balance: Number(a.balance), opening_balance: Number(a.opening_balance) })) as Account[];
 });
 
 export const getCategories = cache(async (): Promise<Category[]> => {
@@ -54,10 +58,12 @@ const BILL_COLS = "id, kind, name, provider, amount, due_day, start_month, total
 export const getBillsData = cache(async () => {
   const supabase = await createClient();
   const list = (cols: string) => supabase.from("bills").select(cols).is("archived_at", null).order("due_day");
-  const [full, paysRes] = await Promise.all([
-    list(`${BILL_COLS}, brand, frequency, paused_at, active_from`),
+  const SUB_COLS = `${BILL_COLS}, brand, frequency, paused_at, active_from`;
+  const [cycles, paysRes] = await Promise.all([
+    list(`${SUB_COLS}, cycle_unit, cycle_count, cycle_anchor`),
     supabase.from("bill_payments").select("id, bill_id, period, amount, paid_on, transaction_id").order("period", { ascending: false }).limit(5000),
   ]);
+  const full = cycles.error ? await list(SUB_COLS) : cycles; // migrasi 20270102000000 belum dijalankan
   const billsRes = full.error ? await list(BILL_COLS) : full;
   const defaults = { brand: null, frequency: "monthly", paused_at: null, active_from: null };
   const bills = ((billsRes.data ?? []) as unknown as Bill[]).map((b) => ({ ...defaults, ...b, amount: Number(b.amount) }) as Bill);

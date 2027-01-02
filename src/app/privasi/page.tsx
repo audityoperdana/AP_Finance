@@ -9,6 +9,8 @@ const SECTIONS: { title: string; items: string[] }[] = [
     items: [
       "Nama dan email akun untuk masuk ke aplikasi.",
       "Catatan keuangan yang Anda isi: transaksi, akun, kategori, anggaran, tujuan, dan utang.",
+      "Jika Anda mengisinya: nomor dan masa berlaku kartu, disimpan terenkripsi dan hanya terbuka dengan Face ID atau kata sandi. CVV dan PIN tidak pernah diminta. Foto wajah atau sidik jari tetap di HP Anda.",
+      "Foto yang Anda pilih untuk tampilan kartu.",
       "Jika Anda menghubungkan WhatsApp: nomor atau ID WhatsApp Anda, dan transaksi yang dibaca dari pesan Anda ke nomor bot.",
     ],
   },
@@ -26,6 +28,7 @@ const SECTIONS: { title: string; items: string[] }[] = [
       "Supabase menyimpan data, dan Vercel menjalankan aplikasi.",
       "Meta (WhatsApp) mengirimkan pesan antara Anda dan bot.",
       "Google Gemini membaca foto struk, hanya jika Anda memakai fitur pindai. Aplikasi ini tidak menyimpan fotonya.",
+      "Google Gemini mengubah rekaman suara menjadi teks, hanya jika Anda memakai tombol mikrofon di aplikasi. Aplikasi ini tidak menyimpan rekamannya. Pada paket gratis, Google dapat memakai kiriman untuk meningkatkan produknya.",
     ],
   },
   {

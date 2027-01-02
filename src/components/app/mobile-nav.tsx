@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 import clsx from "clsx";
-import { LayoutDashboard, ArrowLeftRight, Repeat, WalletCards, Menu, Plus, X, LogOut, ChevronRight } from "lucide-react";
+import { LayoutDashboard, ArrowLeftRight, Repeat, Menu, Plus, X, LogOut, ChevronRight } from "lucide-react";
 import { NAV_GROUPS, NAV_ITEMS, NAV_HUE, isActive } from "./nav-items";
 import { signOut } from "@/app/(auth)/actions";
 
@@ -16,7 +16,7 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
     menuRef.current?.close();
   }, [pathname]);
 
-  const cell = "press flex h-12 min-w-9 items-center justify-center gap-2 rounded-full text-[13px] font-semibold";
+  const cell = "press flex h-12 min-w-9 items-center justify-center gap-2 rounded-[11px] text-[13px] font-semibold";
   const tab = (href: string, label: string, Icon: typeof Menu) => {
     const active = isActive(pathname, href);
     return (
@@ -30,24 +30,23 @@ export function MobileNav({ onQuickAdd }: { onQuickAdd: () => void }) {
   return (
     <>
       <div className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+0.75rem)] z-30 mx-auto flex max-w-md items-center gap-2 lg:hidden">
-        <nav aria-label="Navigasi bawah" className="glass-bar flex min-w-0 flex-1 items-center rounded-full p-1.5">
+        <nav aria-label="Navigasi bawah" className="glass-bar flex min-w-0 flex-1 items-center rounded-[14px] p-1.5">
           {tab("/", "Beranda", LayoutDashboard)}
-          {tab("/kartu", "Kartu", WalletCards)}
           {tab("/transaksi", "Transaksi", ArrowLeftRight)}
           {tab("/langganan", "Langganan", Repeat)}
           <button type="button" onClick={() => menuRef.current?.showModal()} className={clsx(cell, "flex-1 text-ink")} aria-haspopup="dialog" aria-label="Menu lainnya">
             <Menu size={21} aria-hidden />
           </button>
         </nav>
-        <button type="button" onClick={onQuickAdd} className="press grid size-[62px] shrink-0 place-items-center rounded-full text-[#fff] shadow-[0_10px_26px_-8px_rgba(0,0,0,.55)] [background:#121216] dark:text-[#121216] dark:[background:#fff]" aria-label="Catat transaksi">
+        <button type="button" onClick={onQuickAdd} className="press grid size-[62px] shrink-0 place-items-center rounded-[14px] text-[#fff] shadow-[0_10px_26px_-8px_rgba(0,0,0,.55)] [background:#121216] dark:text-[#121216] dark:[background:#fff]" aria-label="Catat transaksi">
           <Plus size={28} aria-hidden />
         </button>
       </div>
 
-      <dialog ref={menuRef} aria-label="Semua menu" className="sheet-glass mx-2 mb-2 mt-auto max-h-[88dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
+      <dialog ref={menuRef} aria-label="Semua menu" className="sheet-glass mx-2 mb-2 mt-auto max-h-[88dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[22px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] lg:hidden" onClick={(e) => e.target === menuRef.current && menuRef.current?.close()}>
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <p className="font-display text-[17px] font-semibold">Menu</p>
-          <button onClick={() => menuRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup menu"><X size={20} aria-hidden /></button>
+          <button onClick={() => menuRef.current?.close()} className="grid size-11 place-items-center rounded-[10px] hover:bg-canvas" aria-label="Tutup menu"><X size={20} aria-hidden /></button>
         </div>
         <div className="space-y-5 px-4 pb-2">
           {NAV_GROUPS.map((g) => (

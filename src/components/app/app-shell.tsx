@@ -13,6 +13,7 @@ import { PrivacyToggle } from "./privacy-toggle";
 import type { Account, Category, Member, TxnType } from "@/lib/types";
 import { QUICK_ADD_EVENT, type QuickAddMode } from "@/lib/quick-add";
 import { MultiEntryForm } from "./multi-entry-form";
+import { VoiceEntry } from "./voice-entry";
 import { Segmented } from "@/components/ios";
 
 const dayLabel = () => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -97,7 +98,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="edge-fade sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-on-canvas min-[428px]:px-5 sm:px-6">
-          <Link href="/anggota" aria-label={`Anggota keluarga, masuk sebagai ${displayName}`} className="press glass-dark grid size-11 shrink-0 place-items-center rounded-full font-display text-base font-bold lg:hidden">{displayName.trim().charAt(0).toUpperCase() || "?"}</Link>
+          <Link href="/anggota" aria-label={`Anggota keluarga, masuk sebagai ${displayName}`} className="press glass-dark grid size-11 shrink-0 place-items-center rounded-[10px] font-display text-base font-bold lg:hidden">{displayName.trim().charAt(0).toUpperCase() || "?"}</Link>
           <div className="min-w-0 text-center lg:hidden">
             <p className="truncate text-[15px] font-semibold leading-tight" suppressHydrationWarning>{dayLabel()}</p>
             <p className="truncate text-xs text-on-canvas-2">{familyName}</p>
@@ -107,7 +108,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           </p>
           <div className="flex items-center gap-2">
           <PrivacyToggle />
-          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 press lens rounded-full px-4 text-sm font-semibold text-ink lg:inline-flex">
+          <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 press lens rounded-[10px] px-4 text-sm font-semibold text-ink lg:inline-flex">
             <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-ink/10 px-1.5 text-xs">N</kbd>
           </button>
           </div>
@@ -120,19 +121,19 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <dialog
         ref={dialogRef}
         aria-labelledby="quick-add-title"
-        className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[34px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-lg"
+        className="sheet-glass mx-2 mb-2 mt-auto max-h-[90dvh] w-[calc(100%-1rem)] max-w-none overflow-y-auto rounded-[22px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] sm:m-auto sm:max-w-lg"
         onClick={(e) => e.target === dialogRef.current && dialogRef.current?.close()}
       >
         <div className="sheet-bar sticky top-0 z-10 flex items-center justify-between px-5 pb-2 pt-4">
           <h2 id="quick-add-title" className="font-display text-lg font-bold">Catat transaksi</h2>
-          <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
+          <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-[10px] hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>
         <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:pb-6">
-          <Segmented<"single" | "multi">
+          <Segmented<"single" | "voice" | "multi">
             label="Cara mencatat"
-            value={quickMode === "single" ? "single" : "multi"}
+            value={quickMode === "scan" ? "multi" : quickMode}
             onChange={(v) => { setQuickMode(v); setFormKey((k) => k + 1); }}
-            options={[{ value: "single", label: "Satu transaksi" }, { value: "multi", label: scanEnabled ? "Beberapa / pindai" : "Beberapa" }]}
+            options={[{ value: "single", label: "Ketik" }, { value: "voice", label: "Suara" }, { value: "multi", label: scanEnabled ? "Pindai" : "Beberapa" }]}
           />
           {quickMode === "single" ? (
             <TransactionForm
@@ -145,6 +146,14 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
               frequentCategoryIds={frequentCategoryIds}
               autoFocus
               onSaved={() => setTimeout(() => dialogRef.current?.close(), 700)}
+            />
+          ) : quickMode === "voice" ? (
+            <VoiceEntry
+              key={formKey}
+              accounts={accounts}
+              categories={categories}
+              voiceEnabled={scanEnabled}
+              onSaved={() => setTimeout(() => dialogRef.current?.close(), 1200)}
             />
           ) : (
             <MultiEntryForm

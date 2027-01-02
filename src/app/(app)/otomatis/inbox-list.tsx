@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
-import { IconTile, InlineField, ListGroup, RowContent, Segmented, Sheet, inlineInputCls } from "@/components/ios";
+import { IconTile, InlineField, ListGroup, RowContent, Segmented, Sheet, SwipeConfirm, SwipeRow, inlineInputCls } from "@/components/ios";
 import { Alert, Button } from "@/components/ui";
 import { formatDate, rupiah } from "@/lib/format";
 import type { TxnType } from "@/lib/types";
@@ -15,12 +15,12 @@ export interface InboxItem {
 type Option = { id: string; name: string };
 type Cat = Option & { kind: "income" | "expense" };
 
-const REASON: Record<InboxItem["reason"], { short: string; long: string }> = {
+export const REASON: Record<InboxItem["reason"], { short: string; long: string }> = {
   account: { short: "Akun belum dikenal", long: "Pilih akunnya sekali. Notifikasi berikutnya dari aplikasi ini langsung tercatat." },
   transfer: { short: "Mungkin pindah dana", long: "Kalau uangnya pindah antar akun sendiri, simpan sebagai Transfer supaya tidak terhitung pengeluaran." },
   amount: { short: "Ada beberapa nominal", long: "Notifikasi ini memuat lebih dari satu nominal. Kalau nominalnya salah, abaikan lalu catat manual." },
   duplicate: { short: "Mungkin sudah dicatat", long: "Sudah ada transaksi atau notifikasi lain dengan nominal dan tanggal yang sama. Kalau itu transaksi yang sama, pilih Abaikan." },
-  confirm: { short: "Menunggu konfirmasi", long: "Kalau sudah sesuai, tekan Catat." },
+  confirm: { short: "Menunggu konfirmasi", long: "Kalau sudah sesuai, geser untuk mencatat." },
 };
 
 export function InboxList({ items, accounts, categories, initialId = null }: { items: InboxItem[]; accounts: Option[]; categories: Cat[]; initialId?: string | null }) {
@@ -35,21 +35,24 @@ export function InboxList({ items, accounts, categories, initialId = null }: { i
     <>
       {error && <div className="mb-2"><Alert tone="neg">{error}</Alert></div>}
       <ListGroup>
-        {items.map((i) => (
-          <li key={i.id} className="flex items-center">
-            <button type="button" onClick={() => setOpenId(i.id)} className="block min-w-0 flex-1 hover:bg-ink/5">
+        {items.map((i) => {
+          const body = (
+            <button type="button" onClick={() => setOpenId(i.id)} className="block w-full hover:bg-ink/5">
               <RowContent
                 icon={i.type === "income" ? <IconTile icon={ArrowDownLeft} fg="#14532d" bg="#dcf2e3" /> : <IconTile icon={ArrowUpRight} fg="#8e0a16" bg="#fbe3e0" />}
                 title={i.description ?? i.source}
                 subtitle={i.reason === "confirm" ? [nameOf(accounts, i.account_id), nameOf(categories, i.category_id)].filter(Boolean).join(" · ") : REASON[i.reason].short}
                 value={rupiah(i.amount)}
-                chevron={i.reason !== "confirm"}
+                chevron
               />
             </button>
-            {i.reason === "confirm" && <button type="button" disabled={pending} onClick={() => confirm([i.id])} aria-label={`Catat ${i.description ?? i.source} ${rupiah(i.amount)}`} className="mr-3 min-h-11 shrink-0 rounded-full bg-brand px-4 text-sm font-semibold text-white disabled:opacity-60">Catat</button>}
-          </li>
-        ))}
+          );
+          return i.reason === "confirm"
+            ? <SwipeRow key={i.id} label={`${i.description ?? i.source} ${rupiah(i.amount)}`} commit={{ label: "Catat", tone: "done", disabled: pending, onCommit: () => confirm([i.id]) }}>{body}</SwipeRow>
+            : <li key={i.id}>{body}</li>;
+        })}
       </ListGroup>
+      {ready.length > 0 && <p className="mt-1.5 px-4 text-xs text-on-canvas-2">Geser ke kanan untuk mencatat.</p>}
       {ready.length > 1 && <Button type="button" disabled={pending} onClick={() => confirm(ready.map((i) => i.id))} className="mt-3 w-full">{pending ? "Mencatat…" : `Catat semua (${ready.length})`}</Button>}
       <Sheet open={!!item} onClose={() => setOpenId(null)} title="Cek transaksi">
         {item && <ResolveForm key={item.id} item={item} accounts={accounts} categories={categories} onDone={() => setOpenId(null)} />}
@@ -58,7 +61,7 @@ export function InboxList({ items, accounts, categories, initialId = null }: { i
   );
 }
 
-function ResolveForm({ item, accounts, categories, onDone }: { item: InboxItem; accounts: Option[]; categories: Cat[]; onDone: () => void }) {
+export function ResolveForm({ item, accounts, categories, onDone }: { item: InboxItem; accounts: Option[]; categories: Cat[]; onDone: () => void }) {
   const incoming = item.type === "income";
   const [type, setType] = useState<TxnType>(item.reason === "transfer" ? "transfer" : item.type);
   // Untuk transfer, akun notifikasi adalah tujuan bila uangnya masuk, dan asal bila uangnya keluar.
@@ -95,7 +98,7 @@ function ResolveForm({ item, accounts, categories, onDone }: { item: InboxItem; 
         <p className="num font-display text-2xl font-bold text-ink">{rupiah(item.amount)}</p>
         <p className="text-sm text-ink-2">{item.description} · {item.source} · {formatDate(item.occurred_on)}</p>
       </div>
-      {item.body && <blockquote className="whitespace-pre-line break-words rounded-2xl bg-ink/5 px-4 py-3 text-sm text-ink">{item.body}</blockquote>}
+      {item.body && <blockquote className="whitespace-pre-line break-words rounded-[13px] bg-ink/5 px-4 py-3 text-sm text-ink">{item.body}</blockquote>}
       <p className="px-1 text-sm text-ink-2">{REASON[item.reason].long}</p>
       {error && <Alert tone="neg">{error}</Alert>}
       <Segmented<TxnType>
@@ -110,10 +113,8 @@ function ResolveForm({ item, accounts, categories, onDone }: { item: InboxItem; 
         {transfer && !incoming && pick("cek-lain", "Ke akun", other, setOther, accounts)}
         {!transfer && pick("cek-kategori", "Kategori", category, setCategory, categories.filter((c) => c.kind === type))}
       </ListGroup>
-      <div className="grid grid-cols-2 gap-3">
-        <Button type="button" variant="secondary" disabled={pending} onClick={() => run(() => dismissNotif(item.id))}>Abaikan</Button>
-        <Button type="button" disabled={pending} onClick={save}>{pending ? "Menyimpan…" : item.reason === "confirm" ? "Catat" : "Simpan"}</Button>
-      </div>
+      <SwipeConfirm label="Geser untuk mencatat" doneLabel="Catat" pending={pending} onConfirm={save} />
+      <Button type="button" variant="ghost" className="w-full" disabled={pending} onClick={() => run(() => dismissNotif(item.id))}>Abaikan notifikasi ini</Button>
     </div>
   );
 }

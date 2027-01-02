@@ -15,7 +15,7 @@ function Feedback({ state, okText }: { state: ActionResult; okText: string }) {
   return null;
 }
 
-export function AccountForm({ members, brands, onSaved }: { members: Member[]; brands: Brand[]; onSaved?: () => void }) {
+export function AccountForm({ members, brands, onSaved }: { members: Member[]; brands: Brand[]; onSaved?: (message?: string) => void }) {
   const [state, action, pending] = useActionState(saveAccount, undefined);
   const [kind, setKind] = useState<AccountKind>("bank");
   const [opening, setOpening] = useState("");
@@ -35,7 +35,7 @@ export function AccountForm({ members, brands, onSaved }: { members: Member[]; b
       setName("");
       setCard(emptyCard);
       setTouchedBrand(false);
-      onSaved?.();
+      onSaved?.(state.message);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state]);
@@ -96,7 +96,7 @@ export function ProfileForm({ displayName }: { displayName: string }) {
         <li className="flex min-h-[52px] items-center gap-3 pl-4 pr-2">
           <label htmlFor="display_name" className="w-32 shrink-0 text-[15px] text-ink">Nama panggilan</label>
           <input id="display_name" name="display_name" defaultValue={displayName} required maxLength={60} className={inlineInputCls} />
-          <button type="submit" disabled={pending} className="min-h-11 shrink-0 rounded-full px-3 text-[15px] font-semibold text-brand hover:bg-brand-soft disabled:opacity-60">{pending ? "…" : "Simpan"}</button>
+          <button type="submit" disabled={pending} className="min-h-11 shrink-0 rounded-[10px] px-3 text-[15px] font-semibold text-brand hover:bg-brand-soft disabled:opacity-60">{pending ? "…" : "Simpan"}</button>
         </li>
       </ul>
       <Feedback state={state} okText="Nama diperbarui." />

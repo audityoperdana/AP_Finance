@@ -2,6 +2,7 @@ import { Download } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { addMonths, currentMonthKey, monthLabel, monthStart, rupiah, todayJakarta } from "@/lib/format";
 import { Card, CardHeader, EmptyState, Input, Label, PageHeader, Button } from "@/components/ui";
+import { ReportCharts } from "./charts";
 import { ComingSoon } from "@/components/app/coming-soon";
 
 export const metadata = { title: "Laporan" };
@@ -18,6 +19,7 @@ export default async function Page() {
     <>
       <PageHeader title="Laporan" description="Ringkasan bulanan dari transaksi terkonfirmasi. Transfer antar akun tidak dihitung." />
       <div className="space-y-5">
+        <ReportCharts />
         <Card>
           <CardHeader title="Ringkasan 12 bulan terakhir" />
           {rows.length ? (

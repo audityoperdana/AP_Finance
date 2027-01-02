@@ -2,10 +2,11 @@
 
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
-import { Check, ExternalLink, Pencil, Plus, RotateCcw, ShoppingBag, Trash2 } from "lucide-react";
-import { ConfirmSheet, ListGroup, ListSection, Segmented, Sheet, SwipeRow, inlineInputCls } from "@/components/ios";
+import { Check, ExternalLink, Pencil, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ConfirmSheet, ListGroup, ListSection, Segmented, Sheet, SwipeConfirm, SwipeRow, inlineInputCls } from "@/components/ios";
 import { Alert, Button, Card, EmptyState } from "@/components/ui";
 import { deleteWish, markWishPurchased, saveWish, setWishWanted, type ActionResult } from "@/app/(app)/actions";
+import { SwitchKnob } from "@/app/(app)/langganan/reminder-toggle";
 import { formatDate, formatNumber, parseRupiahInput, rupiah, todayJakarta } from "@/lib/format";
 import { ACCOUNT_KIND_LABEL, type Account, type Category } from "@/lib/types";
 
@@ -53,10 +54,10 @@ export function Wishlist({ items, accounts, categories, setupNeeded }: { items: 
       {list.length === 0 ? (
         <EmptyState
           title={tab === "wanted" ? "Wishlist masih kosong" : "Belum ada yang dibeli"}
-          body={tab === "wanted" ? "Simpan barang yang ingin dibeli beserta tautan tokonya, supaya bisa direncanakan bersama." : "Ketuk lingkaran di samping barang saat sudah membelinya."}
+          body={tab === "wanted" ? "Simpan barang yang ingin dibeli beserta tautan tokonya, supaya bisa direncanakan bersama." : "Geser barang ke kanan saat sudah membelinya."}
         />
       ) : (
-        <ListSection onNavy footer={tab === "wanted" ? "Ketuk lingkaran saat barang sudah dibeli. Geser ke kiri untuk mengubah atau menghapus." : undefined}>
+        <ListSection onNavy footer={tab === "wanted" ? "Geser ke kanan kalau sudah dibeli. Geser ke kiri untuk mengubah atau menghapus." : "Geser ke kanan untuk membatalkan."}>
           <ListGroup>
             {list.map((i) => {
               const h = host(i.url);
@@ -64,24 +65,14 @@ export function Wishlist({ items, accounts, categories, setupNeeded }: { items: 
                 <SwipeRow
                   key={i.id}
                   label={i.name}
+                  commit={i.status === "wanted" ? { label: "Dibeli", tone: "done", onCommit: () => setBuying(i) } : { label: "Batalkan", tone: "undo", disabled: pending, onCommit: () => run(setWishWanted, i.id) }}
                   actions={[
                     { label: "Ubah", icon: Pencil, tone: "edit", onAction: () => setEditing(i) },
-                    ...(i.status === "purchased" ? [{ label: "Batal beli", icon: RotateCcw, tone: "archive" as const, onAction: () => run(setWishWanted, i.id) }] : []),
                     { label: "Hapus", icon: Trash2, tone: "delete", onAction: () => setRemoving(i) },
                   ]}
                 >
-                  <div className="flex min-h-[60px] items-center gap-3 py-2 pl-2.5 pr-3">
-                    <button
-                      type="button"
-                      onClick={() => (i.status === "wanted" ? setBuying(i) : undefined)}
-                      disabled={i.status === "purchased"}
-                      className="grid size-11 shrink-0 place-items-center rounded-full"
-                      aria-label={i.status === "wanted" ? `Tandai ${i.name} sudah dibeli` : `${i.name} sudah dibeli`}
-                    >
-                      <span className={clsx("grid size-[26px] place-items-center rounded-full border-2", i.status === "purchased" ? "border-pos bg-pos text-white" : "border-ink/35")}>
-                        {i.status === "purchased" && <Check size={15} strokeWidth={3} aria-hidden />}
-                      </span>
-                    </button>
+                  <div className="flex min-h-[60px] items-center gap-3 py-2 pl-4 pr-3">
+                    {i.status === "purchased" && <Check size={18} strokeWidth={2.6} className="shrink-0 text-pos" aria-label="Sudah dibeli" />}
                     <div className="min-w-0 flex-1">
                       <p className={clsx("truncate text-[15px] font-medium", i.status === "purchased" ? "text-ink-2" : "text-ink")}>{i.name}</p>
                       <p className="truncate text-xs text-ink-2">
@@ -90,7 +81,7 @@ export function Wishlist({ items, accounts, categories, setupNeeded }: { items: 
                     </div>
                     <span className="num shrink-0 text-[15px] font-semibold text-ink">{i.price ? rupiah(i.price) : "—"}</span>
                     {i.url && (
-                      <a href={i.url} target="_blank" rel="noopener noreferrer nofollow" className="grid size-11 shrink-0 place-items-center rounded-full text-brand hover:bg-brand-soft" aria-label={`Buka tautan ${i.name}${h ? ` di ${h}` : ""}`}>
+                      <a href={i.url} target="_blank" rel="noopener noreferrer nofollow" className="grid size-11 shrink-0 place-items-center rounded-[10px] text-brand hover:bg-brand-soft" aria-label={`Buka tautan ${i.name}${h ? ` di ${h}` : ""}`}>
                         <ExternalLink size={18} aria-hidden />
                       </a>
                     )}
@@ -105,7 +96,7 @@ export function Wishlist({ items, accounts, categories, setupNeeded }: { items: 
       <ListGroup>
         <li>
           <button type="button" onClick={() => setEditing("new")} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-semibold text-brand">
-            <span className="grid size-[30px] place-items-center rounded-full bg-brand text-white" aria-hidden><Plus size={18} /></span>
+            <span className="grid size-[30px] place-items-center rounded-[7px] bg-brand text-white" aria-hidden><Plus size={18} /></span>
             Tambah barang
           </button>
         </li>
@@ -172,9 +163,7 @@ function BuyForm({ item, accounts, categories, onDone }: { item: WishItem; accou
         <li className={rowCls}><label htmlFor="b-price" className="w-24 shrink-0 text-[15px]">Dibayar</label><span className="text-ink-2" aria-hidden>Rp</span><input id="b-price" name="amount" inputMode="numeric" value={price} onChange={(e) => { const n = parseRupiahInput(e.target.value); setPrice(n ? formatNumber(n) : ""); }} placeholder="0" className={`num ${inlineInputCls}`} /></li>
         <li className={rowCls}>
           <label htmlFor="b-record" className="flex-1 text-[15px]">Catat sebagai pengeluaran</label>
-          <button id="b-record" type="button" role="switch" aria-checked={record} onClick={() => setRecord((v) => !v)} className={clsx("relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors", record ? "bg-pos" : "bg-ink/20")}>
-            <span className={clsx("absolute top-0.5 size-[27px] rounded-full bg-white shadow transition-transform", record ? "translate-x-[22px]" : "translate-x-0.5")} />
-          </button>
+          <button id="b-record" type="button" role="switch" aria-checked={record} onClick={() => setRecord((v) => !v)} className="shrink-0"><SwitchKnob on={record} /></button>
         </li>
         {record && (
           <>
@@ -188,7 +177,7 @@ function BuyForm({ item, accounts, categories, onDone }: { item: WishItem; accou
       </ul>
       {!record && <input type="hidden" name="occurred_on" value={todayJakarta()} />}
       {state?.error && <Alert tone="neg">{state.error}</Alert>}
-      <Button type="submit" className="w-full" disabled={pending}>{pending ? "Menyimpan…" : "Tandai sudah dibeli"}</Button>
+      <SwipeConfirm label="Geser kalau sudah dibeli" doneLabel="Dibeli" pending={pending} />
     </form>
   );
 }

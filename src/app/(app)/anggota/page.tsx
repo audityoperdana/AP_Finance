@@ -41,7 +41,7 @@ export default async function Page() {
               const s = stats.get(m.user_id);
               return (
                 <li key={m.user_id} className="flex flex-wrap items-center gap-3 py-3">
-                  <span className="grid size-11 place-items-center rounded-full bg-brand-soft font-display font-bold text-brand" aria-hidden>{m.display_name.slice(0, 1).toUpperCase()}</span>
+                  <span className="grid size-11 place-items-center rounded-[10px] bg-brand-soft font-display font-bold text-brand" aria-hidden>{m.display_name.slice(0, 1).toUpperCase()}</span>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold">{m.display_name} {m.user_id === session.userId && <span className="text-sm font-normal text-ink-2">(Anda)</span>}</p>
                     <p className="text-xs text-ink-2">Bergabung {formatDate(m.joined_at.slice(0, 10))} · {s?.recorded ?? 0} transaksi dicatat · keluar {rupiah(s?.expense ?? 0)} · masuk {rupiah(s?.income ?? 0)}</p>
