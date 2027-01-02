@@ -9,7 +9,7 @@ import { daysBetween, indexPayments, payRows, type PayRowData } from "@/lib/subs
 import { addMonths, currentMonthKey, daysInMonth, monthLabel, monthStart, rupiah, todayJakarta } from "@/lib/format";
 import { isCardKind, isSpendable, type Transaction } from "@/lib/types";
 import { ButtonLink, EmptyState } from "@/components/ui";
-import { CategoryDonut } from "@/components/charts";
+import { CategoryDonut } from "@/components/lazy-charts";
 import { DotChart } from "@/components/tiles";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";

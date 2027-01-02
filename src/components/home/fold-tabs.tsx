@@ -6,6 +6,8 @@ import clsx from "clsx";
 /** Satu kotak dengan tab menyamping. closed = tertutup sampai salah satu tab diketuk; ketuk lagi untuk menutup. Isinya bisa digeser ke samping. */
 export function FoldTabs({ label, heading, tabs, closed = false, initial = 0 }: { label: string; heading?: ReactNode; tabs: { id: string; label: string; content: ReactNode }[]; closed?: boolean; initial?: number }) {
   const [active, setActive] = useState<number | null>(closed ? null : initial);
+  const [seen, setSeen] = useState<number[]>(closed ? [] : [initial]); // isi tab baru dibuat saat pertama dibuka, supaya halaman lebih cepat siap
+  if (active !== null && !seen.includes(active)) setSeen([...seen, active]);
   const base = useId();
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -36,7 +38,7 @@ export function FoldTabs({ label, heading, tabs, closed = false, initial = 0 }: 
             const dx = e.clientX - s.x;
             if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(e.clientY - s.y)) setActive(Math.max(0, Math.min(tabs.length - 1, active + (dx < 0 ? 1 : -1))));
           }}
-        >{t.content}</div>
+        >{seen.includes(i) && t.content}</div>
       ))}
     </section>
   );
