@@ -83,7 +83,9 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
         }}
         cards={accounts.filter((a) => isCardKind(a.kind) && !a.archived_at)}
         others={accounts.filter((a) => !isCardKind(a.kind) && !a.archived_at)}
-        details={details} brands={brands} members={members} numbered={numbered} isAdmin={session.role === "admin"}
+        details={details} brands={brands} members={members} numbered={numbered}
+        categories={categories.filter((c) => !c.archived_at).map((c) => ({ id: c.id, name: c.name, kind: c.kind }))} waiting={(notifRes.data ?? []).map((n) => n.account_id as string | null)}
+        isAdmin={session.role === "admin"}
       />
 
       <div className="space-y-5">

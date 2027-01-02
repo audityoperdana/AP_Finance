@@ -117,6 +117,10 @@ The dashboard always shows subscriptions due within 7 days. For notifications on
 
 `vercel.json` calls `/api/pengingat` once a day, around 07.00 WIB. Each reminder is sent at most once.
 
+### Matching a credit card with the bank
+- **Remaining limit:** open the card on Beranda, tap "Cocokkan", type the remaining limit shown in the bank's app. The difference is recorded as interest/fees, a missed purchase, a payment, a refund, or evened out through the opening balance (admin only, not in reports).
+- **Statement PDF:** "Cocokkan dengan PDF tagihan" opens the PDF (password protected or not) in the browser with pdf.js. The file and its password never leave the device; only the rows the user approves are saved. Rules are in `src/lib/tagihan/parse.ts`. A reading is trusted only when previous balance + rows = statement total. If a bank's layout is not recognised, "Salin susunan PDF" copies it with digits and names masked, ready to become a test case.
+
 ### Logo library
 
 All bank and app logos live in one place: files in `public/logos/`, listed in `src/lib/brands.ts`. Components only know a brand's key, so a logo changes everywhere without touching them.
