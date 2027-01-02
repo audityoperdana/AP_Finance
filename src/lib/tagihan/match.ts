@@ -20,8 +20,8 @@ export interface Matched {
 }
 
 /** Pasangkan nominal dan arah yang sama persis, mulai dari tanggal yang paling dekat. Satu catatan hanya untuk satu baris tagihan. */
-export function matchRows(bank: StatementRow[], app: AppRow[], closing: string): Matched {
-  const options = bank.flatMap((b) => app.filter((a) => a.amount === b.amount && a.credit === b.credit && gapDays(a.date, b.date) <= WINDOW)
+export function matchRows(bank: StatementRow[], app: AppRow[], closing: string, within: (b: StatementRow) => number = () => WINDOW): Matched {
+  const options = bank.flatMap((b) => app.filter((a) => a.amount === b.amount && a.credit === b.credit && gapDays(a.date, b.date) <= within(b))
     .map((a) => ({ b, a, cost: gapDays(a.date, b.date) + alike(a.description, b.description) }))).sort((x, y) => x.cost - y.cost);
   const byBank = new Map<number, AppRow>(), taken = new Set<string>();
   for (const { b, a } of options) if (!byBank.has(b.key) && !taken.has(a.id)) { byBank.set(b.key, a); taken.add(a.id); }

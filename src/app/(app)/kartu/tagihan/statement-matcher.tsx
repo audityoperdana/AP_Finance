@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useRef, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useSave } from "@/lib/use-save";
 import clsx from "clsx";
 import { Check, ChevronDown, CircleCheck, FileText, LockKeyhole, Plus } from "lucide-react";
@@ -14,6 +14,7 @@ import { debtAtClosing, matchRows, type AppRow } from "@/lib/tagihan/match";
 import { isFee, isPayment, maskLayout, readStatement, sumRows, type Line, type Statement, type StatementRow } from "@/lib/tagihan/parse";
 import { readPdf } from "@/lib/tagihan/pdf";
 import type { LimitCategory } from "@/components/home/limit-sheet";
+import { Group, Money, PickRow } from "@/components/cards/match-rows";
 import { applyStatement } from "../limit-actions";
 
 interface Props {
@@ -176,21 +177,8 @@ function Result({ card, rows, oldest, lastPayer, payers, categories, waiting, is
             </li>
           )}
           {m.missing.map((r) => {
-            const e = edits[r.key], pay = payment(r), value = pay ? e.payer : e.category;
-            return (
-              <li key={r.key} className={clsx("flex items-start gap-3 py-2 pl-2 pr-4", !e.on && "opacity-70")}>
-                <button type="button" role="checkbox" aria-checked={e.on} aria-label={`Catat ${r.description}`} onClick={() => edit(r.key, { on: !e.on })} className="grid size-11 shrink-0 place-items-center"><span className={clsx("grid size-6 place-items-center rounded-[7px] border-2", e.on ? "border-brand bg-brand text-white" : "border-ink/40")}>{e.on && <Check size={16} strokeWidth={3} aria-hidden />}</span></button>
-                <div className="min-w-0 flex-1 pt-1">
-                  <div className="flex justify-between gap-3"><span className={clsx("min-w-0 truncate text-[15px] font-medium text-ink", !e.on && "line-through")}>{r.description}</span><Money row={r} /></div>
-                  <div className="flex items-center justify-between gap-3"><span className="num shrink-0 text-xs text-ink-2">{formatDate(r.date)}</span>
-                    {e.on && <select aria-label={`${pay ? "Dibayar dari" : "Kategori"}, ${r.description}`} value={value} onChange={(ev) => edit(r.key, pay ? { payer: ev.target.value } : { category: ev.target.value })} className={clsx("min-h-11 min-w-0 max-w-[65%] truncate bg-transparent text-right text-[13px] font-medium", value ? "text-ink-2" : "text-warn")}>
-                      <option value="">{pay ? "Dibayar dari?" : "Pilih kategori"}</option>
-                      {pay ? payers.map((p) => <option key={p.id} value={p.id}>{p.name}</option>) : (r.credit ? income : expense).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                    </select>}
-                  </div>
-                </div>
-              </li>
-            );
+            const e = edits[r.key], pay = payment(r);
+            return <PickRow key={r.key} row={r} on={e.on} value={pay ? e.payer : e.category} pay={pay} options={pay ? payers : r.credit ? income : expense} onToggle={() => edit(r.key, { on: !e.on })} onPick={(v) => edit(r.key, pay ? { payer: v } : { category: v })} />;
           })}
         </Group>
       )}
@@ -239,15 +227,3 @@ function Result({ card, rows, oldest, lastPayer, payers, categories, waiting, is
     </div>
   );
 }
-
-function Group({ title, count, sum, note, children }: { title: string; count: number; sum?: number; note?: string; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <div className="mb-1.5 flex items-center justify-between gap-3 px-1"><h2 className="text-[15px] font-semibold text-on-canvas">{title} <span className="num font-normal text-on-canvas-2">{count}</span></h2>{sum !== undefined && <span className="num text-sm text-on-canvas-2">{sum < 0 ? "−" : ""}{rupiah(Math.abs(sum))}</span>}</div>
-      <ul className="glass divide-y divide-ink/10 overflow-hidden rounded-[16px]">{children}</ul>
-      {note && <p className="mt-1.5 px-1 text-xs text-on-canvas-2">{note}</p>}
-    </section>
-  );
-}
-
-const Money = ({ row }: { row: { amount: number; credit: boolean } }) => <span className={clsx("num shrink-0 text-[15px] font-semibold", row.credit ? "text-pos" : "text-ink")}>{row.credit ? "+" : "−"}{rupiah(row.amount)}</span>;

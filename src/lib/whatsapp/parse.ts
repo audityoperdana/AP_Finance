@@ -164,6 +164,8 @@ const PROVIDERS: { name: string; words: string[]; loose?: string[] }[] = [
   { name: "SeaBank", words: ["seabank", "sea bank"] },
   { name: "Jenius", words: ["btpn"], loose: ["jenius"] },
   { name: "Neobank", words: ["neobank", "bank neo"], loose: ["neo"] },
+  { name: "Flazz", words: ["flazz", "bca flazz", "flazz bca"] },
+  { name: "e-money", words: ["e money", "emoney", "mandiri e money", "mandiri emoney", "e money mandiri", "emoney mandiri"] },
   { name: "GoPay", words: ["gopay", "go pay"] },
   { name: "GoPay Later", words: ["gopay later", "gopaylater"] },
   { name: "OVO", words: ["ovo"] },

@@ -107,6 +107,8 @@ export const BUILTIN_BRANDS: Brand[] = [
   wallet("isaku", "i.saku", t("#0c5aa6", "#062c54"), "indomaret"),
   wallet("doku", "DOKU", t("#b3161b", "#5e090c")),
   wallet("paypal", "PayPal", t("#0b3b8c", "#051c45")),
+  wallet("emoney", "Mandiri e-money", t("#a34700", "#5a2500"), "emoney e-toll etoll kartu tol uang elektronik"),
+  wallet("flazz", "Flazz", t("#0b6cb2", "#063a66"), "bca flazz e-toll kartu tol uang elektronik"),
   wallet("kredivo", "Kredivo", t("#0b628c", "#053248"), "paylater"),
   wallet("akulaku", "Akulaku", t("#bd1f1f", "#630c0c"), "paylater"),
 

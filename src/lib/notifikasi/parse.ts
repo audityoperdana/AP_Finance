@@ -119,6 +119,7 @@ export function guessCategory(description: string, type: "income" | "expense", c
 
 // ------------------------------------------------------------------ Akun
 const ALIAS: [RegExp, string][] = [
+  [/flazz/, "flazz"], [/\be ?money\b/, "emoney"], // sebelum bank: "Flazz BCA" bukan rekening BCA
   [/\bbca\b|mybca/, "bca"], [/livin|mandiri/, "mandiri"], [/brimo|qita|\bbri\b/, "bri"], [/wondr|\bbni\b/, "bni"], [/seabank/, "seabank"], [/simobi|sinar ?mas/, "sinarmas"],
   [/gopay|gojek/, "gopay"], [/shopee/, "shopeepay"], [/\bovo\b/, "ovo"], [/\bdana\b/, "dana"], [/linkaja/, "linkaja"], [/\bbsi\b|byond/, "bsi"],
   [/jago/, "jago"], [/jenius|\bbtpn\b|smbc/, "jenius"], [/cimb|octo/, "cimb"], [/permata/, "permata"], [/\bbtn\b|\bbale\b/, "btn"], [/\bblu\b/, "blu"], [/neobank|\bneo\b/, "neo"],

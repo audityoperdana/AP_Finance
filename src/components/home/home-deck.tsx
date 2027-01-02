@@ -3,13 +3,14 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import clsx from "clsx";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, FileText, Landmark, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, FileText, Landmark, Nfc, Pencil, Plus } from "lucide-react";
 import { BankCard } from "@/components/cards/bank-card";
 import { IconTile, ListGroup, RowContent, Sheet } from "@/components/ios";
 import { Alert, Button, EmptyState } from "@/components/ui";
 import { AccountForm } from "@/app/(app)/pengaturan/forms";
 import type { Brand } from "@/lib/brands";
 import type { CardDetail } from "@/lib/card-details";
+import { isChipCard } from "@/lib/emoney";
 import { rupiah } from "@/lib/format";
 import type { Account, Member } from "@/lib/types";
 import { CardDetails, CardEditor } from "./card-sheet";
@@ -261,7 +262,10 @@ function CardPanel({ card, detail, brands, owner, hasNumber, onLimit, onClose }:
           <Link href={`/kartu/tagihan?akun=${card.id}`} className="flex min-h-12 items-center gap-3 border-t border-ink/10 pl-4 pr-3 text-[15px] font-medium text-ink hover:bg-ink/5"><FileText size={18} className="shrink-0 text-ink-2" aria-hidden /><span className="flex-1">Cocokkan dengan PDF tagihan</span><ChevronRight size={18} className="text-ink-2" aria-hidden /></Link>
         </div>
       ) : detail && (
+        <>
         <p className="mt-1 text-[13px] text-on-canvas-2">Bulan ini masuk <span className="num font-medium text-pos">{rupiah(detail.flow.in)}</span>, keluar <span className="num font-medium text-on-canvas">{rupiah(detail.flow.out)}</span></p>
+        {isChipCard(card) && <Link href={`/kartu/emoney?akun=${card.id}`} className="glass mt-3 flex min-h-[52px] items-center gap-3 rounded-[14px] pl-4 pr-3 text-[15px] font-medium text-ink"><Nfc size={19} className="shrink-0 text-ink-2" aria-hidden /><span className="flex-1">Cocokkan dengan kartu asli</span><ChevronRight size={18} className="text-ink-2" aria-hidden /></Link>}
+        </>
       )}
       <CardDetails account={card} detail={detail} brands={brands} owner={owner} hasNumber={hasNumber} />
     </div>

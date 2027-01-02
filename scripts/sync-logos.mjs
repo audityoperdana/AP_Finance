@@ -26,6 +26,7 @@ const FIN = {
   raya: "bank-raya", aladin: "bank-aladin-syariah", citibank: "citibank",
   gopay: "gopay", ovo: "ovo-alt", dana: "dana", shopeepay: "shopeepay", linkaja: "linkaja", qris: "qris", astrapay: "astrapay", isaku: "isaku",
   doku: "doku", paypal: "paypal", kredivo: "kredivo", akulaku: "akulaku",
+  flazz: "bca-flazz", emoney: "mandiri-e-money",
   visa: "visa", mastercard: "mastercard", gpn: "gpn", jcb: "jcb",
   vidio: "vidio", viu: "viu", catchplay: "catchplay", joox: "joox", tokopedia: "tokopedia", lazada: "lazada", maxstream: "maxstream",
   "playstation-plus": "playstation-plus", "google-play": "google-play",
