@@ -13,7 +13,7 @@ import { CategoryDonut } from "@/components/lazy-charts";
 import { DotChart } from "@/components/tiles";
 import { TransactionList } from "@/components/app/transaction-list";
 import { QuickActions } from "@/components/app/quick-actions";
-import { PayList } from "@/components/app/pay-list";
+import { DueList } from "@/components/app/pay-list";
 import { FoldTabs } from "@/components/home/fold-tabs";
 import { HomeDeck } from "@/components/home/home-deck";
 import { NotifDeck } from "@/components/home/notif-deck";
@@ -51,7 +51,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
     .filter((p) => p.pct >= 80)
     .sort((a, b) => b.pct - a.pct);
 
-  // ---- Perlu dibayar: langganan dan tagihan yang terlambat atau jatuh dalam 7 hari, ditambah yang dibayar hari ini (bisa dibatalkan)
+  // ---- Perlu dibayar: langganan dan tagihan yang terlambat atau jatuh dalam 7 hari, ditambah yang dibayar hari ini (tidak tampil, hanya untuk pembatalan)
   const accountName = (id: string | null) => accounts.find((a) => a.id === id)?.name;
   const isSub = (kind: string) => billsData.upgraded && kind === "subscription";
   const subRows = payRows(billsData.bills.filter((b) => isSub(b.kind)), indexPayments(billsData.payments), today, (b) => (b.pay_from_account_id ? `dari ${accountName(b.pay_from_account_id)}` : ""))
@@ -99,19 +99,7 @@ export default async function Dashboard({ searchParams }: { searchParams: Promis
           />
         )}
 
-        {due.length > 0 && (
-          <section aria-labelledby="due-title">
-            <div className="mb-1 flex min-h-9 items-center justify-between gap-3 px-1">
-              <h2 id="due-title" className="text-[15px] font-semibold">Perlu dibayar</h2>
-              <p className="num text-sm text-on-canvas-2">{rupiah(due.reduce((s, r) => s + (r.paymentId ? 0 : r.amount), 0))}</p>
-            </div>
-            <PayList
-              rows={due.slice(0, 5)} accounts={accounts} brands={brands}
-              footer={due.length > 5 && <li><Link href={subRows.length >= billRows.length ? "/langganan" : "/tagihan"} className="flex min-h-[52px] items-center justify-between px-4 text-[15px] font-semibold">{due.length - 5} lainnya <ChevronRight size={18} className="text-ink-2" aria-hidden /></Link></li>}
-            />
-            <p className="mt-1.5 px-1 text-xs text-on-canvas-2">Geser ke kanan kalau sudah dibayar. Geser lagi untuk membatalkan.</p>
-          </section>
-        )}
+        <DueList rows={due.filter((r) => !r.paymentId)} paid={due.filter((r) => r.paymentId)} accounts={accounts} brands={brands} moreHref={subRows.length >= billRows.length ? "/langganan" : "/tagihan"} />
 
         <FoldTabs
           closed label="Pengeluaran bulan ini"

@@ -84,7 +84,7 @@ const TONE_BG: Record<SwipeAction["tone"], string> = {
   delete: "bg-[#b42318]", // 6.5:1
 };
 /** Geser kanan = setuju (bayar, catat, beli) atau batalkan. Warnanya ikut mengisi baris di belakang jari. */
-export interface SwipeCommit { label: string; tone: "done" | "undo"; onCommit: () => void; disabled?: boolean }
+export interface SwipeCommit { label: string; tone: "done" | "undo"; onCommit: () => void; disabled?: boolean; /** Baris menutup setelah digeser, untuk daftar yang membuang baris selesai */ vanish?: boolean }
 const COMMIT_BG: Record<SwipeCommit["tone"], string> = { done: "bg-[#0b7d42]", undo: "bg-[#545d7e]" }; // putih di atasnya 5.3:1 dan 6.5:1
 const COMMIT_AT = 96;
 const OPEN_EVENT = "kk:swipe-open";
@@ -104,7 +104,12 @@ export function SwipeRow({ children, actions = [], label, commit, onLeft, as: Ro
     if (!commit || commit.disabled || leaving) return;
     setLeaving(true);
     setOffset(rowRef.current?.offsetWidth ?? 400); // warnanya menutup baris dulu, lalu isi baris berganti
-    setTimeout(() => { commit.onCommit(); setLeaving(false); setOffset(0); }, 260);
+    const done = () => { commit.onCommit(); setLeaving(false); setOffset(0); };
+    setTimeout(() => {
+      const row = rowRef.current;
+      if (!commit.vanish || !row || matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
+      row.animate([{ height: `${row.offsetHeight}px` }, { height: "0px" }], { duration: 220, easing: "cubic-bezier(.2,.8,.2,1)" }).onfinish = done; // baris menutup, yang di bawahnya naik
+    }, 260);
   };
 
   const open = useCallback(() => {
