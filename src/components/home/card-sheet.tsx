@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState, useTransition } from "react";
 import { browserSupportsWebAuthn, startAuthentication, startRegistration } from "@simplewebauthn/browser";
-import { Check, ChevronRight, Copy, Eye, EyeOff, ScanFace } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, ScanFace } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { BankCard } from "@/components/cards/bank-card";
 import { CardFields, type CardDraft } from "@/components/cards/card-fields";
-import { InlineField, RowContent, inlineInputCls } from "@/components/ios";
+import { InlineField, ListGroup, RowContent, inlineInputCls } from "@/components/ios";
 import { Alert, Button } from "@/components/ui";
 import { saveCard } from "@/app/(app)/actions";
 import { deleteCardNumber, finishRegister, saveCardNumber, startRegister, startUnlock, unlockWithPasskey, unlockWithPassword } from "@/app/(app)/kartu/actions";
@@ -16,36 +15,37 @@ import type { CardNumber } from "@/lib/card-crypto";
 import type { CardDetail } from "@/lib/card-details";
 import { groupDigits } from "@/lib/card-format";
 import { formatDate, rupiah } from "@/lib/format";
-import { ACCOUNT_KIND_LABEL, type Account } from "@/lib/types";
+import type { Account } from "@/lib/types";
 
+const flush = "[&>li+li]:before:!left-4";
 const box = "overflow-hidden rounded-[14px] bg-white [&>li+li]:border-t [&>li+li]:border-ink/10";
 
-export function CardSheet({ account, detail, brands, owner, hasNumber, isAdmin, editing = false, onSaved }: { account: Account; detail?: CardDetail; brands: Brand[]; owner: string; hasNumber: boolean | null; isAdmin: boolean; /** Langsung ke tampilan edit */ editing?: boolean; /** Dipanggil saat edit yang dibuka langsung selesai */ onSaved: (message?: string) => void }) {
-  const [view, setView] = useState<"detail" | "edit">(editing ? "edit" : "detail");
-  const [saved, setSaved] = useState<string | null>(null);
-  const back = (message?: string) => { if (editing) return onSaved(message); setView("detail"); setSaved(message ?? null); };
-  if (view === "edit") return <CardEditor account={account} brands={brands} hasNumber={hasNumber} onDone={back} />;
+/** Detail kartu, langsung di bawah kartu yang dibuka: transaksi terakhir, nomor terkunci, langganan, pemilik. */
+export function CardDetails({ account, detail, brands, owner, hasNumber }: { account: Account; detail?: CardDetail; brands: Brand[]; owner: string; hasNumber: boolean | null }) {
   return (
-    <div className="space-y-4 pt-2">
-      {saved && <Alert tone="pos">{saved}</Alert>}
-      <div className="mx-auto max-w-[320px]"><BankCard account={account} brand={brands.find((b) => b.slug === account.brand)} /></div>
-      {hasNumber && account.kind !== "e_wallet" && <NumberBox accountId={account.id} />}
-      <ul className={box}>
-        <li><RowContent title="Jenis" value={ACCOUNT_KIND_LABEL[account.kind]} /></li>
-        <li><RowContent title="Pemilik" value={owner} /></li>
-        {isAdmin && <li><button type="button" onClick={() => setView("edit")} className="block w-full"><RowContent title="Edit kartu" subtitle={account.kind === "e_wallet" ? "Latar, logo, nama" : "Latar, nomor, masa berlaku, CVV, nama"} chevron /></button></li>}
-      </ul>
+    <div className="mt-4 space-y-4">
+      {hasNumber && account.kind !== "e_wallet" && <NumberBox accountId={account.id} surface="glass" />}
+      <ListGroup className={flush}>
+        {detail?.recent.map((t) => (
+          <li key={t.id}>
+            <Link href={`/transaksi/${t.id}`} className="block hover:bg-ink/5">
+              <RowContent title={t.label} subtitle={formatDate(t.date)} value={<span className={t.incoming ? "font-semibold text-pos" : "font-semibold text-ink"}>{t.incoming ? "+" : "−"}{rupiah(t.amount)}</span>} />
+            </Link>
+          </li>
+        ))}
+        <li><Link href={`/transaksi?akun=${account.id}`} className="block hover:bg-ink/5"><RowContent title={detail?.recent.length ? "Semua transaksi" : "Belum ada transaksi"} chevron /></Link></li>
+      </ListGroup>
       {detail && detail.subscriptions.length > 0 && (
         <section>
-          <h3 className="mb-1.5 px-4 text-[13px] text-ink-2">Langganan dari kartu ini, sekitar <span className="num">{rupiah(detail.monthly)}</span> per bulan</h3>
-          <ul className={box}>
+          <h3 className="mb-2 px-1 text-[15px] font-semibold text-on-canvas">Langganan <span className="num text-[13px] font-normal text-on-canvas-2">sekitar {rupiah(detail.monthly)} per bulan</span></h3>
+          <ListGroup>
             {detail.subscriptions.map((s) => (
-              <li key={s.id}><Link href={s.next ? `/langganan?tanggal=${s.next}` : "/langganan"} className="block"><RowContent icon={<BrandLogo brand={brands.find((b) => b.slug === s.brand)} name={s.name} size={34} />} title={s.name} subtitle={s.next ? `Ditarik ${formatDate(s.next)}` : undefined} value={<span className="text-right"><span className="block font-semibold text-ink">{rupiah(s.amount)}</span><span className="block text-xs">per {s.per}</span></span>} /></Link></li>
+              <li key={s.id}><Link href={s.next ? `/langganan?tanggal=${s.next}` : "/langganan"} className="block hover:bg-ink/5"><RowContent icon={<BrandLogo brand={brands.find((b) => b.slug === s.brand)} name={s.name} size={34} />} title={s.name} subtitle={s.next ? `Ditarik ${formatDate(s.next)}` : undefined} value={<span className="text-right"><span className="block font-semibold text-ink">{rupiah(s.amount)}</span><span className="block text-xs">per {s.per}</span></span>} /></Link></li>
             ))}
-          </ul>
+          </ListGroup>
         </section>
       )}
-      <Link href={`/transaksi?akun=${account.id}`} className="flex min-h-[52px] items-center justify-between rounded-[12px] bg-white px-4 text-[15px] font-semibold">Semua transaksi <ChevronRight size={18} className="text-ink-2" aria-hidden /></Link>
+      <ListGroup className={flush}><li><RowContent title="Pemilik" value={owner} /></li></ListGroup>
     </div>
   );
 }
@@ -53,7 +53,7 @@ export function CardSheet({ account, detail, brands, owner, hasNumber, isAdmin, 
 const HIDE_AFTER = 30;
 
 /** onCard memberi tahu muka kartu saat nomor terbuka atau tertutup lagi. */
-function NumberBox({ accountId, onEdit, onCard }: { accountId: string; onEdit?: (card: CardNumber | null) => void; onCard?: (card: CardNumber | null) => void }) {
+function NumberBox({ accountId, surface = "bg-white", onEdit, onCard }: { accountId: string; surface?: string; onEdit?: (card: CardNumber | null) => void; onCard?: (card: CardNumber | null) => void }) {
   const [card, setCard] = useState<CardNumber | null>(null);
   const [left, setLeft] = useState(HIDE_AFTER);
   const [asking, setAsking] = useState(false); // kata sandi
@@ -114,7 +114,7 @@ function NumberBox({ accountId, onEdit, onCard }: { accountId: string; onEdit?: 
 
   return (
     <div className="space-y-2">
-      <div className="rounded-[14px] bg-white px-4 py-3">
+      <div className={`rounded-[14px] px-4 py-3 ${surface}`}>
         <div className="flex items-center justify-between gap-2">
           <dl className="min-w-0">
             <dt className="text-xs text-ink-2">Nomor</dt>
@@ -143,14 +143,14 @@ function NumberBox({ accountId, onEdit, onCard }: { accountId: string; onEdit?: 
         )}
       </div>
       <div aria-live="polite">{error && <Alert tone="neg">{error}</Alert>}</div>
-      {offer && card && <button type="button" onClick={register} disabled={pending} className="press flex min-h-[52px] w-full items-center gap-3 rounded-[12px] bg-white px-4 text-left text-[15px] font-semibold"><ScanFace size={21} aria-hidden /> Pakai Face ID lain kali</button>}
+      {offer && card && <button type="button" onClick={register} disabled={pending} className={`press flex min-h-[52px] w-full items-center gap-3 rounded-[12px] px-4 text-left text-[15px] font-semibold text-ink ${surface}`}><ScanFace size={21} aria-hidden /> Pakai Face ID lain kali</button>}
       {onEdit && <button type="button" onClick={() => onEdit(card)} className="min-h-11 px-4 text-sm font-semibold text-brand">Ganti atau hapus nomor</button>}
     </div>
   );
 }
 
 /** Satu tampilan edit: latar, nomor dan masa berlaku, lalu bank dan nama. Muka kartu di atas ikut berubah. */
-function CardEditor({ account, brands, hasNumber, onDone }: { account: Account; brands: Brand[]; hasNumber: boolean | null; onDone: (message?: string) => void }) {
+export function CardEditor({ account, brands, hasNumber, onDone }: { account: Account; brands: Brand[]; hasNumber: boolean | null; onDone: (message?: string) => void }) {
   const [name, setName] = useState(account.name);
   const [draft, setDraft] = useState<CardDraft>({
     brand: account.brand ?? guessBrand(brands, account.name, ["bank", "wallet"])?.slug ?? null,
