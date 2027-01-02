@@ -8,8 +8,8 @@ import { LogOut, Menu, X } from "lucide-react";
 import { NAV_GROUPS, NAV_ITEMS, NAV_HUE, isActive } from "./nav-items";
 import { signOut } from "@/app/(auth)/actions";
 
-/** Menu lengkap di ponsel. Dibuka dari logo di kiri atas, jadi bagian bawah layar kosong. */
-export function MobileMenu({ initial }: { initial: string }) {
+/** Menu lengkap di ponsel. Dibuka dari tombol di kiri atas, jadi bagian bawah layar kosong. */
+export function MobileMenu() {
   const pathname = usePathname();
   const ref = useRef<HTMLDialogElement>(null);
   const close = () => ref.current?.close();
@@ -18,9 +18,8 @@ export function MobileMenu({ initial }: { initial: string }) {
 
   return (
     <>
-      <button type="button" onClick={() => ref.current?.showModal()} aria-haspopup="dialog" aria-label="Buka menu" className="press glass-dark relative grid size-11 shrink-0 place-items-center rounded-[10px] font-display text-base font-bold lg:hidden">
-        {initial}
-        <span aria-hidden className="absolute -bottom-1 -right-1 grid size-[18px] place-items-center rounded-[5px] bg-on-canvas text-[#fff] dark:text-[#121216]"><Menu size={12} strokeWidth={2.8} /></span>
+      <button type="button" onClick={() => ref.current?.showModal()} aria-haspopup="dialog" aria-label="Buka menu" className="press glass-dark grid size-11 shrink-0 place-items-center rounded-[10px] lg:hidden">
+        <Menu size={22} strokeWidth={2.2} aria-hidden />
       </button>
 
       <dialog ref={ref} aria-label="Menu" className="menu-drop sheet-glass ml-3 mr-auto mt-[calc(env(safe-area-inset-top)+4.25rem)] max-h-[calc(100dvh-env(safe-area-inset-top)-env(safe-area-inset-bottom)-5rem)] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-[20px] p-0 backdrop:bg-black/60 backdrop:backdrop-blur-[3px] lg:hidden" onClick={(e) => e.target === ref.current && close()}>

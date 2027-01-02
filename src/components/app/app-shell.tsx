@@ -97,7 +97,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="edge-fade sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-on-canvas min-[428px]:px-5 sm:px-6">
-          <MobileMenu initial={displayName.trim().charAt(0).toUpperCase() || "?"} />
+          <MobileMenu />
           <div className="min-w-0 flex-1 lg:hidden">
             <p className="truncate text-[15px] font-semibold leading-tight" suppressHydrationWarning>{dayLabel()}</p>
             <p className="truncate text-xs text-on-canvas-2">{familyName}</p>
