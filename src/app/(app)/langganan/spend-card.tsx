@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { SubscriptionSpendChart } from "@/components/charts";
+import { SubscriptionSpendChart } from "@/components/lazy-charts";
 import { Segmented } from "@/components/ios";
 import type { Bill } from "@/lib/bills";
 import type { Brand } from "@/lib/brands";
