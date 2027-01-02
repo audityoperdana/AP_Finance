@@ -13,6 +13,7 @@ import { PrivacyToggle } from "./privacy-toggle";
 import type { Account, Category, Member, TxnType } from "@/lib/types";
 import { QUICK_ADD_EVENT, type QuickAddMode } from "@/lib/quick-add";
 import { MultiEntryForm } from "./multi-entry-form";
+import { VoiceEntry } from "./voice-entry";
 import { Segmented } from "@/components/ios";
 
 const dayLabel = () => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "long" }).format(new Date());
@@ -128,11 +129,11 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           <button onClick={() => dialogRef.current?.close()} className="grid size-11 place-items-center rounded-full hover:bg-canvas" aria-label="Tutup"><X size={20} aria-hidden /></button>
         </div>
         <div className="space-y-4 px-5 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] sm:pb-6">
-          <Segmented<"single" | "multi">
+          <Segmented<"single" | "voice" | "multi">
             label="Cara mencatat"
-            value={quickMode === "single" ? "single" : "multi"}
+            value={quickMode === "scan" ? "multi" : quickMode}
             onChange={(v) => { setQuickMode(v); setFormKey((k) => k + 1); }}
-            options={[{ value: "single", label: "Satu transaksi" }, { value: "multi", label: scanEnabled ? "Beberapa / pindai" : "Beberapa" }]}
+            options={[{ value: "single", label: "Ketik" }, { value: "voice", label: "Suara" }, { value: "multi", label: scanEnabled ? "Pindai" : "Beberapa" }]}
           />
           {quickMode === "single" ? (
             <TransactionForm
@@ -145,6 +146,14 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
               frequentCategoryIds={frequentCategoryIds}
               autoFocus
               onSaved={() => setTimeout(() => dialogRef.current?.close(), 700)}
+            />
+          ) : quickMode === "voice" ? (
+            <VoiceEntry
+              key={formKey}
+              accounts={accounts}
+              categories={categories}
+              voiceEnabled={scanEnabled}
+              onSaved={() => setTimeout(() => dialogRef.current?.close(), 1200)}
             />
           ) : (
             <MultiEntryForm

@@ -39,7 +39,7 @@ export const NAV_HUE: Record<(typeof NAV_ITEMS)[number]["href"], Hue> = {
 };
 
 export function hueFor(pathname: string): Hue {
-  if (isActive(pathname, "/otomatis")) return "violet"; // dibuka dari Pengaturan, tidak ada di menu
+  if (isActive(pathname, "/otomatis") || isActive(pathname, "/suara")) return "violet"; // dibuka dari Pengaturan, tidak ada di menu
   const item = NAV_ITEMS.find((n) => n.href !== "/" && isActive(pathname, n.href));
   return NAV_HUE[item?.href ?? "/"];
 }

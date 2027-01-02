@@ -20,7 +20,7 @@ export type LineResult =
   | { ok: false; reason: "no_account"; text: string; asked: string }
   | { ok: false; reason: "many_accounts"; text: string; asked: string; options: NamedAccount[] };
 
-const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+export const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ").trim();
 const hasPhrase = (text: string, phrase: string) => !!phrase && ` ${text} `.includes(` ${phrase} `);
 
 // ------------------------------------------------------------------ Nominal
@@ -58,7 +58,7 @@ function makeDate(y: number, m: number, d: number): string | null {
 }
 
 /** Mengembalikan tanggal dan teks tanpa kata tanggalnya; null bila tanggalnya tidak sah atau di masa depan. */
-function takeDate(text: string, today: string): { date: string; rest: string } | null {
+export function takeDate(text: string, today: string): { date: string; rest: string } | null {
   const [ty, tm] = today.split("-").map(Number);
   const done = (date: string | null, match: string) => (date && date <= today ? { date, rest: text.replace(match, " ") } : null);
 
@@ -174,7 +174,7 @@ const PROVIDERS: { name: string; words: string[]; loose?: string[] }[] = [
   { name: "Kredivo", words: ["kredivo"] },
   { name: "Akulaku", words: ["akulaku"] },
 ];
-const PREP = "pakai|pake|pk|via|lewat|dgn|dengan|dari";
+export const PREP = "pakai|pake|pk|via|lewat|dgn|dengan|dari";
 const FILLER = "rekening|rek|bank|saldo|atm|qris|debit|debet|kartu|kredit|credit|card|cc|kk";
 const CREDIT_RE = new RegExp(`\\b(?:kartu kredit|credit card|cc)\\b|\\b(?:${PREP}) kk\\b`);
 const CASH_RE = /\b(?:tunai|cash|kontan)\b/;
@@ -254,22 +254,40 @@ function dropAccount(text: string, phrase: string): string {
 }
 
 // ------------------------------------------------------------------ Satu baris pesan
-const INCOME_RE = /\b(terima|diterima|dapat|dapet|gajian|pemasukan|uang masuk|masuk dari|income|cair)\b/i;
+const INCOME_RE = /\b(terima|diterima|dapat|dapet|gajian|pemasukan|uang masuk|masuk dari|income|cair|dikasih)\b/i;
 const EXPENSE_RE = /\b(bayar|beli|belanja|buat|untuk|pengeluaran|keluar)\b/i;
 // Pindah uang antar akun dan bayar kartu kredit bukan pengeluaran; kalau dicatat di sini jadi terhitung dua kali.
 const TRANSFER_RE = /\b(tarik tunai|ambil atm|setor tunai|top ?up|isi saldo|pindah(?:in|kan)? (?:uang|dana|saldo)|nabung|bayar (?:tagihan )?(?:kartu kredit|cc|paylater))\b/i;
 
-export function parseLine(line: string, ctx: { today: string; categories: NamedCategory[]; accounts: NamedAccount[]; userId?: string }): LineResult {
+export interface ReadContext { today: string; categories: NamedCategory[]; accounts: NamedAccount[]; userId?: string }
+
+/** null = pindah uang antar akun. Selain itu: teks untuk mencari akun asal ("transfer ke bni ibu": BNI itu tujuan, bukan asal uangnya). */
+export function accountSource(text: string, accounts: NamedAccount[]): string | null {
+  if (TRANSFER_RE.test(text)) return null;
+  if (!/\b(transfer|trf|tf)\b/i.test(text)) return text;
+  const to = text.match(/\bke\s+.*?(?=\s+(?:pakai|pake|pk|via|lewat|dari)\s|$)/i)?.[0];
+  if (!to) return text;
+  return matchAccount(to, accounts)?.kind === "one" ? null : text.replace(to, " ");
+}
+
+/** Jenis, keterangan, dan kategori dari sisa kalimat setelah tanggal dan nominalnya diambil. */
+export function describeWords(rest: string, accountPhrase: string | null, categories: NamedCategory[]): Pick<Draft, "type" | "description" | "category_id"> {
+  const words = (accountPhrase === null ? rest : dropAccount(rest, accountPhrase)).replace(/\s+/g, " ").trim();
+  const income = matchCategory(words, categories.filter((c) => c.kind === "income"));
+  const expense = matchCategory(words, categories.filter((c) => c.kind === "expense"));
+  // "gaji 8jt" = pemasukan, tetapi "bayar gaji art 1jt" = pengeluaran.
+  const type = INCOME_RE.test(words) || (income && !expense && !EXPENSE_RE.test(words)) ? "income" : "expense";
+  return {
+    type,
+    description: (words.replace(/^(bayar|beli|catat)\s+/i, "").replace(/^[\s\-•*:,.]+|[\s\-:,.]+$/g, "") || (type === "income" ? "Pemasukan" : "Pengeluaran")).slice(0, 280),
+    category_id: (type === "income" ? income : expense)?.id ?? null,
+  };
+}
+
+export function parseLine(line: string, ctx: ReadContext): LineResult {
   const text = line.replace(/\s+/g, " ").trim();
-  if (TRANSFER_RE.test(text)) return { ok: false, reason: "transfer", text };
-  let source = text;
-  if (/\b(transfer|trf|tf)\b/i.test(text)) {
-    const to = text.match(/\bke\s+.*?(?=\s+(?:pakai|pake|pk|via|lewat|dari)\s|$)/i)?.[0];
-    if (to) {
-      if (matchAccount(to, ctx.accounts)?.kind === "one") return { ok: false, reason: "transfer", text };
-      source = text.replace(to, " "); // "transfer ke bni ibu": BNI itu tujuan, bukan asal uangnya
-    }
-  }
+  const source = accountSource(text, ctx.accounts);
+  if (source === null) return { ok: false, reason: "transfer", text };
   const acc = matchAccount(takeDate(source, ctx.today)?.rest ?? source, ctx.accounts, ctx.userId);
 
   const dated = takeDate(text, ctx.today);
@@ -283,22 +301,12 @@ export function parseLine(line: string, ctx: { today: string; categories: NamedC
   if (acc?.kind === "none") return { ok: false, reason: "no_account", text, asked: acc.asked };
   if (acc?.kind === "many") return { ok: false, reason: "many_accounts", text, asked: acc.asked, options: acc.options };
 
-  const spoken = dated.rest.replace(match, " ").replace(/\s+/g, " ");
-  const words = (acc ? dropAccount(spoken, acc.phrase) : spoken).replace(/\s+/g, " ").trim();
-  const expenseCats = ctx.categories.filter((c) => c.kind === "expense");
-  const incomeCats = ctx.categories.filter((c) => c.kind === "income");
-  const income = matchCategory(words, incomeCats);
-  const expense = matchCategory(words, expenseCats);
-  // "gaji 8jt" = pemasukan, tetapi "bayar gaji art 1jt" = pengeluaran.
-  const type = INCOME_RE.test(words) || (income && !expense && !EXPENSE_RE.test(words)) ? "income" : "expense";
   return {
     ok: true,
     draft: {
-      type,
+      ...describeWords(dated.rest.replace(match, " "), acc ? acc.phrase : null, ctx.categories),
       amount: value,
       occurred_on: dated.date,
-      description: (words.replace(/^(bayar|beli|catat)\s+/i, "").replace(/^[\s\-•*:,.]+|[\s\-:,.]+$/g, "") || (type === "income" ? "Pemasukan" : "Pengeluaran")).slice(0, 280),
-      category_id: (type === "income" ? income : expense)?.id ?? null,
       account_id: acc?.account.id ?? null,
     },
   };

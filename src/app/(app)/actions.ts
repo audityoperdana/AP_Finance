@@ -5,6 +5,8 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { getSession } from "@/lib/session";
 import { formatDate, rupiah, todayJakarta } from "@/lib/format";
+import { getAccounts, getCategories } from "@/lib/queries";
+import { readSpoken, type SpokenEntry } from "@/lib/suara/parse";
 import { isPushEndpoint, pushKeys, sendPush } from "@/lib/push";
 
 export type ActionResult = {
@@ -145,6 +147,56 @@ export async function createTransactionsBatch(_: ActionResult, formData: FormDat
   if (error) return { error: error.message };
   revalidateAll();
   return { ok: true, message: `${data?.length ?? entries.length} transaksi tersimpan.` };
+}
+
+// ------------------------------------------------------------------ Catat dengan suara
+
+/** Baca teks ucapan menjadi daftar transaksi untuk dicek. Belum menyimpan apa pun. */
+export async function readSpokenText(text: string): Promise<{ entries?: SpokenEntry[]; error?: string }> {
+  const session = await getSession();
+  const parsed = z.string().trim().min(1).max(2000).safeParse(text);
+  if (!parsed.success) return { error: "Ucapkan atau tulis transaksinya dulu, maksimal 2.000 huruf." };
+  const [accounts, categories] = await Promise.all([getAccounts(), getCategories()]);
+  const usable = categories.filter((c) => !c.archived_at);
+  const entries = readSpoken(parsed.data, { today: todayJakarta(), userId: session.userId, categories: usable, accounts: accounts.filter((a) => !a.archived_at) });
+  const supabase = await createClient();
+  // Keterangan yang sama pernah dicatat? Pakai kategori terakhirnya.
+  await Promise.all(entries.filter((e) => !e.category_id).map(async (e) => {
+    const { data } = await supabase.from("transactions").select("category_id").eq("family_id", session.familyId).eq("status", "confirmed").eq("type", e.type)
+      .ilike("description", e.description.replace(/[\\%_]/g, "\\$&")).order("created_at", { ascending: false }).limit(1);
+    const id = data?.[0]?.category_id as string | undefined;
+    if (id && usable.some((c) => c.id === id && c.kind === e.type)) e.category_id = id;
+  }));
+  return { entries };
+}
+
+const spokenSchema = z.array(z.object({
+  client_request_id: z.string().uuid(),
+  type: z.enum(["income", "expense"]),
+  amount: amountSchema,
+  occurred_on: dateSchema.refine((d) => d <= todayJakarta(), "Tanggal tidak boleh di masa depan"),
+  account_id: z.string().uuid("Pilih akun"),
+  category_id: z.string().uuid("Pilih kategori untuk setiap transaksi"),
+  description: optText(280),
+})).min(1, "Belum ada yang bisa disimpan").max(20, "Maksimal 20 transaksi sekaligus");
+
+/** Simpan hasil ucapan yang sudah dicek. twins = id baris yang mirip transaksi lama; kirim lagi dengan allowTwins untuk tetap menyimpan. */
+export async function saveSpoken(entries: unknown, allowTwins: boolean): Promise<{ saved?: number; twins?: string[]; error?: string }> {
+  const session = await getSession();
+  const parsed = spokenSchema.safeParse(entries);
+  if (!parsed.success) return { error: parsed.error.issues[0].message };
+  const supabase = await createClient();
+  if (allowTwins !== true) {
+    const same = await Promise.all(parsed.data.map((e) => supabase.from("transactions").select("id").eq("family_id", session.familyId).eq("status", "confirmed")
+      .eq("type", e.type).eq("account_id", e.account_id).eq("amount", e.amount).eq("occurred_on", e.occurred_on).neq("client_request_id", e.client_request_id).limit(1)));
+    const twins = parsed.data.filter((_, i) => same[i].data?.length).map((e) => e.client_request_id);
+    if (twins.length) return { twins };
+  }
+  const rows = parsed.data.map((e) => ({ ...e, to_account_id: null, family_id: session.familyId, paid_by: session.userId }));
+  const { error } = await supabase.from("transactions").upsert(rows, { onConflict: "family_id,client_request_id", ignoreDuplicates: true });
+  if (error) return { error: error.message };
+  revalidateAll();
+  return { saved: rows.length };
 }
 
 export async function updateTransaction(_: ActionResult, formData: FormData): Promise<ActionResult> {
