@@ -8,6 +8,7 @@ import { MobileMenu } from "./mobile-nav";
 import { hueFor } from "./nav-items";
 import { Sidebar } from "./sidebar";
 import { TransactionForm } from "./transaction-form";
+import { PageSkeleton } from "./page-skeleton";
 import { PrivacyToggle } from "./privacy-toggle";
 import type { Account, Category, Member, TxnType } from "@/lib/types";
 import { QUICK_ADD_EVENT, type QuickAddMode } from "@/lib/quick-add";
@@ -113,7 +114,7 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           </button>
           </div>
         </header>
-        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-3 min-[428px]:px-5 sm:px-6 lg:pb-10">{children}</main>
+        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-3 min-[428px]:px-5 sm:px-6 lg:pb-10"><PageSkeleton>{children}</PageSkeleton></main>
       </div>
 
       <dialog
