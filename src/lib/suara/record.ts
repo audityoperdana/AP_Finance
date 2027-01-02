@@ -4,64 +4,83 @@ const RATE = 16000;
 export const MAX_SECONDS = 60;
 
 export interface Recording {
-  /** Kekerasan suara saat ini, 0 sampai 1. */
-  level: () => number;
-  /** Selesai merekam. null = rekaman hening. */
+  /** Nama mikrofon yang dipakai; kosong bila peramban tidak menyebutkannya. */
+  device: string;
+  /** Kekerasan suara saat ini, 0 sampai 1. null = tidak bisa diukur. */
+  level: () => number | null;
+  /** Selesai merekam. null = rekaman benar-benar hening. */
   finish: () => Promise<Blob | null>;
   cancel: () => void;
 }
 
-export async function startRecording(): Promise<Recording> {
-  const ctx = new AudioContext(); // dibuat sebelum await supaya masih dianggap hasil ketukan di iPhone
-  let stream: MediaStream;
+/** Pengukur untuk tampilan saja. Kalau gagal dibuat, rekamannya tetap jalan. */
+function createMeter(stream: MediaStream) {
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-  } catch (e) {
-    void ctx.close();
-    throw e;
-  }
-  const release = () => { stream.getTracks().forEach((t) => t.stop()); if (ctx.state !== "closed") void ctx.close(); };
-  try {
+    const ctx = new AudioContext(); // setelah mikrofon menyala, supaya laju sampelnya mengikuti mikrofon di iPhone
     void ctx.resume();
     const analyser = ctx.createAnalyser();
     analyser.fftSize = 1024;
     ctx.createMediaStreamSource(stream).connect(analyser);
     const wave = new Float32Array(analyser.fftSize);
-
-    const recorder = new MediaRecorder(stream);
-    const chunks: Blob[] = [];
-    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
-    recorder.start();
-
     return {
       level: () => {
+        if (ctx.state !== "running") return null;
         analyser.getFloatTimeDomainData(wave);
-        return Math.min(1, Math.sqrt(wave.reduce((t, v) => t + v * v, 0) / wave.length) * 6);
+        const rms = Math.sqrt(wave.reduce((t, v) => t + v * v, 0) / wave.length);
+        return Math.min(1, Math.sqrt(rms) * 1.8); // akar: suara pelan tetap terlihat bergerak
       },
-      cancel: () => { if (recorder.state !== "inactive") recorder.stop(); release(); },
-      finish: async () => {
-        try {
-          if (recorder.state !== "inactive") recorder.stop();
-          await stopped;
-          const audio = await ctx.decodeAudioData(await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer());
-          const offline = new OfflineAudioContext(1, Math.max(1, Math.ceil(Math.min(audio.duration, MAX_SECONDS + 2) * RATE)), RATE);
-          const source = offline.createBufferSource();
-          source.buffer = audio;
-          source.connect(offline.destination);
-          source.start();
-          const samples = (await offline.startRendering()).getChannelData(0);
-          const peak = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
-          return peak < 0.01 ? null : toWav(samples);
-        } finally {
-          release();
-        }
-      },
+      close: () => void ctx.close().catch(() => {}),
     };
+  } catch {
+    return { level: () => null, close: () => {} };
+  }
+}
+
+export async function startRecording(): Promise<Recording> {
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  const stopTracks = () => stream.getTracks().forEach((t) => t.stop());
+  let recorder: MediaRecorder;
+  const chunks: Blob[] = [];
+  try {
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+    recorder.start();
   } catch (e) {
-    release();
+    stopTracks();
     throw e;
   }
+  const stopped = new Promise<void>((resolve) => { recorder.onstop = () => resolve(); });
+  const meter = createMeter(stream);
+  const release = () => { stopTracks(); meter.close(); };
+
+  return {
+    device: stream.getAudioTracks()[0]?.label ?? "",
+    level: meter.level,
+    cancel: () => { if (recorder.state !== "inactive") recorder.stop(); release(); },
+    finish: async () => {
+      try {
+        if (recorder.state !== "inactive") recorder.stop();
+        await stopped;
+      } finally {
+        release();
+      }
+      const raw = await new Blob(chunks, { type: recorder.mimeType }).arrayBuffer();
+      // Konteks 16 kHz sekaligus mengubah laju sampelnya saat membaca.
+      const audio = await new OfflineAudioContext(1, 1, RATE).decodeAudioData(raw);
+      const samples = mono(audio).slice(0, (MAX_SECONDS + 2) * RATE);
+      const peak = samples.reduce((m, v) => Math.max(m, Math.abs(v)), 0);
+      if (peak < 0.0005) return null;
+      // Suara pelan dikeraskan, bukan ditolak.
+      const gain = Math.min(50, 0.9 / peak);
+      return toWav(gain > 1 ? samples.map((v) => v * gain) : samples);
+    },
+  };
+}
+
+function mono(audio: AudioBuffer): Float32Array {
+  const out = new Float32Array(audio.length);
+  for (let c = 0; c < audio.numberOfChannels; c++) audio.getChannelData(c).forEach((v, i) => { out[i] += v / audio.numberOfChannels; });
+  return out;
 }
 
 function toWav(samples: Float32Array): Blob {
