@@ -1,10 +1,9 @@
 import {
-  LayoutDashboard, ArrowLeftRight, TrendingUp, TrendingDown, PieChart, Target, CalendarClock, CreditCard, FileBarChart, Users, Settings, Gift, WalletCards, Repeat,
+  LayoutDashboard, ArrowLeftRight, TrendingUp, TrendingDown, PieChart, Target, CalendarClock, CreditCard, FileBarChart, Users, Settings, Gift, Repeat,
 } from "lucide-react";
 
 export const NAV_ITEMS = [
   { href: "/", label: "Beranda", icon: LayoutDashboard },
-  { href: "/kartu", label: "Kartu & Rekening", icon: WalletCards },
   { href: "/transaksi", label: "Transaksi", icon: ArrowLeftRight },
   { href: "/pemasukan", label: "Pemasukan", icon: TrendingUp },
   { href: "/pengeluaran", label: "Pengeluaran", icon: TrendingDown },
@@ -20,7 +19,7 @@ export const NAV_ITEMS = [
 ] as const;
 
 export const NAV_GROUPS = [
-  { label: "Utama", hrefs: ["/", "/kartu", "/transaksi", "/pemasukan", "/pengeluaran"] },
+  { label: "Utama", hrefs: ["/", "/transaksi", "/pemasukan", "/pengeluaran"] },
   { label: "Perencanaan", hrefs: ["/anggaran", "/langganan", "/tagihan", "/utang", "/wishlist", "/tujuan", "/laporan"] },
   { label: "Keluarga", hrefs: ["/anggota", "/pengaturan"] },
 ] as const;
@@ -33,7 +32,7 @@ export type Hue = "blue" | "sky" | "cyan" | "teal" | "green" | "amber" | "orange
 
 /** Warna tiap bagian. Nilai warnanya ada di globals.css (blok "Rona"). */
 export const NAV_HUE: Record<(typeof NAV_ITEMS)[number]["href"], Hue> = {
-  "/": "blue", "/kartu": "sky", "/transaksi": "violet", "/pemasukan": "green", "/pengeluaran": "red",
+  "/": "blue", "/transaksi": "blue", "/pemasukan": "green", "/pengeluaran": "red",
   "/anggaran": "cyan", "/tujuan": "teal", "/langganan": "pink", "/tagihan": "orange", "/utang": "violet",
   "/wishlist": "amber", "/laporan": "blue", "/anggota": "teal", "/pengaturan": "slate",
 };

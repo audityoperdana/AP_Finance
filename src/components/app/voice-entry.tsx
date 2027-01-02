@@ -197,7 +197,7 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
                 onClick={phase === "recording" ? finish : start}
                 disabled={phase === "starting" || phase === "reading"}
                 aria-label={phase === "recording" ? "Selesai bicara" : "Mulai bicara"}
-                className={clsx("press grid size-24 place-items-center rounded-full text-[#fff] disabled:opacity-80", phase === "recording" ? "bg-[#b3122a]" : "bg-brand")}
+                className={clsx("press grid size-24 place-items-center rounded-[22px] text-[#fff] disabled:opacity-80", phase === "recording" ? "bg-[#b3122a]" : "bg-brand")}
               >
                 {phase === "recording" ? <Square size={32} fill="currentColor" aria-hidden /> : phase === "idle" ? <Mic size={38} aria-hidden /> : <Loader2 size={34} className="animate-spin" aria-hidden />}
               </button>
@@ -280,7 +280,7 @@ function CheckRow({ row: r, index, accounts, categories, twin, onChange, onRemov
         <div className="min-w-0 flex-1">
           <Segmented<"expense" | "income"> label={`Jenis transaksi ${n}`} value={r.type} onChange={(type) => type !== r.type && onChange({ type, categoryId: "" })} options={[{ value: "expense", label: "Pengeluaran" }, { value: "income", label: "Pemasukan" }]} />
         </div>
-        <button type="button" onClick={onRemove} className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-ink/5" aria-label={`Hapus transaksi ${n}`}><Trash2 size={18} aria-hidden /></button>
+        <button type="button" onClick={onRemove} className="grid size-11 shrink-0 place-items-center rounded-[10px] text-ink-2 hover:bg-ink/5" aria-label={`Hapus transaksi ${n}`}><Trash2 size={18} aria-hidden /></button>
       </div>
       <div className="flex items-baseline gap-2 px-4">
         <span className={clsx("shrink-0 whitespace-nowrap text-[17px] font-semibold", r.type === "expense" ? "text-neg" : "text-pos")} aria-hidden>{r.type === "expense" ? "−" : "+"} Rp</span>
@@ -295,7 +295,7 @@ function CheckRow({ row: r, index, accounts, categories, twin, onChange, onRemov
       </div>
       {!amount && heard.amounts.length > 0 && (
         <div className="flex flex-wrap gap-2 px-4 pb-3" role="group" aria-label="Pilih nominal">
-          {heard.amounts.map((a) => <button key={a} type="button" onClick={() => onChange({ amount: formatNumber(a) })} className="num min-h-11 rounded-full bg-brand-soft px-4 text-[15px] font-semibold text-brand">{rupiah(a)}</button>)}
+          {heard.amounts.map((a) => <button key={a} type="button" onClick={() => onChange({ amount: formatNumber(a) })} className="num min-h-11 rounded-[10px] bg-brand-soft px-4 text-[15px] font-semibold text-brand">{rupiah(a)}</button>)}
         </div>
       )}
       <div className="grid grid-cols-2 border-t border-ink/10">

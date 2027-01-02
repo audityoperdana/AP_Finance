@@ -107,7 +107,7 @@ export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan, 
             disabled={scanning}
             className={clsx("flex min-h-16 w-full items-center gap-3.5 rounded-[14px] bg-brand px-4 py-3 text-left text-white disabled:opacity-80", autoScan && "ring-4 ring-brand/25")}
           >
-            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-white/15" aria-hidden>
+            <span className="grid size-9 shrink-0 place-items-center rounded-[8px] bg-white/15" aria-hidden>
               {scanning ? <Loader2 size={18} className="animate-spin" /> : <Camera size={18} />}
             </span>
             <span className="min-w-0 flex-1 leading-tight">
@@ -146,10 +146,10 @@ export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan, 
                 <button
                   type="button"
                   onClick={() => update(r.key, { type: r.type === "expense" ? "income" : "expense", categoryId: "" })}
-                  className={clsx("grid size-11 shrink-0 place-items-center rounded-full", r.type === "expense" ? "text-neg" : "text-pos")}
+                  className={clsx("grid size-11 shrink-0 place-items-center rounded-[10px]", r.type === "expense" ? "text-neg" : "text-pos")}
                   aria-label={`Baris ${i + 1}: ${r.type === "expense" ? "pengeluaran" : "pemasukan"}. Ketuk untuk mengganti.`}
                 >
-                  <span className={clsx("grid size-7 place-items-center rounded-full", r.type === "expense" ? "bg-neg-soft" : "bg-pos-soft")}>
+                  <span className={clsx("grid size-7 place-items-center rounded-[6px]", r.type === "expense" ? "bg-neg-soft" : "bg-pos-soft")}>
                     {r.type === "expense" ? <Minus size={16} aria-hidden /> : <Plus size={16} aria-hidden />}
                   </span>
                 </button>
@@ -162,7 +162,7 @@ export function MultiEntryForm({ accounts, categories, onSaved, scan, autoScan, 
                   placeholder="0"
                   className={clsx(cellCls, "num flex-1 font-semibold")}
                 />
-                <button type="button" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [newRow()]))} className="grid size-11 shrink-0 place-items-center rounded-full text-ink-2 hover:bg-ink/5" aria-label={`Hapus baris ${i + 1}`}>
+                <button type="button" onClick={() => setRows((rs) => (rs.length > 1 ? rs.filter((x) => x.key !== r.key) : [newRow()]))} className="grid size-11 shrink-0 place-items-center rounded-[10px] text-ink-2 hover:bg-ink/5" aria-label={`Hapus baris ${i + 1}`}>
                   <Trash2 size={18} aria-hidden />
                 </button>
               </div>

@@ -9,8 +9,8 @@ import { deletePushSubscription, getPushPublicKey, savePushSubscription, sendTes
 const toBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
 export const SwitchKnob = ({ on }: { on: boolean }) => (
-  <span className="relative block h-[31px] w-[51px] rounded-full transition-colors" style={{ background: on ? "#14663a" : "#64748b" }}>
-    <span className="absolute left-[2px] top-[2px] size-[27px] rounded-full shadow transition-transform" style={{ background: "#fff", transform: on ? "translateX(20px)" : undefined }} />
+  <span className="relative block h-[31px] w-[51px] rounded-[8px] transition-colors" style={{ background: on ? "#14663a" : "#64748b" }}>
+    <span className="absolute left-[2px] top-[2px] size-[27px] rounded-[6px] shadow transition-transform" style={{ background: "#fff", transform: on ? "translateX(20px)" : undefined }} />
   </span>
 );
 

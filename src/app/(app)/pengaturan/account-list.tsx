@@ -59,7 +59,7 @@ export function AccountList({ accounts, brands, members, isAdmin, ownerNames }: 
         {isAdmin && (
           <li>
             <button type="button" onClick={() => setAdding(true)} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-semibold text-brand">
-              <span className="grid size-[30px] place-items-center rounded-full bg-brand text-white" aria-hidden><Plus size={18} /></span>
+              <span className="grid size-[30px] place-items-center rounded-[7px] bg-brand text-white" aria-hidden><Plus size={18} /></span>
               Tambah akun
             </button>
           </li>

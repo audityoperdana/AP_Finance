@@ -23,7 +23,7 @@ function CopyRow({ label, value, hint }: { label: string; value: string; hint?: 
         <p className="select-all whitespace-pre-line break-all font-mono text-[13px] text-ink">{value}</p>
         {hint && <p className="mt-0.5 text-xs text-ink-2">{hint}</p>}
       </div>
-      <button type="button" onClick={copy} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand hover:bg-ink/5" aria-label={`Salin ${label}`}>
+      <button type="button" onClick={copy} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-brand hover:bg-ink/5" aria-label={`Salin ${label}`}>
         {state === "ok" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
         <span aria-live="polite">{state === "ok" ? "Tersalin" : state === "fail" ? "Tekan lama" : "Salin"}</span>
       </button>
@@ -120,7 +120,7 @@ export function ConnectPhone({ endpoint, connected, lastSeen }: { endpoint: stri
               <ol className="space-y-2.5">
                 {STEPS[phone].map((s, i) => (
                   <li key={s} className="flex gap-3 text-sm leading-relaxed text-ink">
-                    <span className="num mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-bold text-brand" aria-hidden>{i + 1}</span>
+                    <span className="num mt-0.5 grid size-6 shrink-0 place-items-center rounded-[6px] bg-brand-soft text-xs font-bold text-brand" aria-hidden>{i + 1}</span>
                     <span>{s}</span>
                   </li>
                 ))}

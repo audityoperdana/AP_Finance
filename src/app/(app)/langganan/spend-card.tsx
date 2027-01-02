@@ -5,7 +5,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
 import { SubscriptionSpendChart } from "@/components/charts";
 import { Segmented } from "@/components/ios";
-import { Card } from "@/components/ui";
 import type { Bill } from "@/lib/bills";
 import type { Brand } from "@/lib/brands";
 import { monthLabel, monthShort, rupiah } from "@/lib/format";
@@ -27,18 +26,17 @@ export function SpendCard({ bills, paid, brands, today }: { bills: Bill[]; paid:
   const total = costs.reduce((s, c) => s + c.cost, 0);
 
   return (
-    <Card aria-labelledby="spend-title">
-      <h2 id="spend-title" className="mb-3 font-display text-base font-bold">Pengeluaran langganan</h2>
+    <div>
       <Segmented label="Rentang grafik" value={mode} onChange={setMode} options={[{ value: "month", label: "Per bulan" }, { value: "year", label: "Per tahun" }]} />
       {mode === "month" && (
         <div className="mt-3 flex items-center justify-between gap-2">
-          <button type="button" aria-label="Tahun sebelumnya" disabled={year <= firstYear} onClick={() => setYear(year - 1)} className="grid size-11 place-items-center rounded-full text-brand hover:bg-brand-soft disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
+          <button type="button" aria-label="Tahun sebelumnya" disabled={year <= firstYear} onClick={() => setYear(year - 1)} className="grid size-11 place-items-center rounded-[10px] text-brand hover:bg-brand-soft disabled:opacity-35"><ChevronLeft size={20} aria-hidden /></button>
           <div className="text-center">
             <p className="text-xs text-ink-2">Total {year}</p>
             <p className="num font-display text-xl font-bold leading-tight">{rupiah(sum("paid") + sum("planned"))}</p>
             <p className="num text-xs text-ink-2">{rupiah(sum("paid"))} sudah dibayar</p>
           </div>
-          <button type="button" aria-label="Tahun berikutnya" disabled={year > thisYear} onClick={() => setYear(year + 1)} className="grid size-11 place-items-center rounded-full text-brand hover:bg-brand-soft disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
+          <button type="button" aria-label="Tahun berikutnya" disabled={year > thisYear} onClick={() => setYear(year + 1)} className="grid size-11 place-items-center rounded-[10px] text-brand hover:bg-brand-soft disabled:opacity-35"><ChevronRight size={20} aria-hidden /></button>
         </div>
       )}
       <div className="mt-3"><SubscriptionSpendChart data={data} /></div>
@@ -60,6 +58,6 @@ export function SpendCard({ bills, paid, brands, today }: { bills: Bill[]; paid:
           <p className="num mt-3 text-sm text-ink-2">Semua langganan aktif: <strong className="text-ink">{rupiah(total)}</strong> setahun</p>
         </section>
       )}
-    </Card>
+    </div>
   );
 }

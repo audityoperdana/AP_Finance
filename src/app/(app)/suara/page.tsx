@@ -15,7 +15,7 @@ export default async function Page() {
     <>
       <PageHeader title="Catat dengan suara" description="Ucapkan, cek, lalu simpan." />
       <div className="mx-auto max-w-lg space-y-7">
-        <div className="sheet-glass rounded-[26px] p-3">
+        <div className="sheet-glass rounded-[18px] p-3">
           <VoiceEntry accounts={accounts} categories={categories} voiceEnabled={Boolean(process.env.GEMINI_API_KEY)} fromLink />
         </div>
         <ShortcutGuide address={`${origin}/suara#teks=`} />

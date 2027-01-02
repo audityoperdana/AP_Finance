@@ -6,7 +6,7 @@ export const metadata = { title: "Transaksi" };
 export default async function Page({ searchParams }: { searchParams: Promise<TxnSearchParams> }) {
   return (
     <>
-      <PageHeader title="Transaksi" description="Semua pemasukan, pengeluaran, dan transfer. Ketuk transaksi untuk mengoreksi atau membatalkan; riwayat perubahan tetap tersimpan." />
+      <PageHeader title="Transaksi" />
       <TransactionsView searchParams={await searchParams} basePath="/transaksi" />
     </>
   );

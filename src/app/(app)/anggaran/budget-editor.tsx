@@ -73,7 +73,7 @@ export function BudgetEditor({ month, prevMonth, prevName, rows }: { month: stri
             <p className="text-xs text-ink-2">Total anggaran</p>
             <p className="num truncate text-[17px] font-semibold text-ink">{rupiah(total)}</p>
           </div>
-          <Button type="submit" disabled={pending} className="shrink-0 rounded-full">{pending ? "Menyimpan…" : "Simpan"}</Button>
+          <Button type="submit" disabled={pending} className="shrink-0">{pending ? "Menyimpan…" : "Simpan"}</Button>
         </div>
         {state?.error && <Alert tone="neg">{state.error}</Alert>}
       </form>

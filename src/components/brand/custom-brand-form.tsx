@@ -62,7 +62,7 @@ export function CustomBrandForm({ replace, kinds, initialName = "", onSaved }: {
     <div className="space-y-4 pt-2">
       <div className="flex items-center gap-4 px-1">
         <BrandLogo brand={preview} size={64} />
-        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#ffd166]">
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-[10px] bg-brand-soft px-4 text-sm font-semibold text-brand focus-within:outline-3 focus-within:outline-offset-2 focus-within:outline-[#ffd166]">
           <ImagePlus size={18} aria-hidden /> {logo ? "Ganti gambar" : "Pilih gambar logo"}
           <input
             type="file" accept="image/*" className="sr-only"

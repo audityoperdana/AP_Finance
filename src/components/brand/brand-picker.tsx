@@ -20,7 +20,7 @@ export function BrandGrid({ brands, selected, onPick }: { brands: Brand[]; selec
             <ul className="grid grid-cols-4 gap-x-1 gap-y-2">
               {list.map((b) => (
                 <li key={b.slug}>
-                  <button type="button" aria-pressed={selected === b.slug} onClick={() => onPick(b)} className="flex w-full flex-col items-center gap-1.5 rounded-2xl px-0.5 py-2 text-center text-[11px] font-medium leading-tight text-ink hover:bg-brand-soft aria-pressed:bg-brand-soft aria-pressed:text-brand">
+                  <button type="button" aria-pressed={selected === b.slug} onClick={() => onPick(b)} className="flex w-full flex-col items-center gap-1.5 rounded-[13px] px-0.5 py-2 text-center text-[11px] font-medium leading-tight text-ink hover:bg-brand-soft aria-pressed:bg-brand-soft aria-pressed:text-brand">
                     <BrandLogo brand={b} size={52} />
                     <span className="line-clamp-2 min-h-[2.5em] w-full">{b.name}</span>
                   </button>
@@ -72,10 +72,10 @@ export function BrandPicker({ brands, kinds, name, value, onChange, label }: { b
           <div className="space-y-4 pt-1">
             <BrandSearch value={query} onChange={setQuery} />
             <div className="flex flex-wrap gap-2">
-              <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-soft px-4 text-sm font-semibold text-brand">
+              <button type="button" onClick={() => setAdding(true)} className="inline-flex min-h-11 items-center gap-2 rounded-[10px] bg-brand-soft px-4 text-sm font-semibold text-brand">
                 <Plus size={18} aria-hidden /> Tambah sendiri
               </button>
-              {value && <button type="button" onClick={() => pick(null, "")} className="min-h-11 rounded-full px-4 text-sm font-semibold text-ink-2 hover:bg-ink/5">Tanpa logo</button>}
+              {value && <button type="button" onClick={() => pick(null, "")} className="min-h-11 rounded-[10px] px-4 text-sm font-semibold text-ink-2 hover:bg-ink/5">Tanpa logo</button>}
             </div>
             {found.length ? <BrandGrid brands={found} selected={value} onPick={(b) => pick(b.slug, b.name)} /> : <p className="px-1 text-sm text-ink-2">“{query}” belum ada di pustaka. Tekan Tambah sendiri untuk memasukkannya.</p>}
           </div>

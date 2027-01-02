@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { buildBillViews, type Bill, type BillPayment } from "../src/lib/bills";
-import { countdown, indexPayments, needsAttention, nextOccurrence, occurrencesIn, openOccurrences, reviewFacts, spendByMonth, spendByYear } from "../src/lib/subscriptions";
+import { countdown, cycleLabel, cycleOf, indexPayments, monthlyCost, needsAttention, nextOccurrence, occurrencesIn, openOccurrences, payRows, previewDates, reviewFacts, spendByMonth, spendByYear } from "../src/lib/subscriptions";
 
 const bill = (o: Partial<Bill> = {}): Bill => ({
   id: "n", kind: "subscription", name: "Netflix", provider: null, amount: 100, due_day: 10, start_month: "2026-01-01", total_instalments: null, category_id: "c",
@@ -101,4 +101,50 @@ test("angka besar di Tinjau langganan mengikuti keadaan tagihan", () => {
   assert.equal(h("2026-02-20", paid, { amount: 100_000 }, false).value, "1,2 jt");
   const f = reviewFacts(bill(), indexPayments([pay("2026-01-01", 90), pay("2026-01-01", 5, "lain")]), "2026-01-20");
   assert.deepEqual([f.paidCount, f.paidTotal, f.yearly, f.next?.date], [1, 90, 1200, "2026-02-10"]);
+});
+
+test("siklus bulanan: tiap 3 dan 6 bulan, melewati pergantian tahun", () => {
+  const b = bill({ start_month: "2026-11-01", due_day: 31, cycle_unit: "month", cycle_count: 3, cycle_anchor: "2026-11-30" });
+  const dates = ["2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-05"].flatMap((m) => occurrencesIn([b], none, m, "2026-11-01").map((o) => o.date));
+  assert.deepEqual(dates, ["2026-11-30", "2027-02-28", "2027-05-31"]);
+  const half = bill({ start_month: "2026-09-01", cycle_unit: "month", cycle_count: 6 });
+  assert.equal(nextOccurrence(half, indexPayments([pay("2026-09-01")]), "2026-10-01")?.date, "2027-03-10");
+});
+
+test("siklus mingguan: bisa dua kali sebulan, periodenya tanggal tagihannya", () => {
+  const b = bill({ start_month: "2026-12-01", due_day: 18, cycle_unit: "week", cycle_count: 2, cycle_anchor: "2026-12-18" });
+  assert.deepEqual(occurrencesIn([b], none, "2027-01", "2026-12-01").map((o) => o.period), ["2027-01-01", "2027-01-15", "2027-01-29"]);
+  assert.equal(occurrencesIn([b], none, "2026-11", "2026-12-01").length, 0);
+  const paid = indexPayments([pay("2026-12-18"), pay("2027-01-01")]);
+  assert.equal(nextOccurrence(b, paid, "2027-01-02")?.date, "2027-01-15");
+  assert.deepEqual(openOccurrences(b, none, "2027-01-02").map((o) => [o.date, o.status]), [["2026-12-18", "overdue"], ["2027-01-01", "overdue"], ["2027-01-15", "upcoming"]]);
+});
+
+test("siklus panjang tetap punya jadwal berikutnya", () => {
+  const b = bill({ start_month: "2026-01-01", cycle_unit: "month", cycle_count: 36 });
+  assert.equal(nextOccurrence(b, indexPayments([pay("2026-01-01")]), "2026-02-01")?.date, "2029-01-10");
+  const w = bill({ start_month: "2026-01-01", cycle_unit: "week", cycle_count: 60, cycle_anchor: "2026-01-10" });
+  assert.equal(nextOccurrence(w, indexPayments([pay("2026-01-10")]), "2026-02-01")?.date, "2027-03-06");
+});
+
+test("biaya dan sebutan siklus", () => {
+  const c = (cycle_unit: "week" | "month", cycle_count: number) => ({ amount: 120_000, frequency: "monthly" as const, cycle_unit, cycle_count });
+  assert.deepEqual([c("week", 2), c("month", 1), c("month", 3), c("month", 12), c("month", 24)].map(monthlyCost), [260_000, 120_000, 40_000, 10_000, 5_000]);
+  assert.deepEqual([c("week", 1), c("week", 2), c("month", 1), c("month", 3), c("month", 12), c("month", 24)].map((x) => cycleLabel(cycleOf(x))), ["minggu", "2 minggu", "bulan", "3 bulan", "tahun", "2 tahun"]);
+  assert.deepEqual(previewDates("2027-01-31", { unit: "month", count: 1 }), ["2027-01-31", "2027-02-28", "2027-03-31"]);
+  assert.deepEqual(previewDates("2027-01-02", { unit: "week", count: 2 }), ["2027-01-02", "2027-01-16", "2027-01-30"]);
+});
+
+test("siklus diubah: pembayaran lama tetap tampil", () => {
+  const b = bill({ start_month: "2027-01-01", cycle_unit: "month", cycle_count: 12 });
+  assert.equal(occurrencesIn([b], indexPayments([pay("2026-08-01")]), "2026-08", "2026-12-01")[0].status, "paid");
+});
+
+test("daftar perlu dibayar: satu baris per langganan, yang dibayar hari ini bisa dibatalkan", () => {
+  const b = bill({ start_month: "2026-12-01" });
+  assert.deepEqual(payRows([b], none, "2027-01-08").map((r) => [r.period, r.sub, r.late]), [["2026-12-01", "Terlambat 29 hari", true]]);
+  const today = { ...pay("2027-01-01"), paid_on: "2027-01-08" };
+  const rows = payRows([b], indexPayments([pay("2026-12-01"), today]), "2027-01-08");
+  assert.deepEqual(rows.map((r) => [r.period, r.paymentId]), [["2027-01-01", "2027-01-01"]]);
+  assert.equal(payRows([b], indexPayments([pay("2026-12-01"), today]), "2027-01-09")[0].period, "2027-02-01");
 });

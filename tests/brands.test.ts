@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, statSync } from "node:fs";
 import { test } from "node:test";
-import { brandTint, BUILTIN_BRANDS, CARD_NETWORKS, CARD_THEMES, guessBrand, mergeBrands, searchBrands } from "../src/lib/brands";
+import { PHOTO_THEME, brandTint, BUILTIN_BRANDS, CARD_NETWORKS, CARD_THEMES, guessBrand, mergeBrands, searchBrands } from "../src/lib/brands";
 
 const dir = new URL("../public/logos/", import.meta.url).pathname;
 
@@ -29,6 +29,8 @@ test("teks kartu terbaca di kedua ujung gradasi (WCAG AA)", () => {
     }
   }
 });
+
+test("foto sendiri tidak bentrok dengan warna", () => { for (const k of Object.keys(CARD_THEMES)) assert.match(k, /^[a-z]{1,20}$/); assert.ok(!(PHOTO_THEME in CARD_THEMES)); });
 
 test("pencarian", () => {
   const first = (q: string) => searchBrands(BUILTIN_BRANDS, q).map((b) => b.slug);

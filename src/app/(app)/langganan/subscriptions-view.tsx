@@ -1,53 +1,52 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
-import clsx from "clsx";
-import { ArrowUpRight, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { ChevronDown, Layers, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { BrandLogo } from "@/components/brand/brand-logo";
-import { PayForm } from "@/components/app/bills-board";
-import { ConfirmSheet, ListGroup, ListSection, RowContent, Segmented, Sheet, SwipeRow } from "@/components/ios";
+import { PayRowBody, usePay } from "@/components/app/pay-list";
+import { ConfirmSheet, IconTile, ListGroup, RowContent, Sheet, SwipeConfirm, SwipeRow, type SwipeAction } from "@/components/ios";
 import { Alert, Button, Card, EmptyState, PageHeader } from "@/components/ui";
-import { deleteBill, setSubscriptionPaused, unpayBill, type ActionResult } from "@/app/(app)/actions";
+import { deleteBill, setSubscriptionPaused, type ActionResult } from "@/app/(app)/actions";
 import type { Bill, BillPayment } from "@/lib/bills";
-import { brandTint, type Brand } from "@/lib/brands";
-import { formatDate, monthLabel, rupiah } from "@/lib/format";
-import { countdown, indexPayments, monthlyCost, nextOccurrence, occurrencesIn, openOccurrences, yearlyCost, type Occurrence } from "@/lib/subscriptions";
+import type { Brand } from "@/lib/brands";
+import { dayMonth, formatDate, monthLabel, rupiah } from "@/lib/format";
+import { countdown, cycleLabel, cycleOf, indexPayments, monthlyCost, occurrencesIn, openOccurrences, payRows, yearlyCost, type Occurrence, type PayRowData } from "@/lib/subscriptions";
 import type { Account, Category } from "@/lib/types";
-import { Calendar, STATUS, StatusDot } from "./calendar";
+import { Calendar } from "./calendar";
 import { ReviewFlow } from "./review-flow";
 import { ReminderToggle } from "./reminder-toggle";
 import { SpendCard } from "./spend-card";
 import { SubscriptionForm } from "./subscription-form";
 
 type Action = (s: ActionResult, fd: FormData) => Promise<ActionResult>;
-type Dialog = { type: "form"; bill: Bill | null } | { type: "pay"; o: Occurrence } | { type: "detail"; bill: Bill } | { type: "delete"; bill: Bill } | { type: "unpay"; o: Occurrence } | null;
+type Dialog = { type: "form"; bill: Bill | null } | { type: "detail"; bill: Bill } | { type: "delete"; bill: Bill } | null;
 
 export function SubscriptionsView({ bills, payments, accounts, categories, brands, today, initialDate, isAdmin, startReview = false }: { bills: Bill[]; payments: BillPayment[]; accounts: Account[]; categories: Category[]; brands: Brand[]; today: string; initialDate: string; isAdmin: boolean; startReview?: boolean }) {
   const [month, setMonth] = useState(initialDate.slice(0, 7));
   const [date, setDate] = useState(initialDate);
-  const [tab, setTab] = useState<"active" | "paused">("active");
   const [dialog, setDialog] = useState<Dialog>(null);
-  const [allOverdue, setAllOverdue] = useState(false);
   const [reviewing, setReviewing] = useState(startReview && isAdmin);
+  const fromLink = initialDate !== today; // dibuka dari pengingat: kalendernya langsung terbuka
   const [notice, setNotice] = useState<ActionResult>(undefined);
   const [pending, startTransition] = useTransition();
 
+  const per = (b: Bill) => (b.cycle_unit || b.frequency === "yearly" ? `per ${cycleLabel(cycleOf(b))}` : "per bulan");
+  const brandOf = (b: Bill) => brands.find((x) => x.slug === b.brand);
+  const sourceOf = (b: Bill) => accounts.find((a) => a.id === b.pay_from_account_id);
   const paid = useMemo(() => indexPayments(payments), [payments]);
   const inMonth = useMemo(() => occurrencesIn(bills, paid, month, today), [bills, paid, month, today]);
   const active = useMemo(() => bills.filter((b) => !b.paused_at), [bills]);
   const open = useMemo(() => active.flatMap((b) => openOccurrences(b, paid, today)).sort((a, b) => a.date.localeCompare(b.date)), [active, paid, today]);
-  const overdue = open.filter((o) => o.status === "overdue");
   const next = open.find((o) => o.status !== "overdue");
   const paused = bills.filter((b) => b.paused_at);
-  const listed = tab === "active" ? [...active].sort((a, b) => nextDate(a).localeCompare(nextDate(b))) : paused;
+  const pay = usePay(accounts, setNotice);
+  const rowOf = (o: Occurrence): PayRowData => ({ key: `${o.bill.id}:${o.period}`, billId: o.bill.id, period: o.period, date: o.date, name: o.bill.name, brand: o.bill.brand, amount: o.amount, sub: o.payment ? `Dibayar ${dayMonth(o.payment.paid_on, today)}` : countdown(o.daysLeft), late: o.daysLeft <= 0, paymentId: o.payment?.id ?? null, accountId: o.bill.pay_from_account_id, liabilityId: null });
+  const rows = payRows(active, paid, today, (b) => [per(b), sourceOf(b)?.name].filter(Boolean).join(", "));
   const onDay = inMonth.filter((o) => o.date === date);
   const monthTotal = inMonth.reduce((s, o) => s + o.amount, 0);
   const monthPaid = inMonth.reduce((s, o) => s + (o.payment ? o.amount : 0), 0);
 
-  function nextDate(b: Bill): string { return nextOccurrence(b, paid, today)?.date ?? "9999"; }
-  const brandOf = (b: Bill) => brands.find((x) => x.slug === b.brand);
-  const sourceOf = (b: Bill) => accounts.find((a) => a.id === b.pay_from_account_id);
   const close = () => setDialog(null);
   const done = (r: ActionResult) => { close(); setNotice(r); };
   const run = (fn: Action, fields: Record<string, string>) => {
@@ -56,26 +55,21 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
     startTransition(async () => done(await fn(undefined, fd)));
   };
   const togglePause = (b: Bill) => run(setSubscriptionPaused, { id: b.id, pause: b.paused_at ? "0" : "1" });
-  const selectDay = (d: string) => { setDate(d); setMonth(d.slice(0, 7)); };
 
-  const occurrenceRow = (o: Occurrence) => (
-    <li key={`${o.bill.id}:${o.period}`} className="flex min-h-[64px] items-center gap-3 px-4 py-2">
-      <button type="button" onClick={() => setDialog({ type: "detail", bill: o.bill })} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Rincian ${o.bill.name}`}>
-        <BrandLogo brand={brandOf(o.bill)} name={o.bill.name} size={40} />
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[15px] font-medium text-ink">{o.bill.name}</span>
-          <span className={clsx("flex items-center gap-1.5 text-xs", STATUS[o.status].text)}><StatusDot status={o.status} size={15} />{o.status === "paid" ? `Lunas ${formatDate(o.payment!.paid_on)}` : countdown(o.daysLeft)}</span>
-          <span className="block truncate text-xs text-ink-2">{sourceOf(o.bill)?.name ?? "Sumber bayar belum ditentukan"}</span>
-        </span>
-      </button>
-      <span className="flex shrink-0 flex-col items-end">
-        <span className="num text-[15px] font-semibold text-ink">{rupiah(o.amount)}</span>
-        {o.payment
-          ? <button type="button" onClick={() => setDialog({ type: "unpay", o })} className="min-h-9 text-xs font-semibold text-ink-2 underline underline-offset-2">Batalkan</button>
-          : <button type="button" onClick={() => setDialog({ type: "pay", o })} aria-label={`Bayar ${o.bill.name}`} className="grid min-h-11 place-items-center"><span className="rounded-full bg-brand px-3.5 py-1.5 text-xs font-semibold text-white">Bayar</span></button>}
-      </span>
-    </li>
-  );
+  const logo = (b: Bill, size = 38) => <BrandLogo brand={brandOf(b)} name={b.name} size={size} />;
+  const editActions = (b: Bill): SwipeAction[] => isAdmin ? [
+    { label: "Ubah", icon: Pencil, tone: "edit", onAction: () => setDialog({ type: "form", bill: b }) },
+    { label: b.paused_at ? "Lanjut" : "Jeda", icon: b.paused_at ? Play : Pause, tone: "archive", onAction: () => togglePause(b) },
+    { label: "Hapus", icon: Trash2, tone: "delete", onAction: () => setDialog({ type: "delete", bill: b }) },
+  ] : [];
+  const payRow = (r: PayRowData, actions?: SwipeAction[]) => {
+    const bill = bills.find((b) => b.id === r.billId)!;
+    return (
+      <SwipeRow key={r.key} label={r.name} commit={pay.commit(r)} actions={actions}>
+        <button type="button" onClick={() => setDialog({ type: "detail", bill })} className="block w-full"><PayRowBody row={r} busy={pay.busy === r.key} icon={logo(bill)} /></button>
+      </SwipeRow>
+    );
+  };
 
   if (!bills.length) {
     return (
@@ -106,90 +100,51 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
       <PageHeader title="Langganan" action={isAdmin && <Button variant="secondary" onClick={() => setDialog({ type: "form", bill: null })}><Plus size={18} aria-hidden /> Tambah</Button>} />
       {notice && <div className="mb-4"><Alert tone={notice.error ? "neg" : "pos"}>{notice.error ?? notice.message}</Alert></div>}
 
-      <div className="grid items-start gap-5 lg:grid-cols-2">
+      <div className="grid items-start gap-5 lg:grid-cols-2 [&>*]:min-w-0">
         <div className="space-y-5">
           <Card tile className="!p-5">
-            {next ? (
-              <button type="button" onClick={() => selectDay(next.date)} className="flex w-full items-center gap-4 text-left">
-                <BrandLogo brand={brandOf(next.bill)} name={next.bill.name} size={56} />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-xs text-ink-2">Pembayaran berikutnya</span>
-                  <span className="block font-display text-[26px] font-bold leading-tight text-ink">{countdown(next.daysLeft)}</span>
-                  <span className="block truncate text-sm text-ink-2">{next.bill.name}, <span className="num">{rupiah(next.amount)}</span></span>
-                </span>
-              </button>
-            ) : <p className="text-sm text-ink-2">Tidak ada pembayaran yang dijadwalkan.</p>}
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-ink/10 pt-3">
-              <div><dt className="text-xs text-ink-2">Total {monthLabel(month)}</dt><dd className="num text-[17px] font-semibold">{rupiah(monthTotal)}</dd><dd className="num text-xs text-ink-2">{rupiah(monthPaid)} dibayar</dd></div>
-              <div><dt className="text-xs text-ink-2">Rata-rata per bulan</dt><dd className="num text-[17px] font-semibold">{rupiah(active.reduce((s, b) => s + monthlyCost(b), 0))}</dd><dd className="text-xs text-ink-2">{active.length} langganan aktif</dd></div>
-            </dl>
+            <p className="text-sm">Rata-rata per bulan</p>
+            <p className="num font-display mt-0.5 whitespace-nowrap text-[clamp(1.8rem,9vw,2.4rem)] font-semibold leading-tight">{rupiah(active.reduce((s, b) => s + monthlyCost(b), 0))}</p>
+            <p className="mt-1 text-sm">{active.length} langganan aktif{next && <>, berikutnya {next.bill.name} {countdown(next.daysLeft).toLowerCase()}</>}</p>
           </Card>
 
-          {isAdmin && active.length > 0 && (
-            <button type="button" onClick={() => setReviewing(true)} className="press group relative block w-full overflow-hidden rounded-[2rem] pt-[76px] text-left" aria-label={`Tinjau ${active.length} langganan`}>
-              {[...active].sort((a, b) => yearlyCost(b) - yearlyCost(a)).slice(0, 3).reverse().map((b, i, all) => (
-                <span key={b.id} aria-hidden className="absolute inset-x-0 h-32 rounded-t-[1.75rem] px-4 pt-2.5 text-sm font-semibold text-[#fff] shadow-[inset_0_1.5px_1px_-.5px_rgba(255,255,255,.5)] transition-transform duration-500 group-hover:-translate-y-1" style={{ top: i * 25 + (3 - all.length) * 25, marginInline: (all.length - 1 - i) * 11, background: brandTint(brandOf(b), b.name) }}>
-                  <span className="block truncate text-xs leading-none">{b.name}</span>
-                </span>
-              ))}
-              <span data-hue="violet" className="tile flex items-center gap-3 rounded-[2rem] p-5">
-                <span className="min-w-0 flex-1">
-                  <span className="block font-display text-lg font-semibold leading-tight">Tinjau langganan</span>
-                  <span className="block text-[13px]">Lihat satu per satu, lalu jeda yang tidak perlu</span>
-                </span>
-                <span className="orb size-11 shrink-0" aria-hidden><ArrowUpRight size={20} /></span>
-              </span>
-            </button>
-          )}
-
-          {overdue.length > 0 && <ListSection onNavy title={`Terlambat (${overdue.length})`}><ListGroup>
-            {(allOverdue ? overdue : overdue.slice(-3)).map(occurrenceRow)}
-            {overdue.length > 3 && <li><button type="button" aria-expanded={allOverdue} onClick={() => setAllOverdue(!allOverdue)} className="flex min-h-[52px] w-full items-center px-4 text-[15px] font-semibold text-brand">{allOverdue ? "Tampilkan 3 terbaru saja" : `Lihat ${overdue.length - 3} yang lebih lama`}</button></li>}
-          </ListGroup></ListSection>}
-
-          <Calendar month={month} selected={date} today={today} occurrences={inMonth} brands={brands} onMonth={setMonth} onSelect={setDate} />
-
-          {date.startsWith(month) && (
-            <section aria-live="polite">
-              <ListSection onNavy title={date === today ? `Hari ini, ${formatDate(date)}` : formatDate(date)}>
-                <ListGroup>
-                  {onDay.map(occurrenceRow)}
-                  {!onDay.length && <li className="px-4 py-3.5 text-sm text-ink-2">Tidak ada tagihan di tanggal ini.</li>}
-                  {!onDay.length && isAdmin && date >= today && <li><button type="button" onClick={() => setDialog({ type: "form", bill: null })} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-[15px] font-semibold text-brand"><Plus size={18} aria-hidden /> Tambah langganan di tanggal ini</button></li>}
-                </ListGroup>
-              </ListSection>
-            </section>
-          )}
+          <section aria-labelledby="next-title">
+            <h2 id="next-title" className="mb-2 px-1 text-[15px] font-semibold">Tagihan berikutnya</h2>
+            <ListGroup>
+              {rows.map((r) => payRow(r, editActions(bills.find((b) => b.id === r.billId)!)))}
+              {!rows.length && <li className="px-4 py-4 text-sm text-ink-2">Semua langganan sedang dijeda.</li>}
+              {isAdmin && active.length > 0 && <li><button type="button" onClick={() => setReviewing(true)} className="block w-full"><RowContent icon={<IconTile icon={Layers} fg="#ffffff" bg="#c91f7c" className="!size-[38px] !rounded-[9px]" />} title="Tinjau langganan" subtitle="Lihat satu per satu, lalu jeda yang tidak perlu" chevron /></button></li>}
+            </ListGroup>
+            <p className="mt-1.5 px-1 text-xs text-on-canvas-2">Geser ke kanan kalau sudah dibayar. Geser lagi untuk membatalkan.</p>
+          </section>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-3">
+          <Fold title="Kalender" hint={`${rupiah(monthPaid)} dari ${rupiah(monthTotal)} dibayar di ${monthLabel(month)}`} open={fromLink}>
+            <Calendar month={month} selected={date} today={today} occurrences={inMonth} brands={brands} onMonth={setMonth} onSelect={setDate} />
+            {date.startsWith(month) && (
+              <div aria-live="polite" className="-mx-4 -mb-4 mt-3 border-t border-ink/10">
+                <p className="px-4 pb-1 pt-3 text-[13px] text-ink-2">{date === today ? "Hari ini" : formatDate(date)}</p>
+                <ul>
+                  {onDay.map((o) => payRow(rowOf(o)))}
+                  {!onDay.length && <li className="px-4 pb-4 text-sm text-ink-2">Tidak ada tagihan di tanggal ini.</li>}
+                  {!onDay.length && isAdmin && date >= today && <li><button type="button" onClick={() => setDialog({ type: "form", bill: null })} className="flex min-h-[52px] w-full items-center gap-3 px-4 text-[15px] font-semibold text-brand"><Plus size={18} aria-hidden /> Tambah langganan di tanggal ini</button></li>}
+                </ul>
+              </div>
+            )}
+          </Fold>
+          <Fold title="Biaya" hint={`${rupiah(active.reduce((s, b) => s + yearlyCost(b), 0))} setahun`}><SpendCard bills={bills} paid={paid} brands={brands} today={today} /></Fold>
+          {paused.length > 0 && (
+            <Fold title="Dijeda" hint={`${paused.length} langganan`}>
+              <ul className="-mx-4 -mb-4">
+                {paused.map((b) => {
+                  const body = <button type="button" onClick={() => setDialog({ type: "detail", bill: b })} className="block w-full"><RowContent icon={logo(b)} title={b.name} subtitle={`${rupiah(b.amount)} ${per(b)}`} chevron /></button>;
+                  return isAdmin ? <SwipeRow key={b.id} label={b.name} actions={editActions(b)}>{body}</SwipeRow> : <li key={b.id}>{body}</li>;
+                })}
+              </ul>
+            </Fold>
+          )}
           <ReminderToggle />
-          <section className="space-y-3" aria-label="Daftar langganan">
-            <Segmented onNavy label="Status langganan" value={tab} onChange={setTab} options={[{ value: "active", label: `Aktif (${active.length})` }, { value: "paused", label: `Dijeda (${paused.length})` }]} />
-            <ListGroup>
-              {listed.map((b) => {
-                const n = nextOccurrence(b, paid, today);
-                const content = (
-                  <button type="button" onClick={() => setDialog({ type: "detail", bill: b })} className="block w-full">
-                    <RowContent
-                      icon={<BrandLogo brand={brandOf(b)} name={b.name} size={40} />} title={b.name}
-                      subtitle={[b.paused_at ? "Dijeda" : n ? formatDate(n.date) : null, sourceOf(b)?.name].filter(Boolean).join(", ")}
-                      value={<span className="text-right"><span className="block font-semibold text-ink">{rupiah(b.amount)}</span><span className="block text-xs">{b.frequency === "yearly" ? "per tahun" : "per bulan"}</span></span>}
-                    />
-                  </button>
-                );
-                return isAdmin ? (
-                  <SwipeRow key={b.id} label={b.name} actions={[
-                    { label: "Ubah", icon: Pencil, tone: "edit", onAction: () => setDialog({ type: "form", bill: b }) },
-                    { label: b.paused_at ? "Lanjut" : "Jeda", icon: b.paused_at ? Play : Pause, tone: "archive", onAction: () => togglePause(b) },
-                    { label: "Hapus", icon: Trash2, tone: "delete", onAction: () => setDialog({ type: "delete", bill: b }) },
-                  ]}>{content}</SwipeRow>
-                ) : <li key={b.id}>{content}</li>;
-              })}
-              {!listed.length && <li className="px-4 py-4 text-sm text-ink-2">{tab === "active" ? "Semua langganan sedang dijeda." : "Tidak ada yang dijeda."}</li>}
-            </ListGroup>
-          </section>
-          <SpendCard bills={bills} paid={paid} brands={brands} today={today} />
         </div>
       </div>
 
@@ -201,7 +156,7 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
           <div className="space-y-4 pt-1">
             <div className="flex items-center gap-4 px-1">
               <BrandLogo brand={brandOf(detail)} name={detail.name} size={64} />
-              <p><span className="num block font-display text-2xl font-bold">{rupiah(detail.amount)}</span><span className="text-sm text-ink-2">{detail.frequency === "yearly" ? "per tahun" : "per bulan"}</span></p>
+              <p><span className="num block font-display text-2xl font-bold">{rupiah(detail.amount)}</span><span className="text-sm text-ink-2">{per(detail)}{per(detail) !== "per bulan" && <>, rata-rata <span className="num">{rupiah(monthlyCost(detail))}</span> per bulan</>}</span></p>
             </div>
             <ul className="overflow-hidden rounded-[14px] bg-white [&>li+li]:border-t [&>li+li]:border-ink/10">
               <li><RowContent title="Status" value={detail.paused_at ? "Dijeda" : detailOpen?.status === "overdue" ? "Terlambat" : "Aktif"} /></li>
@@ -212,7 +167,8 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
               <li><RowContent title="Kategori" value={categories.find((c) => c.id === detail.category_id)?.name ?? "Belum dipilih"} /></li>
               {detail.notes && <li className="px-4 py-3 text-sm text-ink-2">{detail.notes}</li>}
             </ul>
-            {detailOpen && <Button className="w-full" onClick={() => setDialog({ type: "pay", o: detailOpen })}>Bayar {formatDate(detailOpen.date)}</Button>}
+            {detailOpen && <SwipeConfirm label="Geser kalau sudah dibayar" doneLabel="Dibayar" pending={pay.busy !== null} onConfirm={() => { close(); pay.commit(rowOf(detailOpen)).onCommit(); }} />}
+            {detailOpen && <button type="button" onClick={() => { close(); pay.openForm(rowOf(detailOpen)); }} className="min-h-11 w-full text-sm font-semibold text-brand">Jumlah, akun, atau tanggalnya beda</button>}
             {isAdmin && (
               <div className="grid grid-cols-3 gap-2">
                 <Button variant="ghost" className="!px-2" onClick={() => setDialog({ type: "form", bill: detail })}><Pencil size={16} aria-hidden /> Ubah</Button>
@@ -224,9 +180,7 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
         )}
       </Sheet>
 
-      <Sheet open={dialog?.type === "pay"} onClose={close} title={dialog?.type === "pay" ? `Bayar ${dialog.o.bill.name}` : ""}>
-        {dialog?.type === "pay" && <PayForm key={`${dialog.o.bill.id}:${dialog.o.period}`} bill={{ ...dialog.o.bill, period: dialog.o.period, dueDate: dialog.o.date }} note={countdown(dialog.o.daysLeft)} accounts={accounts.filter((a) => a.kind !== "loan")} onDone={done} />}
-      </Sheet>
+      {pay.sheet}
 
       <ConfirmSheet
         open={dialog?.type === "delete"} onClose={close} pending={pending}
@@ -234,12 +188,19 @@ export function SubscriptionsView({ bills, payments, accounts, categories, brand
         message="Jadwal dan riwayatnya hilang dari kalender dan grafik langganan. Transaksi yang sudah tercatat tetap ada. Pilih Jeda bila hanya berhenti sementara."
         confirmLabel="Hapus langganan" onConfirm={() => dialog?.type === "delete" && run(deleteBill, { id: dialog.bill.id })}
       />
-      <ConfirmSheet
-        open={dialog?.type === "unpay"} onClose={close} pending={pending} tone="archive"
-        title={dialog?.type === "unpay" ? `Batalkan tanda lunas “${dialog.o.bill.name}”?` : ""}
-        message="Transaksi pembayarannya ikut dibatalkan (tetap terlihat di riwayat audit)."
-        confirmLabel="Batalkan tanda lunas" onConfirm={() => dialog?.type === "unpay" && dialog.o.payment && run(unpayBill, { payment_id: dialog.o.payment.id })}
-      />
     </>
+  );
+}
+
+/** Bagian yang tertutup sampai diketuk. */
+function Fold({ title, hint, open = false, children }: { title: string; hint?: string; open?: boolean; children: ReactNode }) {
+  return (
+    <details open={open} className="glass group overflow-hidden rounded-[16px]">
+      <summary className="flex min-h-[60px] cursor-pointer list-none items-center gap-3 px-4 [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1"><span className="block text-[15px] font-semibold text-ink">{title}</span>{hint && <span className="num block truncate text-xs text-ink-2">{hint}</span>}</span>
+        <ChevronDown size={19} className="shrink-0 text-ink-2 transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="px-4 pb-4">{children}</div>
+    </details>
   );
 }

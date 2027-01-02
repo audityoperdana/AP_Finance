@@ -43,10 +43,10 @@ async function sendReminders(keys: NonNullable<Awaited<ReturnType<typeof pushKey
   const familyIds = [...new Set(members.map((m) => m.family_id))];
   if (!familyIds.length) return;
 
-  const bills = must(
-    await db.from("bills").select("id, family_id, name, amount, due_day, start_month, frequency, paused_at, active_from, pay_from_account_id")
-      .in("family_id", familyIds).eq("kind", "subscription").is("archived_at", null).is("paused_at", null),
-  ) as unknown as (Bill & { family_id: string })[];
+  const cols = "id, family_id, name, amount, due_day, start_month, frequency, paused_at, active_from, pay_from_account_id";
+  const subs = (c: string) => db.from("bills").select(c).in("family_id", familyIds).eq("kind", "subscription").is("archived_at", null).is("paused_at", null);
+  const withCycle = await subs(`${cols}, cycle_unit, cycle_count, cycle_anchor`);
+  const bills = must(withCycle.error ? await subs(cols) : withCycle) as unknown as (Bill & { family_id: string })[];
   if (!bills.length) return;
   const today = todayJakarta();
   // Pengingat hanya melihat jadwal yang akan datang, jadi pembayaran lama tidak perlu dibaca.

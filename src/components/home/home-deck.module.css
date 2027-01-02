@@ -1,0 +1,22 @@
+/* Kartu saldo: gradasi biru ke magenta. Putih di atasnya >= 4,7:1 di semua titik. */
+.hero {
+  background: linear-gradient(112deg, #2413d6 4%, #5b14e0 42%, #8f12c9 70%, #b8118f);
+  color: #fff;
+}
+/* Pertama dibuka: warnanya masuk dari kanan sebagai tepi lingkaran besar, lalu tulisannya menyusul. */
+.enter { animation: wipe 0.85s cubic-bezier(0.5, 0, 0.15, 1) both; }
+.enterText { animation: text-in 0.5s 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes wipe { from { clip-path: circle(100% at 210% 50%); } to { clip-path: circle(100% at 50% 50%); } }
+@keyframes text-in { from { opacity: 0; transform: translateX(22px); } }
+
+.scene { perspective: 1000px; perspective-origin: 50% 0; }
+.card {
+  position: absolute;
+  inset: 0 0 auto;
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+}
+.settle .card { transition: transform 0.62s cubic-bezier(0.22, 1.1, 0.36, 1), opacity 0.32s ease; }
+.rise { animation: panel-in 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes panel-in { from { opacity: 0; transform: translateY(18px); filter: blur(4px); } }
+@media (prefers-reduced-motion: reduce) { .enterText, .rise { animation: none; } .enter { animation: none; } }

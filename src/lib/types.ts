@@ -21,6 +21,8 @@ export interface Account {
   last4: string | null;
   card_network: CardNetwork | null;
   card_theme: string | null;
+  /** Alamat foto kartu milik sendiri, hanya bila temanya "foto" */
+  photo: string | null;
 }
 
 export interface Category {

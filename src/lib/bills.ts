@@ -1,4 +1,4 @@
-import { dueDateIn, isOpen, isScheduled } from "@/lib/subscriptions";
+import { cycleOf, dueDateIn, isOpen, isScheduled } from "@/lib/subscriptions";
 import { currentMonthKey, daysInMonth, monthStart, todayJakarta } from "@/lib/format";
 
 export type BillKind = "household" | "subscription" | "other" | "credit_card" | "paylater" | "instalment";
@@ -33,6 +33,10 @@ export interface Bill {
   frequency: "monthly" | "yearly";
   paused_at: string | null;
   active_from: string | null;
+  // Siklus (migrasi 20270102000000). Kosong = ikuti frequency.
+  cycle_unit?: "week" | "month" | null;
+  cycle_count?: number | null;
+  cycle_anchor?: string | null;
 }
 export interface BillPayment { id: string; bill_id: string; period: string; amount: number; paid_on: string; transaction_id: string | null }
 
@@ -50,14 +54,16 @@ export interface BillView extends Bill {
   remainingAmount: number | null;
 }
 
+const monthly = (b: Bill) => { const c = cycleOf(b); return c.unit === "month" && c.count === 1; };
+
 /** Hitung status setiap tagihan untuk bulan berjalan (zona Asia/Jakarta). */
 export function buildBillViews(bills: Bill[], payments: BillPayment[], monthKey = currentMonthKey()): BillView[] {
   const period = monthStart(monthKey);
   const today = todayJakarta();
   const dayToday = Number(today.slice(8, 10));
-  // Yang dijeda, atau tahunan yang tidak jatuh di bulan ini, tidak ikut dihitung kecuali sudah dibayar.
+  // Yang dijeda, atau yang siklusnya tidak jatuh di bulan ini, tidak ikut dihitung kecuali sudah dibayar.
   const inMonth = bills.filter((b) =>
-    payments.some((p) => p.bill_id === b.id && p.period === period) || (isOpen(b, dueDateIn(b.due_day, monthKey)) && (b.frequency !== "yearly" || isScheduled(b, monthKey))));
+    payments.some((p) => p.bill_id === b.id && p.period === period) || (isOpen(b, dueDateIn(b.due_day, monthKey)) && (monthly(b) || isScheduled(b, monthKey))));
   return inMonth.map((b) => {
     const mine = payments.filter((p) => p.bill_id === b.id);
     const paidThisPeriod = mine.find((p) => p.period === period) ?? null;

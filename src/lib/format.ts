@@ -67,6 +67,12 @@ export function addMonths(key: string, delta: number): string {
 export const MONTHS = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember"];
 export const MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
 
+/** '2027-02-03' -> '3 Feb', dengan tahun bila bukan tahun ini. */
+export function dayMonth(iso: string, today = todayJakarta()): string {
+  const year = iso.slice(0, 4);
+  return `${Number(iso.slice(8, 10))} ${MONTHS_SHORT[Number(iso.slice(5, 7)) - 1]}${year === today.slice(0, 4) ? "" : ` ${year}`}`;
+}
+
 export function monthLabel(key: string): string {
   const [y, m] = key.split("-").map(Number);
   return `${MONTHS[m - 1]} ${y}`;

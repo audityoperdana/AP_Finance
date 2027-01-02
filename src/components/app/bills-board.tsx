@@ -2,12 +2,13 @@
 
 import { useActionState, useEffect, useMemo, useState, useTransition } from "react";
 import clsx from "clsx";
-import { Check, CreditCard, Home, Landmark, Pencil, Plus, Repeat, RotateCcw, Smartphone, Trash2, Tv, type LucideIcon } from "lucide-react";
-import { ConfirmSheet, IconTile, ListGroup, ListSection, Sheet, SwipeRow, inlineInputCls, type SwipeAction } from "@/components/ios";
+import { Check, CreditCard, Home, Landmark, Pencil, Plus, Repeat, Smartphone, Trash2, Tv, type LucideIcon } from "lucide-react";
+import { ConfirmSheet, IconTile, ListGroup, ListSection, Sheet, SwipeConfirm, SwipeRow, inlineInputCls, type SwipeAction } from "@/components/ios";
 import { Alert, Button, Card, Progress } from "@/components/ui";
-import { deleteBill, payBill, saveBill, unpayBill, type ActionResult } from "@/app/(app)/actions";
+import { deleteBill, payBill, saveBill, type ActionResult } from "@/app/(app)/actions";
 import { BILL_KIND_LABEL, statusLabel, type BillKind, type BillView } from "@/lib/bills";
 import { formatDate, formatNumber, monthLabel, parseRupiahInput, rupiah, todayJakarta } from "@/lib/format";
+import { usePay } from "./pay-list";
 import { ACCOUNT_KIND_LABEL, type Account, type Category } from "@/lib/types";
 
 const KIND_STYLE: Record<BillKind, { icon: LucideIcon; fg: string; bg: string }> = {
@@ -39,10 +40,12 @@ export interface BillsBoardProps {
 
 export function BillsBoard({ sections, bills, accounts, categories, isAdmin, monthKey }: BillsBoardProps) {
   const [editing, setEditing] = useState<BillView | { kind: BillKind } | null>(null);
-  const [paying, setPaying] = useState<BillView | null>(null);
-  const [confirm, setConfirm] = useState<{ bill: BillView; mode: "delete" | "unpay" } | null>(null);
+  const [confirm, setConfirm] = useState<BillView | null>(null);
   const [notice, setNotice] = useState<ActionResult>(undefined);
   const [pending, startTransition] = useTransition();
+
+  const pay = usePay(accounts, setNotice);
+  const payRow = (b: BillView) => ({ key: b.id, billId: b.id, period: b.period, date: b.dueDate, name: b.name, brand: null, amount: b.amount, sub: statusLabel(b), late: b.status === "overdue", paymentId: b.paidThisPeriod?.id ?? null, accountId: b.pay_from_account_id, liabilityId: b.liability_account_id });
 
   const active = bills.filter((b) => b.status !== "not_started" && b.status !== "finished");
   const due = active.reduce((s, b) => s + (b.paidThisPeriod ? Number(b.paidThisPeriod.amount) : b.amount), 0);
@@ -64,12 +67,13 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
             <p className="text-xs text-ink-2">Sisa yang harus dibayar · {monthLabel(monthKey)}</p>
             <p className="num font-display text-[28px] font-bold leading-tight text-ink">{rupiah(due - paid)}</p>
           </div>
-          {overdue.length > 0 && <span className="rounded-full bg-neg-soft px-2.5 py-1 text-xs font-semibold text-neg">{overdue.length} terlambat</span>}
+          {overdue.length > 0 && <span className="shrink-0 whitespace-nowrap rounded-[6px] bg-neg-soft px-2.5 py-1 text-xs font-semibold text-neg">{overdue.length} terlambat</span>}
         </div>
         <div className="my-3"><Progress value={pct} tone={pct >= 100 ? "pos" : "brand"} label="Tagihan yang sudah dibayar bulan ini" /></div>
         <p className="num text-xs text-ink-2">{rupiah(paid)} dari {rupiah(due)} sudah dibayar · {active.filter((b) => b.paidThisPeriod).length}/{active.length} tagihan lunas</p>
       </Card>
 
+      {active.length > 0 && <p className="-mt-3 px-4 text-xs text-on-canvas-2">Geser ke kanan kalau sudah dibayar. Geser lagi untuk membatalkan.</p>}
       {notice?.error && <Alert tone="neg">{notice.error}</Alert>}
       {notice?.ok && <Alert tone="pos">{notice.message}</Alert>}
 
@@ -82,10 +86,9 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
             <ListGroup>
               {list.map((b) => {
                 const actions: SwipeAction[] = [];
-                if (b.paidThisPeriod) actions.push({ label: "Batal lunas", icon: RotateCcw, tone: "archive", onAction: () => setConfirm({ bill: b, mode: "unpay" }) });
                 if (isAdmin) {
                   actions.push({ label: "Ubah", icon: Pencil, tone: "edit", onAction: () => setEditing(b) });
-                  actions.push({ label: "Hapus", icon: Trash2, tone: "delete", onAction: () => setConfirm({ bill: b, mode: "delete" }) });
+                  actions.push({ label: "Hapus", icon: Trash2, tone: "delete", onAction: () => setConfirm(b) });
                 }
                 const canPay = b.status === "overdue" || b.status === "due_soon" || b.status === "upcoming";
                 const inner = (
@@ -94,7 +97,7 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[15px] font-medium text-ink">{b.name}</span>
                       <span className={clsx("block truncate text-xs", STATUS_TONE[b.status])}>
-                        {statusLabel(b)}
+                        {b.status === "paid" && <Check size={12} strokeWidth={3} className="mr-1 inline align-[-1px]" aria-hidden />}{statusLabel(b)}
                         {b.total_instalments ? <span className="text-ink-2"> · {b.paidCount}/{b.total_instalments}x</span> : null}
                       </span>
                       {b.total_instalments ? (
@@ -103,27 +106,24 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
                     </span>
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <span className="num text-[15px] font-semibold text-ink">{rupiah(b.paidThisPeriod ? Number(b.paidThisPeriod.amount) : b.amount)}</span>
-                      {canPay ? (
-                        <span className="rounded-full bg-brand px-3 py-1 text-xs font-semibold text-white">Bayar</span>
-                      ) : b.status === "paid" ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-semibold text-pos"><Check size={14} strokeWidth={3} aria-hidden />Lunas</span>
-                      ) : b.remainingAmount ? (
+                      {b.status !== "paid" && b.remainingAmount ? (
                         <span className="num text-[11px] text-ink-2">sisa {rupiah(b.remainingAmount)}</span>
                       ) : null}
                     </span>
                   </>
                 );
                 const content = canPay ? (
-                  <button type="button" onClick={() => setPaying(b)} className="flex w-full items-center gap-3.5 py-2.5 pl-4 pr-3 text-left" aria-label={`Bayar ${b.name}, ${rupiah(b.amount)}, ${statusLabel(b)}`}>{inner}</button>
+                  <button type="button" onClick={() => pay.openForm(payRow(b))} className="flex w-full items-center gap-3.5 py-2.5 pl-4 pr-3 text-left" aria-label={`Bayar ${b.name}, ${rupiah(b.amount)}, ${statusLabel(b)}`}>{inner}</button>
                 ) : (
                   <div className="flex items-center gap-3.5 py-2.5 pl-4 pr-3">{inner}</div>
                 );
-                return actions.length ? <SwipeRow key={b.id} label={b.name} actions={actions}>{content}</SwipeRow> : <li key={b.id}>{content}</li>;
+                const commit = canPay || b.paidThisPeriod ? pay.commit(payRow(b)) : undefined;
+                return commit || actions.length ? <SwipeRow key={b.id} label={b.name} actions={actions} commit={commit}>{content}</SwipeRow> : <li key={b.id}>{content}</li>;
               })}
               {isAdmin && (
                 <li>
                   <button type="button" onClick={() => setEditing({ kind })} className="flex min-h-[52px] w-full items-center gap-3.5 pl-4 text-[15px] font-semibold text-brand">
-                    <span className="grid size-[30px] place-items-center rounded-full bg-brand text-white" aria-hidden><Plus size={18} /></span>
+                    <span className="grid size-[30px] place-items-center rounded-[7px] bg-brand text-white" aria-hidden><Plus size={18} /></span>
                     Tambah {BILL_KIND_LABEL[kind].toLowerCase()}
                   </button>
                 </li>
@@ -138,25 +138,16 @@ export function BillsBoard({ sections, bills, accounts, categories, isAdmin, mon
         {editing && <BillEditor key={"id" in editing ? editing.id : editing.kind} bill={"id" in editing ? editing : null} kind={editing.kind} accounts={accounts} categories={categories} onDone={(r) => { setEditing(null); setNotice(r); }} />}
       </Sheet>
 
-      <Sheet open={paying !== null} onClose={() => setPaying(null)} title={paying ? `Bayar ${paying.name}` : "Bayar"}>
-        {paying && <PayForm key={paying.id} bill={paying} note={statusLabel(paying)} accounts={accounts} onDone={(r) => { setPaying(null); setNotice(r); }} />}
-      </Sheet>
+      {pay.sheet}
 
       <ConfirmSheet
         open={confirm !== null}
         onClose={() => setConfirm(null)}
         pending={pending}
-        tone={confirm?.mode === "unpay" ? "archive" : "delete"}
-        title={confirm?.mode === "unpay" ? `Batalkan tanda lunas “${confirm?.bill.name}”?` : `Hapus “${confirm?.bill.name}”?`}
-        message={confirm?.mode === "unpay"
-          ? "Transaksi pembayarannya ikut dibatalkan (tetap terlihat di riwayat audit)."
-          : "Jadwal tagihan ini dihapus. Transaksi pembayaran yang sudah tercatat tetap tersimpan."}
-        confirmLabel={confirm?.mode === "unpay" ? "Batalkan tanda lunas" : "Hapus tagihan"}
-        onConfirm={() => {
-          if (!confirm) return;
-          if (confirm.mode === "unpay" && confirm.bill.paidThisPeriod) run(unpayBill, { payment_id: confirm.bill.paidThisPeriod.id }, () => setConfirm(null));
-          else run(deleteBill, { id: confirm.bill.id }, () => setConfirm(null));
-        }}
+        title={`Hapus “${confirm?.name}”?`}
+        message="Jadwal tagihan ini dihapus. Transaksi pembayaran yang sudah tercatat tetap tersimpan."
+        confirmLabel="Hapus tagihan"
+        onConfirm={() => confirm && run(deleteBill, { id: confirm.id }, () => setConfirm(null))}
       />
     </div>
   );
@@ -244,7 +235,7 @@ export function PayForm({ bill, note, accounts, onDone }: { bill: Pick<BillView,
       </ul>
       <p className="px-4 text-xs text-ink-2">{bill.liability_account_id ? "Dicatat sebagai transfer ke akun utang (utang berkurang)." : "Dicatat sebagai pengeluaran."}</p>
       {state?.error && <Alert tone="neg">{state.error}</Alert>}
-      <Button type="submit" className="w-full" disabled={pending}>{pending ? "Menyimpan…" : "Tandai lunas"}</Button>
+      <SwipeConfirm label="Geser kalau sudah dibayar" doneLabel="Dibayar" pending={pending} />
     </form>
   );
 }

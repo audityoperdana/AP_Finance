@@ -36,7 +36,7 @@ export function ShortcutGuide({ address }: { address: string }) {
                   <p className="text-xs text-ink-2">Alamat</p>
                   <p className="select-all break-all font-mono text-[13px] text-ink">{address}</p>
                 </div>
-                <button type="button" onClick={copy} aria-label="Salin Alamat" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold text-brand hover:bg-ink/5">
+                <button type="button" onClick={copy} aria-label="Salin Alamat" className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-[10px] px-3 text-sm font-semibold text-brand hover:bg-ink/5">
                   {copied === "ok" ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
                   <span aria-live="polite">{copied === "ok" ? "Tersalin" : copied === "fail" ? "Tekan lama" : "Salin"}</span>
                 </button>

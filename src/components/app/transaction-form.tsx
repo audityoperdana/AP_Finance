@@ -91,11 +91,11 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
         aria-pressed={on}
         onClick={() => setCategoryId(c.id)}
         className={clsx(
-          big ? "flex h-[84px] flex-col items-center justify-start gap-1.5 rounded-[14px] px-0.5 pt-1.5 text-center text-[11px] font-medium leading-tight" : "inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 text-sm",
+          big ? "flex h-[84px] flex-col items-center justify-start gap-1.5 rounded-[14px] px-0.5 pt-1.5 text-center text-[11px] font-medium leading-tight" : "inline-flex min-h-11 items-center gap-1.5 rounded-[10px] px-3 text-sm",
           big ? (on ? "bg-brand-soft text-brand" : "text-ink") : on ? "bg-brand text-white" : "bg-white text-ink ring-1 ring-ink/10",
         )}
       >
-        <span className={clsx("grid shrink-0 place-items-center rounded-full", big ? "size-11" : "size-6", big && on && "bg-brand text-white ring-2 ring-brand ring-offset-2")} style={on && big ? undefined : on ? undefined : { background: tone.bg, color: tone.fg }} aria-hidden>
+        <span className={clsx("grid shrink-0 place-items-center", big ? "size-11 rounded-[10px]" : "size-6 rounded-[6px]", big && on && "bg-brand text-white ring-2 ring-brand ring-offset-2")} style={on && big ? undefined : on ? undefined : { background: tone.bg, color: tone.fg }} aria-hidden>
           <Icon size={big ? 20 : 13} />
         </span>
         <span className={clsx(big && "line-clamp-2 w-full")}>{c.name}</span>
@@ -116,14 +116,14 @@ export function TransactionForm({ accounts, categories, members, currentUserId, 
 
       <fieldset>
         <legend className="sr-only">Jenis transaksi</legend>
-        <div className="grid grid-cols-3 rounded-full bg-ink/[0.08] p-[3px]">
+        <div className="grid grid-cols-3 rounded-[11px] bg-ink/[0.08] p-[3px]">
           {(["expense", "income", "transfer"] as TxnType[]).map((t) => (
             <button
               key={t}
               type="button"
               aria-pressed={type === t}
               onClick={() => { setType(t); setCategoryId(""); setConfirmDup(false); }}
-              className={clsx("press min-h-10 rounded-full text-[13px] font-semibold", type === t ? (t === "expense" ? "lens text-neg" : t === "income" ? "lens text-pos" : "lens text-brand") : "text-ink-2")}
+              className={clsx("press min-h-10 rounded-[9px] text-[13px] font-semibold", type === t ? (t === "expense" ? "lens text-neg" : t === "income" ? "lens text-pos" : "lens text-brand") : "text-ink-2")}
             >
               {TXN_TYPE_LABEL[t]}
             </button>

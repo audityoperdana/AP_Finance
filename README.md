@@ -19,8 +19,8 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
 | Dashboard: available balance, net worth, income, expense, savings, debt, budget remaining, 4 charts | ✅ |
 | Real-time sync between both users | ✅ |
 | 12-month summary + CSV export | ✅ |
-| Bank cards: swipeable carousel with official logos, colour per bank, last 4 digits only | ✅ |
-| Subscriptions: monthly calendar, countdown, monthly/yearly spending charts, linked card, pause, reminders 7/3/1 days before | ✅ |
+| Bank cards on the home screen: swipe the balance card to see them, official logos, colour or own photo, encrypted number and expiry behind Face ID (never the CVV) | ✅ |
+| Subscriptions: any billing cycle (weeks, months, years), swipe to pay or undo, monthly calendar, countdown, monthly/yearly spending charts, linked card, pause, reminders 7/3/1 days before | ✅ |
 | Light and dark mode (follows the device, or choose in Pengaturan) | ✅ |
 | Savings goals, bills & reminders, debt details, recurring transactions | Phase 2 |
 | AI receipt scanner, split expense, Excel/PDF reports, health score | Phase 3 |
@@ -46,6 +46,7 @@ A private, mobile-first family finance web app for a husband and wife. Bahasa In
    Then do the same with [`supabase/migrations/20261212000000_edit_delete.sql`](supabase/migrations/20261212000000_edit_delete.sql) (lets Administrators delete unused categories and monthly budgets). It is safe to run more than once.
    Then run [`supabase/migrations/20261213000000_bills_wishlist.sql`](supabase/migrations/20261213000000_bills_wishlist.sql) (bills, instalments, paylater and wishlist). Also safe to run more than once.
    Then run [`supabase/migrations/20261231000000_cards_subscriptions.sql`](supabase/migrations/20261231000000_cards_subscriptions.sql) (bank cards, subscriptions, logo library, reminders). Also safe to run more than once. Until it has run, the app keeps working without these features.
+   Then run [`supabase/migrations/20270102000000_siklus_kartu.sql`](supabase/migrations/20270102000000_siklus_kartu.sql) (billing cycles, card numbers, card photos, undo for recorded notifications). Also safe to run more than once, and the app keeps working until then. Card numbers also need `SUPABASE_SECRET_KEY` in Vercel.
 3. **Authentication → URL Configuration**: set *Site URL* to your Vercel URL (e.g. `https://keuangan-keluarga.vercel.app`) and add `http://localhost:3000/**` and `https://<your-vercel-url>/**` to *Redirect URLs*.
 4. **Project Settings → API**: copy the *Project URL* and the *anon public* key. The secret (`service_role`) key is only needed for the optional WhatsApp, automatic recording and subscription reminder features, and only as a server variable in Vercel.
 5. Backups: daily backups are included on Supabase Pro. On the free plan, use **Laporan → Ekspor CSV** regularly.
@@ -137,7 +138,8 @@ The files come unmodified from [`idn-finlogos`](https://www.npmjs.com/package/id
 - No `DELETE` policy on transactions: corrections are edits or cancellations, all written to `audit_log` by a trigger users cannot bypass.
 - Three server routes use the Supabase secret key because they have no login session: the WhatsApp webhook, the daily reminder and the notification endpoint. The reminder only reads subscriptions, sends to the devices each member registered, and returns no family data. The webhook checks Meta's signature on every request, links a phone only through a one-time code made by the signed-in member, and writes only through functions that act as that member.
 - For the notification endpoint, each member has their own random key, stored only as a SHA-256 hash, which can send notifications but never read data. The notification text is kept only while it waits for an answer.
-- Only the last 4 digits of a card are stored; the database rejects anything longer.
+- Cards show only the last 4 digits. The full number and expiry are optional and stored encrypted (AES-256-GCM) in `card_secrets`, a table that only the server can read. They open with a passkey (Face ID) or the account password, and hide again after 30 seconds. The CVV is never asked for or stored.
+- The encryption key comes from `SUPABASE_SECRET_KEY`, or from `CARD_SECRET_KEY` if you set it. Changing that key makes saved card numbers unreadable, so they must be typed in again.
 - Only the public anon key reaches the browser. The AI key (Phase 3) will live only in server env.
 - CSV export escapes formula-like cells to prevent spreadsheet injection.
 
