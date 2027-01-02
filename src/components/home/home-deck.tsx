@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import clsx from "clsx";
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, Landmark, Pencil, Plus } from "lucide-react";
+import { AlertTriangle, ArrowDownLeft, ArrowUpRight, Banknote, ChevronDown, ChevronRight, FileText, Landmark, Pencil, Plus } from "lucide-react";
 import { BankCard } from "@/components/cards/bank-card";
 import { IconTile, ListGroup, RowContent, Sheet } from "@/components/ios";
 import { Alert, Button, EmptyState } from "@/components/ui";
@@ -13,6 +13,7 @@ import type { CardDetail } from "@/lib/card-details";
 import { rupiah } from "@/lib/format";
 import type { Account, Member } from "@/lib/types";
 import { CardDetails, CardEditor } from "./card-sheet";
+import { LimitMatcher, type LimitCategory } from "./limit-sheet";
 import css from "./home-deck.module.css";
 
 export interface HeroNumbers { available: number; income: number; expense: number; budget: number; remaining: number; savings: number; debt: number; alerts: { name: string; pct: number }[] }
@@ -35,10 +36,13 @@ function wipe(p: number, w: number, h: number): string {
  * Kartu saldo dan tumpukan kartu dalam satu tempat.
  * Geser mendatar: warna kartu saldo tersapu melengkung dan kartu-kartu jatuh menumpuk dari atas. Ketuk kartu untuk menegakkannya.
  */
-export function HomeDeck({ hero, cards, others, details, brands, members, numbered, isAdmin, initial }: {
+export function HomeDeck({ hero, cards, others, details, brands, members, numbered, categories, waiting, isAdmin, initial }: {
   hero: HeroNumbers; cards: Account[]; others: Account[]; details: Record<string, CardDetail>; brands: Brand[]; members: Member[];
   /** Kartu yang nomornya sudah diisi. null = fitur nomor belum aktif. */
-  numbered: string[] | null; isAdmin: boolean; initial?: string;
+  numbered: string[] | null;
+  categories: LimitCategory[];
+  /** Akun dari tiap notifikasi yang belum dicatat, untuk peringatan saat mencocokkan limit */
+  waiting: (string | null)[]; isAdmin: boolean; initial?: string;
 }) {
   const first = cards.findIndex((c) => c.id === initial);
   const [pos, setPos] = useState<number>(initial ? 1 : 0); // posisi diam: 0 saldo, 1 atau -1 kartu
@@ -49,6 +53,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
   const [size, setSize] = useState({ w: 0, hero: 0, cards: 0 });
   const [touched, setTouched] = useState(Boolean(initial)); // sudah disentuh: animasi pembuka tidak diulang
   const [sheetId, setSheetId] = useState<string | null>(null);
+  const [limitId, setLimitId] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const box = useRef<HTMLDivElement>(null), heroRef = useRef<HTMLDivElement>(null), cardsRef = useRef<HTMLDivElement>(null);
@@ -132,6 +137,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
   const height = size.w ? size.hero + (size.cards - size.hero) * Math.min(1, Math.abs(p)) : undefined;
   const ownerOf = (a: Account) => members.find((m) => m.user_id === a.owner_user_id)?.display_name ?? "Bersama";
   const sheetCard = cards.find((c) => c.id === sheetId) ?? null;
+  const limitCard = cards.find((c) => c.id === limitId) ?? null;
 
   return (
     <section aria-label="Saldo dan kartu" className="min-w-0">
@@ -189,7 +195,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
             ) : dropped && <EmptyState title="Belum ada kartu" body={isAdmin ? "Tambahkan rekening bank, kartu, atau dompet digital." : "Administrator dapat menambahkannya."} action={isAdmin && <Button onClick={() => setAdding(true)}><Plus size={18} aria-hidden /> Tambah kartu</Button>} />}
           </div>
 
-          {card && dropped && <CardPanel key={card.id} card={card} detail={details[card.id]} brands={brands} owner={ownerOf(card)} hasNumber={numbered?.includes(card.id) ?? null} onClose={() => pick(null)} />}
+          {card && dropped && <CardPanel key={card.id} card={card} detail={details[card.id]} brands={brands} owner={ownerOf(card)} hasNumber={numbered?.includes(card.id) ?? null} onLimit={card.kind === "credit_card" && (isAdmin || card.credit_limit) ? () => setLimitId(card.id) : undefined} onClose={() => pick(null)} />}
 
           {!single && others.length > 0 && dropped && (
             <div className={clsx("pt-5", css.rise)} style={{ animationDelay: "220ms" }}>
@@ -222,6 +228,9 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
       <Sheet open={sheetCard !== null} onClose={() => setSheetId(null)} title="Edit kartu">
         {sheetCard && <CardEditor key={sheetCard.id} account={sheetCard} brands={brands} hasNumber={numbered?.includes(sheetCard.id) ?? null} onDone={(message) => { setSheetId(null); setNotice(message ?? null); }} />}
       </Sheet>
+      <Sheet open={limitCard !== null} onClose={() => setLimitId(null)} title="Cocokkan sisa limit">
+        {limitCard && <LimitMatcher key={limitCard.id} card={limitCard} payers={[...cards, ...others].filter((a) => !a.is_liability)} categories={categories} waiting={waiting.filter((id) => id === limitCard.id).length} isAdmin={isAdmin} onDone={(message) => { setLimitId(null); setNotice(message); }} />}
+      </Sheet>
       <Sheet open={adding} onClose={() => setAdding(false)} title="Tambah kartu atau rekening">
         {adding && <div className="pt-2"><AccountForm members={members} brands={brands} onSaved={(message) => { setAdding(false); setNotice(message ?? "Akun ditambahkan."); }} /></div>}
       </Sheet>
@@ -229,7 +238,7 @@ export function HomeDeck({ hero, cards, others, details, brands, members, number
   );
 }
 
-function CardPanel({ card, detail, brands, owner, hasNumber, onClose }: { card: Account; detail?: CardDetail; brands: Brand[]; owner: string; hasNumber: boolean | null; onClose: () => void }) {
+function CardPanel({ card, detail, brands, owner, hasNumber, onLimit, onClose }: { card: Account; detail?: CardDetail; brands: Brand[]; owner: string; hasNumber: boolean | null; onLimit?: () => void; onClose: () => void }) {
   const used = card.credit_limit ? (Math.max(0, -card.balance) / card.credit_limit) * 100 : 0;
   return (
     <div className={clsx("pt-5", css.rise)} style={{ animationDelay: "160ms" }}>
@@ -240,11 +249,19 @@ function CardPanel({ card, detail, brands, owner, hasNumber, onClose }: { card: 
         </div>
         <button type="button" onClick={onClose} className="press glass-dark mb-1 inline-flex min-h-10 shrink-0 items-center gap-1 rounded-[9px] pl-2.5 pr-3.5 text-[13px] font-semibold"><ChevronDown size={17} aria-hidden /> Semua</button>
       </div>
-      {detail && (
-        <p className="mt-1 text-[13px] text-on-canvas-2">
-          {card.credit_limit ? <><span className="num">{Math.round(used)}%</span> limit terpakai, sisa <span className="num">{rupiah(card.credit_limit + Math.min(0, card.balance))}</span></>
-            : <>Bulan ini masuk <span className="num font-medium text-pos">{rupiah(detail.flow.in)}</span>, keluar <span className="num font-medium text-on-canvas">{rupiah(detail.flow.out)}</span></>}
-        </p>
+      {card.kind === "credit_card" ? (
+        <div className="glass mt-3 overflow-hidden rounded-[14px]">
+          <div className="flex min-h-[60px] items-center justify-between gap-3 py-2 pl-4 pr-2">
+            <div className="min-w-0">
+              <p className="text-xs text-ink-2">{card.credit_limit ? <>Sisa limit, <span className="num">{Math.round(used)}%</span> terpakai</> : "Sisa limit"}</p>
+              <p className="num truncate text-[17px] font-semibold text-ink">{card.credit_limit ? rupiah(card.credit_limit + Math.min(0, card.balance)) : "Belum diisi"}</p>
+            </div>
+            {onLimit && <button type="button" onClick={onLimit} className="press min-h-11 shrink-0 rounded-[10px] bg-brand px-4 text-sm font-semibold text-white">{card.credit_limit ? "Cocokkan" : "Isi limit"}</button>}
+          </div>
+          <Link href={`/kartu/tagihan?akun=${card.id}`} className="flex min-h-12 items-center gap-3 border-t border-ink/10 pl-4 pr-3 text-[15px] font-medium text-ink hover:bg-ink/5"><FileText size={18} className="shrink-0 text-ink-2" aria-hidden /><span className="flex-1">Cocokkan dengan PDF tagihan</span><ChevronRight size={18} className="text-ink-2" aria-hidden /></Link>
+        </div>
+      ) : detail && (
+        <p className="mt-1 text-[13px] text-on-canvas-2">Bulan ini masuk <span className="num font-medium text-pos">{rupiah(detail.flow.in)}</span>, keluar <span className="num font-medium text-on-canvas">{rupiah(detail.flow.out)}</span></p>
       )}
       <CardDetails account={card} detail={detail} brands={brands} owner={owner} hasNumber={hasNumber} />
     </div>
