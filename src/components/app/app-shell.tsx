@@ -1,11 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Plus, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { MobileNav } from "./mobile-nav";
+import { MobileMenu } from "./mobile-nav";
 import { hueFor } from "./nav-items";
 import { Sidebar } from "./sidebar";
 import { TransactionForm } from "./transaction-form";
@@ -98,8 +97,8 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
       <Sidebar familyName={familyName} displayName={displayName} role={role} />
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="edge-fade sticky top-0 z-20 flex items-center justify-between gap-3 px-4 pb-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] text-on-canvas min-[428px]:px-5 sm:px-6">
-          <Link href="/anggota" aria-label={`Anggota keluarga, masuk sebagai ${displayName}`} className="press glass-dark grid size-11 shrink-0 place-items-center rounded-[10px] font-display text-base font-bold lg:hidden">{displayName.trim().charAt(0).toUpperCase() || "?"}</Link>
-          <div className="min-w-0 text-center lg:hidden">
+          <MobileMenu familyName={familyName} displayName={displayName} />
+          <div className="min-w-0 flex-1 lg:hidden">
             <p className="truncate text-[15px] font-semibold leading-tight" suppressHydrationWarning>{dayLabel()}</p>
             <p className="truncate text-xs text-on-canvas-2">{familyName}</p>
           </div>
@@ -108,15 +107,14 @@ export function AppShell({ children, familyId, familyName, displayName, role, us
           </p>
           <div className="flex items-center gap-2">
           <PrivacyToggle />
+          <button type="button" onClick={() => openQuickAdd()} aria-label="Catat transaksi" className="press grid size-11 place-items-center rounded-[10px] text-[#fff] [background:#121216] dark:text-[#121216] dark:[background:#fff] lg:hidden"><Plus size={22} aria-hidden /></button>
           <button onClick={() => openQuickAdd()} className="hidden min-h-11 items-center gap-2 press lens rounded-[10px] px-4 text-sm font-semibold text-ink lg:inline-flex">
             <Plus size={18} aria-hidden /> Catat transaksi <kbd className="ml-1 rounded bg-ink/10 px-1.5 text-xs">N</kbd>
           </button>
           </div>
         </header>
-        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+7rem)] pt-3 min-[428px]:px-5 sm:px-6 lg:pb-10">{children}</main>
+        <main id="konten" className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(env(safe-area-inset-bottom)+2.5rem)] pt-3 min-[428px]:px-5 sm:px-6 lg:pb-10">{children}</main>
       </div>
-
-      <MobileNav onQuickAdd={() => openQuickAdd()} />
 
       <dialog
         ref={dialogRef}
