@@ -40,6 +40,8 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
   const [twins, setTwins] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(0);
+  const [quiet, setQuiet] = useState(false); // sudah beberapa detik merekam tanpa suara
+  const [clip, setClip] = useState<{ blob: Blob; url: string } | null>(null); // rekaman terakhir yang gagal dibaca
   const [saving, startSaving] = useTransition();
   const active = useMemo(() => accounts.filter((a) => !a.archived_at), [accounts]);
   const cats = useMemo(() => categories.filter((c) => !c.archived_at), [categories]);
@@ -96,9 +98,13 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
     return () => { dialog?.removeEventListener("close", cancel); document.removeEventListener("visibilitychange", onHide); cancel(); };
   }, [cancel]);
 
+  useEffect(() => () => { if (clip) URL.revokeObjectURL(clip.url); }, [clip]);
+
   const start = async () => {
     const mine = ++session.current;
     setError(null);
+    setClip(null);
+    setQuiet(false);
     setPhase("starting");
     try {
       const rec = await startRecording();
@@ -113,29 +119,40 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
     }
   };
 
+  const send = useCallback(async (wav: Blob, mine: number) => {
+    const failed = (message: string) => { setClip({ blob: wav, url: URL.createObjectURL(wav) }); setError(message); setPhase("idle"); };
+    const fd = new FormData();
+    fd.set("suara", wav, "suara.wav");
+    try {
+      const res = await fetch("/api/suara", { method: "POST", body: fd });
+      const json = await res.json().catch(() => null);
+      if (mine !== session.current) return;
+      if (res.ok && json?.text) { setClip(null); await read(json.text); return; }
+      failed(json?.error ?? (res.redirected ? "Sesi masuk sudah habis. Muat ulang halaman, masuk lagi, lalu coba lagi." : `Pembaca suara tidak merespons (kode ${res.status}).`));
+    } catch {
+      if (mine === session.current) failed("Rekaman gagal dikirim. Periksa koneksi, lalu kirim ulang.");
+    }
+  }, [read]);
+
   const finish = useCallback(async () => {
     const rec = recording.current;
     if (!rec) return;
     recording.current = null;
     const mine = ++session.current;
     setPhase("reading");
+    let wav: Blob | null;
     try {
-      const wav = await rec.finish();
-      if (mine !== session.current) return;
-      if (!wav) { setError("Suara tidak terdengar. Dekatkan HP lalu coba lagi."); setPhase("idle"); return; }
-      const fd = new FormData();
-      fd.set("suara", wav, "suara.wav");
-      const res = await fetch("/api/suara", { method: "POST", body: fd });
-      const json = await res.json().catch(() => ({ error: "Pembaca suara tidak merespons." }));
-      if (mine !== session.current) return;
-      if (!res.ok) { setError(json.error ?? "Ucapan tidak terbaca."); setPhase("idle"); return; }
-      await read(json.text);
+      wav = await rec.finish();
     } catch {
-      if (mine !== session.current) return;
-      setError("Rekaman gagal dikirim. Periksa koneksi lalu coba lagi.");
-      setPhase("idle");
+      if (mine === session.current) { setError("Rekaman tidak bisa diproses di perangkat ini. Coba lagi, atau tulis lewat keyboard."); setPhase("idle"); }
+      return;
     }
-  }, [read]);
+    if (mine !== session.current) return;
+    if (!wav) { setError(`Mikrofon${rec.device ? ` “${rec.device}”` : ""} tidak mengirim suara sama sekali. Pastikan tidak dibisukan dan mikrofon yang dipilih benar, lalu coba lagi.`); setPhase("idle"); return; }
+    await send(wav, mine);
+  }, [send]);
+
+  const resend = () => { if (!clip) return; setError(null); setPhase("reading"); void send(clip.blob, ++session.current); };
 
   useEffect(() => {
     if (phase !== "recording") return;
@@ -146,8 +163,11 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
       if (s >= MAX_SECONDS) void finish();
     }, 250);
     let frame = 0;
+    let heardAt = Date.now();
     const draw = () => {
-      const level = recording.current?.level() ?? 0;
+      const measured = recording.current?.level() ?? null;
+      const level = measured ?? 0;
+      if (measured === null || measured > 0.12) { heardAt = Date.now(); setQuiet(false); } else if (Date.now() - heardAt > 3000) setQuiet(true);
       bars.current?.childNodes.forEach((n, i) => { (n as HTMLElement).style.transform = `scaleY(${Math.max(0.12, level * [0.5, 0.8, 1, 0.8, 0.5][i])})`; });
       frame = requestAnimationFrame(draw);
     };
@@ -211,7 +231,7 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
                   {phase === "recording" ? "Mendengarkan…" : phase === "reading" ? "Membaca ucapan…" : phase === "starting" ? "Menyalakan mikrofon…" : "Ketuk, lalu bicara"}
                 </p>
                 {phase === "recording"
-                  ? <p className="num mt-1 text-[13px] text-ink-2">{clock(seconds)} dari {clock(MAX_SECONDS)}. Ketuk kotak merah kalau sudah selesai.</p>
+                  ? <p className="num mt-1 text-[13px] text-ink-2">{clock(seconds)} dari {clock(MAX_SECONDS)}. Ketuk kotak merah kalau sudah selesai.{quiet && <span className="mt-1 block font-semibold text-warn">Suara belum terdengar. Dekatkan mikrofon atau bicara lebih keras.</span>}</p>
                   : <p className="mt-1 text-[13px] leading-relaxed text-ink-2">“Beli bensin 50 ribu pakai BCA, terus makan siang 30 ribu”<br />“Terima gaji 8 juta”</p>}
               </div>
               {(phase === "recording" || phase === "reading") && <button type="button" onClick={cancel} className="min-h-11 px-4 text-[15px] font-semibold text-brand">Batal</button>}
@@ -219,6 +239,13 @@ export function VoiceEntry({ accounts, categories, voiceEnabled, fromLink = fals
           )}
 
           {error && <Note>{error}</Note>}
+          {clip && phase === "idle" && (
+            <div className="space-y-2 rounded-[14px] bg-white px-4 py-3">
+              <p className="text-[13px] text-ink-2">Rekaman terakhir. Kalau suara Anda terdengar jelas di sini, mikrofonnya baik.</p>
+              <audio controls src={clip.url} className="w-full" aria-label="Rekaman terakhir" />
+              <button type="button" onClick={resend} className="min-h-11 text-[15px] font-semibold text-brand">Kirim ulang</button>
+            </div>
+          )}
 
           {phase === "idle" || !voiceEnabled ? (
             <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) void read(text.trim()); }} className="space-y-2.5">
